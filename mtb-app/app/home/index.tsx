@@ -15,6 +15,7 @@ export default function Home() {
       <Button title="Go to Leaderboard" onPress={() => navigation.navigate('Leaderboard')} />
       <Button title="Go to Auth" onPress={() => navigation.navigate('Auth')} />
 
+
       <RadioGroup>
         <Radio value="option1" className="mb-2">
           <RadioLabel>Option 1</RadioLabel>

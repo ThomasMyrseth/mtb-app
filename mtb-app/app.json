@@ -1,39 +1,45 @@
 {
   "expo": {
     "name": "mtb-app",
-    "slug": "mtb-app",
-    "owner": "thomasmyrseth1",
+    "slug": "mtbapp",
+    "owner": "thomasmyrseth",
     "version": "1.0.0",
-
+    "scheme": "mtb-app",
+    
     "web": {
       "favicon": "./assets/favicon.png",
       "bundler": "metro"
     },
-
     "experiments": {
       "tsconfigPaths": true
     },
-
     "plugins": [],
-
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-
     "userInterfaceStyle": "light",
-
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.thomasmyrseth.mtbapp"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
+      },
+      "package": "com.thomasmyrseth.mtbapp"
+
+    },
+    "extra": {
+      "eas": {
+        "projectId": "5d243291-3898-47d6-aa18-bb6e2343431d"
       }
     }
   }
