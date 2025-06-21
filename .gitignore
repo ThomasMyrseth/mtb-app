@@ -12,6 +12,7 @@ web-build/
 
 /venv
 server/venv
+server/google-client-id.json
 
 
 

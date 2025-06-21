@@ -62,7 +62,8 @@ def google_login():
         access_token = create_access_token(identity=user_email)
         return jsonify(access_token=access_token)
     except Exception as e:
-        return jsonify({"msg": "Invalid token"}), 400
+        return jsonify({"msg": f"Invalid token: {e}"}), 400
+
 
 @app.route("/apple", methods=["POST"])
 def apple_login():

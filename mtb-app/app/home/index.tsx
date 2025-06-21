@@ -13,6 +13,7 @@ export default function Home() {
       <Text className="text-3xl font-bold underline">Hello home!</Text>
       <Text className="text-lg text-red-700">Welcome to your app!</Text>
       <Button title="Go to Leaderboard" onPress={() => navigation.navigate('Leaderboard')} />
+      <Button title="Go to Auth" onPress={() => navigation.navigate('Auth')} />
 
       <RadioGroup>
         <Radio value="option1" className="mb-2">

@@ -20,7 +20,7 @@ export const useGoogleSignIn = () => {
 
             axios
                 .post(`${BASEURL}/auth/google`, { id_token })
-                .then(res => saveToken(res.data.token)) // Save the token to AsyncStorage
+                .then(res => saveToken(res.data.access_token)) // Save the token to AsyncStorage
                 .catch(err => console.error('[Google Sign‑In] Token exchange failed', err));
         }
     }, [response, BASEURL]);

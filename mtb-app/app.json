@@ -2,6 +2,7 @@
   "expo": {
     "name": "mtb-app",
     "slug": "mtb-app",
+    "owner": "thomasmyrseth1",
     "version": "1.0.0",
 
     "web": {
