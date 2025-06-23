@@ -1,8 +1,9 @@
 //app/auth/index.tsx
 
 import { useState } from 'react';
-import { TextInput, View, Button, Alert } from 'react-native';
+import { TextInput, View, Button, Alert, Text } from 'react-native';
 import { loginWithEmail, registerWithEmail, getCurrentUser} from '@/api/auth/signInWithEmail';
+import '@/global.css'; // Ensure global styles are imported
 
 export default function Auth() {
   const [email, setEmail] = useState('');
@@ -32,6 +33,7 @@ export default function Auth() {
             placeholder="Email"
             onChangeText={setEmail}
             value={email}
+            className='text-red-400'
         />
         <TextInput
             placeholder="Password"
@@ -42,6 +44,7 @@ export default function Auth() {
         <Button title="Login" onPress={handleLogin} />
         <Button title="Register" onPress={handleRegister} />
         <Button title="Get current user" onPress={getCurrentUser}/>
+        <Text className="text-red-400 bg-blue-400">bananan</Text>
     </View>
   );
 }

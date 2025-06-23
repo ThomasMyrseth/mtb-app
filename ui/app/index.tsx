@@ -7,8 +7,8 @@ export default function Home() {
   const router = useRouter();
 
   return (
-    <View>
-      <Text>Welcome</Text>
+    <View className='flex flex-col items-center justify-center h-full'>
+      <Text className="text-red-400">Welcome</Text>
       <Pressable onPress={() => router.push('/auth')}>
         <Text>Go to Login</Text>
       </Pressable>
