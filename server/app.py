@@ -1,0 +1,62 @@
+from flask import Flask, jsonify
+from flask_cors import CORS
+from flask_jwt_extended import JWTManager, jwt_required, get_jwt_identity
+import os
+from serverRoutes.auth import authBP
+from authlib.integrations.flask_client import OAuth
+from flask_cors import CORS
+
+app = Flask(__name__)
+CORS(app)
+
+
+#get the env values
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+
+app.config["JWT_SECRET_KEY"] = JWT_SECRET_KEY
+CORS(app)
+jwt = JWTManager(app)
+
+#add url paths
+app.register_blueprint(authBP)
+
+
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
+APPLE_SERVICE_ID = os.getenv("APPLE_SERVICE_ID")
+APPLE_CLIENT_SECRET = os.getenv("APPLE_CLIENT_SECRET")
+
+oauth = OAuth(app)
+# OAuth configuration
+oauth.register(
+    name='google',
+    client_id=GOOGLE_CLIENT_ID,
+    client_secret=GOOGLE_CLIENT_SECRET,
+    access_token_url='https://oauth2.googleapis.com/token',
+    authorize_url='https://accounts.google.com/o/oauth2/auth',
+    client_kwargs={'scope': 'openid email profile'},
+)
+
+oauth.register(
+    name='apple',
+    client_id=APPLE_SERVICE_ID,
+    client_secret=APPLE_CLIENT_SECRET,  # Signed JWT created with your Apple key
+    authorize_url='https://appleid.apple.com/auth/authorize',
+    access_token_url='https://appleid.apple.com/auth/token',
+    client_kwargs={
+        'scope': 'name email',
+        'response_mode': 'form_post'
+    },
+)
+
+@app.route("/me")
+@jwt_required()
+def me():
+    identity = get_jwt_identity()
+    return jsonify(email=identity)
+
+
+if __name__ == "__main__":
+    # Set the port to 5000 or any other port you prefer
+    port = int(os.getenv("PORT", 8080))
+    app.run(host="10.0.0.6", port=port, debug=True)
