@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { TextInput, View, Button, Alert } from 'react-native';
-import { loginWithEmail, registerWithEmail } from '@/api/auth/signInWithEmail';
+import { loginWithEmail, registerWithEmail, getCurrentUser} from '@/api/auth/signInWithEmail';
 
 export default function Auth() {
   const [email, setEmail] = useState('');
@@ -41,6 +41,7 @@ export default function Auth() {
         />
         <Button title="Login" onPress={handleLogin} />
         <Button title="Register" onPress={handleRegister} />
+        <Button title="Get current user" onPress={getCurrentUser}/>
     </View>
   );
 }
