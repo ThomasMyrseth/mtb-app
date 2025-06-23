@@ -1,10 +1,65 @@
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+import { FeedCard, FeedProps } from '@/components/ui/feedcard';
+
+//make dummy data
+const dummyFeedData: FeedProps[] = [
+  {
+    id: '1',
+    firstname: 'John',
+    lastname: 'Doe',
+    title: 'Morning Ride',
+    description: 'A beautiful morning ride through the city.',
+    profileImageUrl: 'https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/profile-images//portrett%202.JPG',
+    imageUrls: ['https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/ride-images//mtb-1.jpeg', 'https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/ride-images//mtb-2.jpeg', 'https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/ride-images//mtb-3.jpeg'],
+    location: 'City Park',
+    speed: 25,
+    bestSpeed: 30,
+  },
+  {
+    id: '2',
+    firstname: 'Jane',
+    lastname: 'Smith',
+    title: 'Evening Ride',
+    description: 'An evening ride along the river.',
+    profileImageUrl: 'https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/profile-images//thomas-7.jpeg',
+    imageUrls: ['https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/ride-images//mtb-4.jpeg'],
+    location: 'River Walk',
+    speed: 20,
+    bestSpeed: 28,
+  },
+{
+    id: '3',
+    firstname: 'Bon',
+    lastname: 'Smith',
+    title: 'Evening Ride',
+    description: 'An evening ride along the river.',
+    profileImageUrl: '',
+    imageUrls: [''],
+    location: 'River Walk',
+    speed: 20,
+    bestSpeed: 28,
+  },
+];
+
+
 export default function Home() {
-    return (
-        <View>
-            <Text>
-                Welcome to the Home Page!
-            </Text>
-        </View>
-    );
+  return (
+    <View>
+      {dummyFeedData.map((feed) => (
+        <FeedCard
+            key={feed.id}   
+            id={feed.id}
+            firstname={feed.firstname}
+            lastname={feed.lastname}
+            title={feed.title}
+            description={feed.description}
+            profileImageUrl={feed.profileImageUrl}
+            imageUrls={feed.imageUrls}
+            location={feed.location}
+            speed={feed.speed}
+            bestSpeed={feed.bestSpeed}
+        />
+      ))}
+    </View>
+  );
 }

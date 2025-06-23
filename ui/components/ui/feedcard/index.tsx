@@ -1,0 +1,92 @@
+import { VStack } from "../vstack";
+import { Divider } from "../divider";
+import { Avatar, AvatarFallbackText, AvatarImage } from "../avatar";
+import { Image } from "../image";
+import { Progress } from "../progress";
+import { Text } from "../text";
+import { Heading } from "../heading";
+import { Card } from "../card";
+import { HStack } from "../hstack";
+import { ScrollView, View } from "react-native";
+import { Heart, LocateIcon } from "lucide-react-native";
+
+import { useState } from "react";
+
+
+export type FeedProps = {
+  id: string;
+  firstname: string;
+  lastname: string;
+  title: string;
+  description?: string;
+  profileImageUrl?: string;
+  imageUrls?: string[];
+  location: string;
+  speed: number;
+  bestSpeed: number; 
+  likes: number;
+};
+
+export function FeedCard({
+  id,
+  firstname,
+  lastname,
+  title,
+  description,
+  profileImageUrl,
+  imageUrls,
+  location,
+  speed,
+  bestSpeed,
+  likes = 0,
+}: FeedProps) {
+
+    const [numLikes, setNumLikes] = useState<number>(likes);  
+
+    return (
+        <Card className="flex flex-col items-center, justify-start w-fit rounded-xl p-4 m-4 bg-custom-secondary">
+            <VStack className="items-start gap-2 w-full">
+
+                <View className="flex flex-row items-center gap-4">
+                    <Avatar size="md">
+                        <AvatarFallbackText>
+                            {firstname.charAt(0).toUpperCase()}{lastname.charAt(0).toUpperCase()}
+                        </AvatarFallbackText>
+                        <AvatarImage source={{ uri: profileImageUrl }} />
+                    </Avatar>
+
+                    <Heading className="text-lg font-bold">{firstname} {lastname}</Heading>
+                </View>
+
+                <Heading size="3xl">{title}</Heading>
+                <Text className="flex flex-rowtext-sm text-white items-center justify-center"><LocateIcon/>{location}</Text>
+                <Text className="text-sm text-white">{description}</Text>
+
+                <ScrollView 
+                    horizontal
+                    showsHorizontalScrollIndicator={false}  
+                    contentContainerStyle={{
+                        flexDirection: "row",
+                        gap: 8, // adjust as needed
+                    }}
+            >
+                    {imageUrls?.map((imageUrl, index) => {
+                        return (
+                            <Image
+                            key={`${id}-image-${index}`}
+                            source={{ uri: imageUrl }}
+                            className="w-48 h-96 object-cover rounded-lg"
+                            alt="Feed image"
+                            />
+                        );
+                    })}
+                </ScrollView>
+                <Progress value={speed/bestSpeed*100} max={100} className="w-full" />
+            </VStack>
+
+            <Divider className="my-4" />
+            
+            <Text><Heart/>{likes}</Text>
+        </Card>
+    );
+}

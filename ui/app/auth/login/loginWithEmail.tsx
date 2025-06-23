@@ -1,7 +1,7 @@
 //app/auth/login/loginWithEmail.tsx
 
 import { useState } from 'react';
-import { loginWithEmail} from '@/api/auth/signInWithEmail';
+import { loginWithEmail} from '@/api/auth/user';
 
 import { Button, ButtonText } from "@/components/ui/button";
 import { FormControl, FormControlError, FormControlErrorText, FormControlErrorIcon, FormControlLabel, FormControlLabelText } from "@/components/ui/form-control";
