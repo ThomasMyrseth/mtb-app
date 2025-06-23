@@ -13,8 +13,8 @@ web-build/
 /venv
 server/venv
 server/google-client-id.json
-
-
+*/__pycache__/*
+*/firebaseAdminSDK.json
 
 ios
 android

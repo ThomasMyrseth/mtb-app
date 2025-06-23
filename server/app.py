@@ -4,8 +4,10 @@ from flask_jwt_extended import JWTManager, jwt_required, get_jwt_identity
 import os
 from serverRoutes.auth import authBP
 from authlib.integrations.flask_client import OAuth
+from flask_cors import CORS
 
 app = Flask(__name__)
+CORS(app)
 
 
 #get the env values
@@ -57,4 +59,4 @@ def me():
 if __name__ == "__main__":
     # Set the port to 5000 or any other port you prefer
     port = int(os.getenv("PORT", 8080))
-    app.run(host="localhost", port=port, debug=True)
+    app.run(host="10.0.0.6", port=port, debug=True)

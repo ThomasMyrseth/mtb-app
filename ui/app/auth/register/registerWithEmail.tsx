@@ -10,8 +10,10 @@ import { Input, InputField } from "@/components/ui/input";
 import { VStack } from "@/components/ui/vstack";
 import { AlertCircleIcon } from "lucide-react-native";
 import { Spinner } from '@/components/ui/spinner';
+import { useRouter } from 'expo-router';
 
 export default function RegisterWithEmail() {
+  const router = useRouter();
   const [isInvalid, setIsInvalid] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -20,6 +22,7 @@ export default function RegisterWithEmail() {
   const [confirmPassword, setConfirmPassword] = useState<string>('');
   const [firstName, setFirstName] = useState<string>('');
   const [lastName, setLastName] = useState<string>('');
+  const [nationality, setNationality] = useState<string | null>('');
 
 
   const handleSubmit = () => {
@@ -35,10 +38,11 @@ export default function RegisterWithEmail() {
     }
 
     setIsLoading(true)
-    registerWithEmail(email, password, firstName, lastName)
+    registerWithEmail(email, password, firstName, lastName, nationality)
       .then((user) => {
         console.log('User registered successfully:', user);
         setIsLoading(false);
+        router.push('/home');
       })
       .catch((err) => {
         console.error('Error registering user:', err);

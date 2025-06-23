@@ -1,68 +1,68 @@
-import email
+
 from flask import request, jsonify, Blueprint
-from flask_jwt_extended import create_access_token
 from flask import request, jsonify
-from flask_jwt_extended import create_access_token
-import requests
-from jose import jwt as jose_jwt
-import os
+from auth.tokenUtils import requireFirebaseAuth
 
 authBP = Blueprint('auth', __name__, url_prefix='/auth')
 
 
 
 
-@authBP.route("/login", methods=["POST"])
-def login():
-    data = request.json
-    # Authenticate user from DB
-    if data["email"] == "test@example.com" and data["password"] == "test":
-        token = create_access_token(identity=data["email"])
-        return jsonify(access_token=token)
-    return jsonify({"msg": "Bad credentials"}), 401
+from db.user.insertNewUser import insertNewUser
+from db.user.getUser import getUserByEmail
+@authBP.route('/register', methods=['POST'])
+@requireFirebaseAuth
+def registerNewUserRoute(): #user is passed from the requireFirebaseAuth decorator
 
-@authBP.route("/google", methods=["POST"])
-def google_login():
-    GOOGLE_CLIENT_ID= os.getenv("GOOGLE_CLIENT_ID")
+    data = request.get_json()
+    firstname = data.get("firstname")
+    lastname = data.get("lastname")
+    nationality = data.get("nationality")
 
-    token = request.json.get("id_token")
-    # Validate token with Google
-    from google.oauth2 import id_token
-    from google.auth.transport import requests as grequests
+    userId = request.uid
+    email = request.email
+    if not userId or not email or not firstname or not lastname:
+        return jsonify({"msg": "Missing required fields"}), 400
+
+    #check if user already exists
     try:
-        idinfo = id_token.verify_oauth2_token(token, grequests.Request(), GOOGLE_CLIENT_ID)
-        user_email = idinfo["email"]
-        userName = idinfo.get("name", "Unknown User")
-        access_token = create_access_token(identity=user_email)
-        return jsonify({"access_token": access_token, "email": user_email, "name": userName}), 200
+        existingUser = getUserByEmail(email)
+        if existingUser:
+            print(f"User already exists with email: {email}")
+            return jsonify({"msg": "User already exists"}), 400
     except Exception as e:
-        return jsonify({"msg": f"Invalid token: {e}"}), 400
-
-
-@authBP.route("/apple", methods=["POST"])
-def apple_login():
-    """Exchange Apple identity token from the mobile client for our own JWT."""
-    token = request.json.get("id_token")
-    if not token:
-        return jsonify({"msg": "id_token missing"}), 400
-
+        print(f"Error checking user existence: {e}")
+        return jsonify({"msg": "Error checking user existence", "error": str(e)}), 500
+    
+    #insert new user
     try:
-        # Fetch Apple's public signing keys
-        apple_keys = requests.get("https://appleid.apple.com/auth/keys").json()["keys"]
-        header = jose_jwt.get_unverified_header(token)
-        signing_key = next(k for k in apple_keys if k["kid"] == header["kid"])
+        response = insertNewUser(userId, email, firstname, lastname, nationality or '')
+        print(f"Response from insertNewUser: {response}")
+        if not response:
+            print(f"Error inserting new user: {response.error}")
+            return jsonify({"msg": "Error inserting new user", "error": response.error}), 500
+    except Exception as e:
+        print(f"Error inserting new user: {e}")
+        return jsonify({"msg": "Error inserting new user", "error": str(e)}), 500
+    
+    return jsonify({"msg": "User registered successfully"}), 200
+    
 
-        # Verify the identity token
-        payload = jose_jwt.decode(
-            token,
-            signing_key,
-            algorithms=[header["alg"]],
-            audience=APPLE_SERVICE_ID,
-            issuer="https://appleid.apple.com",
-        )
+from db.user.getUser import getUser
+@authBP.route('/get-user', methods=['GET'])
+@requireFirebaseAuth
+def getUserRoute():
 
-        user_email = payload.get("email")
-        access_token = create_access_token(identity=user_email)
-        return jsonify(access_token=access_token)
-    except Exception:
-        return jsonify({"msg": "Invalid token"}), 400
+    userId = request.uid
+    
+    if not userId:
+        return jsonify({"msg": "Missing userId"}), 400
+    
+    try:
+        user = getUser(userId)
+        if not user:
+            return jsonify({"msg": "User not found"}), 404
+        return jsonify(user), 200
+    except Exception as e:
+        print(f"Error retrieving user: {e}")
+        return jsonify({"msg": "Error retrieving user", "error": str(e)}), 500

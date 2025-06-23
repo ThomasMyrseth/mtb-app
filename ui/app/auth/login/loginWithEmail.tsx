@@ -9,8 +9,10 @@ import { Input, InputField } from "@/components/ui/input";
 import { VStack } from "@/components/ui/vstack";
 import { AlertCircleIcon } from "lucide-react-native";
 import { Spinner } from '@/components/ui/spinner';
+import { useRouter } from 'expo-router';
 
 export default function LoginWithEmail() {
+  const router = useRouter();
   const [isInvalid, setIsInvalid] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,6 +31,7 @@ export default function LoginWithEmail() {
       .then((user) => {
         console.log('User logged in successfully:', user);
         setIsLoading(false);
+        router.push('/home'); // Redirect to home page after successful login
       })
       .catch((err) => {
         console.error('Error logging in:', err);
