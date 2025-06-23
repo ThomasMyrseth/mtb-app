@@ -1,3 +1,4 @@
+#.gitignore
 node_modules/
 .expo/
 dist/
@@ -14,7 +15,10 @@ web-build/
 server/venv
 server/google-client-id.json
 */__pycache__/*
+__pycache__/
 */firebaseAdminSDK.json
+firebaseAdminSDK.json
+
 
 ios
 android
