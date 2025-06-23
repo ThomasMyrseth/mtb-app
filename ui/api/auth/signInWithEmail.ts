@@ -12,11 +12,15 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const auth = initializeAuth(app)
 
-export async function registerWithEmail(email: string, password: string): Promise<User> {
+export async function registerWithEmail(email: string, password: string, firstname :string, lastname: string): Promise<User> {
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
     console.log('User registered:', userCredential);
     //store user data in AsyncStorage
-    await AsyncStorage.setItem('user', JSON.stringify(userCredential.user));
+    await AsyncStorage.setItem('user', JSON.stringify({
+      ...userCredential.user,
+      firstname,
+      lastname
+    }));
     return userCredential.user;
 }
 
@@ -24,7 +28,9 @@ export async function loginWithEmail(email: string, password: string): Promise<U
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
     console.log('User logged in:', userCredential);
     //store user data in AsyncStorage
-    await AsyncStorage.setItem('user', JSON.stringify(userCredential.user));
+    await AsyncStorage.setItem('user', JSON.stringify({
+      ...userCredential.user,
+    }));
     return userCredential.user;
 }
 
