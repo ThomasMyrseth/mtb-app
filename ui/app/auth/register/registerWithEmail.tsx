@@ -1,7 +1,7 @@
 //app/auth/register/registerWithEmail.tsx
 
 import { useState } from 'react';
-import { registerWithEmail} from '@/api/auth/signInWithEmail';
+import { registerWithEmail} from '@/api/auth/user';
 import { View } from 'react-native';
 
 import { Button, ButtonText } from "@/components/ui/button";
