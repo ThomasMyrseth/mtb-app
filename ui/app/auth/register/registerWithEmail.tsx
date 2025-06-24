@@ -40,9 +40,8 @@ export default function RegisterWithEmail() {
     setIsLoading(true)
     registerWithEmail(email, password, firstName, lastName, nationality)
       .then((user) => {
-        console.log('User registered successfully:', user);
         setIsLoading(false);
-        router.push('/home');
+        router.push('/feed');
       })
       .catch((err) => {
         console.error('Error registering user:', err);

@@ -9,23 +9,9 @@ import { Card } from "../card";
 import { HStack } from "../hstack";
 import { ScrollView, View } from "react-native";
 import { Heart, LocateIcon } from "lucide-react-native";
+import { PostProps } from "@/types/post";
 
 import { useState } from "react";
-
-
-export type FeedProps = {
-  id: string;
-  firstname: string;
-  lastname: string;
-  title: string;
-  description?: string;
-  profileImageUrl?: string;
-  imageUrls?: string[];
-  location: string;
-  speed: number;
-  bestSpeed: number; 
-  likes: number;
-};
 
 export function FeedCard({
   id,
@@ -39,7 +25,7 @@ export function FeedCard({
   speed,
   bestSpeed,
   likes = 0,
-}: FeedProps) {
+}: PostProps) {
 
     const [numLikes, setNumLikes] = useState<number>(likes);  
     const progress = bestSpeed > 0 ? (speed / bestSpeed) * 100 : 0;

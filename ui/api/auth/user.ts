@@ -13,13 +13,11 @@ import axios from 'axios';
 
 const auth = initializeAuth(app)
 const BASEURL = process.env.EXPO_PUBLIC_SERVER_URL || 'http://10.0.0.6:8080';
-console.log('BASEURL:', BASEURL);
 
 export async function registerWithEmail(email: string, password: string, firstname :string, lastname: string, nationality :string|null): Promise<User> {
 
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
     const idToken = await userCredential.user.getIdToken(/* forceRefresh? */ true);
-    console.log('User registered:', userCredential);
     //store user data in AsyncStorage
     await AsyncStorage.setItem('user', JSON.stringify({
       ...userCredential.user,
@@ -53,7 +51,6 @@ export async function registerWithEmail(email: string, password: string, firstna
 
 export async function loginWithEmail(email: string, password: string): Promise<User> {
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
-    console.log('User logged in:', userCredential);
     //store user data in AsyncStorage
     await AsyncStorage.setItem('user', JSON.stringify({
       ...userCredential.user,
@@ -62,7 +59,6 @@ export async function loginWithEmail(email: string, password: string): Promise<U
 }
 
 export async function logout(): Promise<void> {
-    console.log('User logged out');
     //remove user data from AsyncStorage
     await AsyncStorage.removeItem('user');
     await signOut(auth);
@@ -72,7 +68,6 @@ export async function logout(): Promise<void> {
 export async function getCurrentUser(): Promise<User | null> {
   const user = auth.currentUser;
   if (user) {
-    console.log('Current user, from memory:', user);
     return user;
   }
 
@@ -81,7 +76,6 @@ export async function getCurrentUser(): Promise<User | null> {
   if (storedUser) {
     try {
       const u = JSON.parse(storedUser) as User;
-      console.log('Retrieved user from AsyncStorage:', u);
       return u;
     } catch (e) {
       console.error('Failed to parse stored user:', e);
