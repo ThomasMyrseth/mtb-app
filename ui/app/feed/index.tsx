@@ -1,9 +1,11 @@
-import { View } from 'react-native';
-import { FeedCard, FeedProps } from '@/components/ui/feedcard';
-import { ScrollView } from 'react-native';
+import { FeedCard } from '@/components/ui/feedcard';
+import { ScrollView, View } from 'react-native';
+import { PostProps } from '@/types/post';
+import { useRouter } from 'expo-router';
+import { Button, ButtonText } from '@/components/ui/button';
 
 //make dummy data
-const dummyFeedData: FeedProps[] = [
+const dummyFeedData: PostProps[] = [
   {
     id: '1',
     firstname: 'John',
@@ -47,7 +49,10 @@ const dummyFeedData: FeedProps[] = [
 
 
 export default function Home() {
-  return (
+  const router = useRouter();
+
+  return (<View className='flex flex-col gap-4 pt-10'>
+    <Button onPress={() => router.push('/profile')}><ButtonText>Profile</ButtonText></Button>
     <ScrollView
       showsVerticalScrollIndicator={false}
        contentContainerStyle={{
@@ -71,5 +76,5 @@ export default function Home() {
         />
       ))}
     </ScrollView>
-  );
+  </View>);
 }

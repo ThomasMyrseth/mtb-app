@@ -29,9 +29,8 @@ export default function LoginWithEmail() {
     setIsLoading(true);
     loginWithEmail(email, password)
       .then((user) => {
-        console.log('User logged in successfully:', user);
         setIsLoading(false);
-        router.push('/home'); // Redirect to home page after successful login
+        router.push('/feed'); // Redirect to home page after successful login
       })
       .catch((err) => {
         console.error('Error logging in:', err);

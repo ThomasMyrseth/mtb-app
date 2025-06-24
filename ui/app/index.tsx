@@ -8,7 +8,7 @@ export default function Home() {
   const router = useRouter();
   getCurrentUser().then(user => {
     if (user) {
-      router.push('/home'); // Redirect to home page if user is logged in
+      router.push('/feed'); // Redirect to home page if user is logged in
     } else {
       router.push('/auth/login'); // Redirect to login page if no user is logged in
     }
