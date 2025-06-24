@@ -2,7 +2,7 @@ import { VStack } from "../vstack";
 import { Divider } from "../divider";
 import { Avatar, AvatarFallbackText, AvatarImage } from "../avatar";
 import { Image } from "../image";
-import { Progress } from "../progress";
+import { Progress, ProgressFilledTrack } from "../progress";
 import { Text } from "../text";
 import { Heading } from "../heading";
 import { Card } from "../card";
@@ -42,6 +42,7 @@ export function FeedCard({
 }: FeedProps) {
 
     const [numLikes, setNumLikes] = useState<number>(likes);  
+    const progress = bestSpeed > 0 ? (speed / bestSpeed) * 100 : 0;
 
     return (
         <Card className="flex flex-col items-center, justify-start w-fit rounded-xl p-4 m-4 bg-custom-secondary">
@@ -62,7 +63,7 @@ export function FeedCard({
                 <Text className="flex flex-rowtext-sm text-white items-center justify-center"><LocateIcon/>{location}</Text>
                 <Text className="text-sm text-white">{description}</Text>
 
-                <ScrollView 
+                {imageUrls && imageUrls.length > 0 && <ScrollView 
                     horizontal
                     showsHorizontalScrollIndicator={false}  
                     contentContainerStyle={{
@@ -70,7 +71,7 @@ export function FeedCard({
                         gap: 8, // adjust as needed
                     }}
             >
-                    {imageUrls?.map((imageUrl, index) => {
+                    {imageUrls.map((imageUrl, index) => {
                         return (
                             <Image
                             key={`${id}-image-${index}`}
@@ -81,12 +82,16 @@ export function FeedCard({
                         );
                     })}
                 </ScrollView>
-                <Progress value={speed/bestSpeed*100} max={100} className="w-full" />
+                }
+                <Progress value={progress} max={100} className="w-full">
+                    <ProgressFilledTrack/>
+                </Progress>
+                <Text>{speed}km/h</Text>
             </VStack>
 
             <Divider className="my-4" />
-            
-            <Text><Heart/>{likes}</Text>
+
+            <Text className="flex flex-row items-center justify-center"><Heart/>{likes}</Text>
         </Card>
     );
 }

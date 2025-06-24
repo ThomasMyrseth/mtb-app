@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { FeedCard, FeedProps } from '@/components/ui/feedcard';
+import { ScrollView } from 'react-native';
 
 //make dummy data
 const dummyFeedData: FeedProps[] = [
@@ -14,6 +15,7 @@ const dummyFeedData: FeedProps[] = [
     location: 'City Park',
     speed: 25,
     bestSpeed: 30,
+    likes: 10,
   },
   {
     id: '2',
@@ -26,6 +28,7 @@ const dummyFeedData: FeedProps[] = [
     location: 'River Walk',
     speed: 20,
     bestSpeed: 28,
+    likes: 5,
   },
 {
     id: '3',
@@ -38,13 +41,19 @@ const dummyFeedData: FeedProps[] = [
     location: 'River Walk',
     speed: 20,
     bestSpeed: 28,
+    likes: 60000,
   },
 ];
 
 
 export default function Home() {
   return (
-    <View>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+       contentContainerStyle={{
+                        gap: 8, // adjust as needed
+        }}
+    >
       {dummyFeedData.map((feed) => (
         <FeedCard
             key={feed.id}   
@@ -58,8 +67,9 @@ export default function Home() {
             location={feed.location}
             speed={feed.speed}
             bestSpeed={feed.bestSpeed}
+            likes={feed.likes}
         />
       ))}
-    </View>
+    </ScrollView>
   );
 }
