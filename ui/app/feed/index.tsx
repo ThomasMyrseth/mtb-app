@@ -52,7 +52,6 @@ export default function Home() {
   const router = useRouter();
 
   return (<View className='flex flex-col gap-4 pt-10'>
-    <Button onPress={() => router.push('/profile')}><ButtonText>Profile</ButtonText></Button>
     <ScrollView
       showsVerticalScrollIndicator={false}
        contentContainerStyle={{
