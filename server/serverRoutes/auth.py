@@ -6,8 +6,6 @@ from auth.tokenUtils import requireFirebaseAuth
 authBP = Blueprint('auth', __name__, url_prefix='/auth')
 
 
-
-
 from db.user.insertNewUser import insertNewUser
 from db.user.getUser import getUserByEmail
 @authBP.route('/register', methods=['POST'])
@@ -48,21 +46,3 @@ def registerNewUserRoute(): #user is passed from the requireFirebaseAuth decorat
     return jsonify({"msg": "User registered successfully"}), 200
     
 
-from db.user.getUser import getUser
-@authBP.route('/get-user', methods=['GET'])
-@requireFirebaseAuth
-def getUserRoute():
-
-    userId = request.uid
-    
-    if not userId:
-        return jsonify({"msg": "Missing userId"}), 400
-    
-    try:
-        user = getUser(userId)
-        if not user:
-            return jsonify({"msg": "User not found"}), 404
-        return jsonify(user), 200
-    except Exception as e:
-        print(f"Error retrieving user: {e}")
-        return jsonify({"msg": "Error retrieving user", "error": str(e)}), 500

@@ -6,7 +6,7 @@ import { Progress, ProgressFilledTrack } from "../progress";
 import { Text } from "../text";
 import { Heading } from "../heading";
 import { Card } from "../card";
-import { HStack } from "../hstack";
+import { BlurView } from 'expo-blur';
 import { ScrollView, View } from "react-native";
 import { Heart, LocateIcon } from "lucide-react-native";
 import { PostProps } from "@/types/post";
@@ -31,7 +31,12 @@ export function FeedCard({
     const progress = bestSpeed > 0 ? (speed / bestSpeed) * 100 : 0;
 
     return (
-        <Card className="flex flex-col items-center, justify-start w-fit rounded-xl p-4 m-4 bg-custom-secondary">
+        <BlurView
+            intensity={70}
+            tint="default"
+            blurReductionFactor={6}
+            className="m-4 p-4 rounded-xl overflow-hidden"
+        >
             <VStack className="items-start gap-2 w-full">
 
                 <View className="flex flex-row items-center gap-4">
@@ -78,6 +83,6 @@ export function FeedCard({
             <Divider className="my-4" />
 
             <Text className="flex flex-row items-center justify-center"><Heart/>{likes}</Text>
-        </Card>
+        </BlurView>
     );
 }
