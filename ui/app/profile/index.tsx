@@ -1,6 +1,7 @@
 import { View, Text } from "react-native";
 import { Profile } from "@/components/ui/profilepage/profilePage";
 import { ProfilePageProps } from "@/types/profilePage";
+import { useUser } from "@/hooks/data/fetch/useUser";
 
 export default function ProfilePage() {
   return (

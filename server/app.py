@@ -3,6 +3,7 @@ from flask_cors import CORS
 from flask_jwt_extended import JWTManager, jwt_required, get_jwt_identity
 import os
 from serverRoutes.auth import authBP
+from serverRoutes.user import user
 from authlib.integrations.flask_client import OAuth
 from flask_cors import CORS
 
@@ -19,7 +20,7 @@ jwt = JWTManager(app)
 
 #add url paths
 app.register_blueprint(authBP)
-
+app.register_blueprint(user)
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
@@ -59,4 +60,4 @@ def me():
 if __name__ == "__main__":
     # Set the port to 5000 or any other port you prefer
     port = int(os.getenv("PORT", 8080))
-    app.run(host="0.0.0.0", port=port, debug=True)
+    app.run(host="10.0.0.11", port=port, debug=True)

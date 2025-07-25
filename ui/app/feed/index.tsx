@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { PostProps } from '@/types/post';
 import { useRouter } from 'expo-router';
 import { Button, ButtonText } from '@/components/ui/button';
+import { LinearGradient } from 'expo-linear-gradient';
 
 //make dummy data
 const dummyFeedData: PostProps[] = [
@@ -49,14 +50,19 @@ const dummyFeedData: PostProps[] = [
 
 
 export default function Home() {
-  const router = useRouter();
 
-  return (<View className='flex flex-col gap-4 pt-10'>
+  return (
+    <LinearGradient
+      colors={['#F1F0E9', '#41644A', '#0D4715', '#E9762B']}
+      style={{ flex: 1 }}
+      className=''
+    >
     <ScrollView
       showsVerticalScrollIndicator={false}
        contentContainerStyle={{
                         gap: 8, // adjust as needed
         }}
+        className=''
     >
       {dummyFeedData.map((feed) => (
         <FeedCard
@@ -75,5 +81,5 @@ export default function Home() {
         />
       ))}
     </ScrollView>
-  </View>);
+  </LinearGradient>);
 }
