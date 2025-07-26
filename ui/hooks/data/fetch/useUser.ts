@@ -1,32 +1,29 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
-import { getItemAsync } from 'expo-secure-store'; // Make sure you're importing this if using Expo
-
-type User = {
-  email: string;
-};
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { User } from '@/app/types/user';
+import api from '@/api/axios/axios-api';
 
 export const useUser = () => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const serverUrl = process.env.SERVER_URL || 'http://localhost:8080';
 
   useEffect(() => {
     const fetchUser = async () => {
       setLoading(true);
       try {
-        const token = await getItemAsync('access_token'); // SecureStore from expo
-        if (!token) throw new Error('No token found');
+        //try to get user from async storage first
+        const storedUser = await AsyncStorage.getItem('user');
+        if (storedUser) {
+          setUser(JSON.parse(storedUser));
+          setLoading(false);
+          return;
+        }
 
-        const res = await axios.get(`${serverUrl}/user/me`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        });
+        const res = await api.get<User>('/user/me');
 
         setUser(res.data);
+        AsyncStorage.setItem('user', JSON.stringify(res.data)); // Store user in AsyncStorage
       } catch (err: any) {
         console.error(err);
         setError(err.message || 'Failed to fetch user');
@@ -37,7 +34,7 @@ export const useUser = () => {
     };
 
     fetchUser();
-  }, [serverUrl]);
+  }, []);
 
   return { user, loading, error };
 };
