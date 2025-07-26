@@ -1,0 +1,26 @@
+from flask import request, jsonify, Blueprint
+from flask import request, jsonify
+from auth.tokenUtils import requireSupabaseAuth
+
+from db.rides.getRides import getMyRides
+
+ride = Blueprint('ride', __name__, url_prefix='/ride')
+
+@ride.route('/my-rides', methods=['GET'])
+@requireSupabaseAuth
+def getMyRidesRoute():
+    userId = request.uid
+
+    print(f"---GET MY RIDES FOR USER {userId}---")
+    
+    if not userId:
+        return jsonify({"msg": "Missing userId"}), 400
+    
+    try:
+        # Assuming you have a function to get rides for a user
+        rides = getMyRides(userId)
+
+        return jsonify(rides), 200 #allow to send an empty list if no rides found
+    except Exception as e:
+        print(f"Error retrieving rides: {e}")
+        return jsonify({"msg": "Error retrieving rides", "error": str(e)}), 500

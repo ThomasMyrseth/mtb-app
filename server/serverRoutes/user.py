@@ -1,13 +1,13 @@
 
 from flask import request, jsonify, Blueprint
 from flask import request, jsonify
-from auth.tokenUtils import requireFirebaseAuth
+from auth.tokenUtils import requireSupabaseAuth
 
 user = Blueprint('user', __name__, url_prefix='/user')
 
 from db.user.getUser import getUser
 @user.route('/me', methods=['GET'])
-@requireFirebaseAuth
+@requireSupabaseAuth
 def getUserRoute():
 
     userId = request.uid

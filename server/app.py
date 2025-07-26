@@ -4,6 +4,7 @@ from flask_jwt_extended import JWTManager, jwt_required, get_jwt_identity
 import os
 from serverRoutes.auth import authBP
 from serverRoutes.user import user
+from serverRoutes.rides import ride
 from authlib.integrations.flask_client import OAuth
 from flask_cors import CORS
 
@@ -21,6 +22,8 @@ jwt = JWTManager(app)
 #add url paths
 app.register_blueprint(authBP)
 app.register_blueprint(user)
+app.register_blueprint(ride)
+
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")

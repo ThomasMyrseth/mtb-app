@@ -1,4 +1,4 @@
-import { PostProps } from "./post";
+import { Ride } from '@/app/types/ride';
 
 export type ProfilePageProps = {
     userId?: string;
@@ -12,5 +12,5 @@ export type ProfilePageProps = {
     followingCount?: number;
     isCurrentUser?: boolean;
     nationality?: string;
-    myRides?: PostProps[];
+    myRides?: Ride[];
 }

@@ -1,48 +1,161 @@
 
-from flask import request, jsonify, Blueprint
+from flask import request, jsonify, make_response, Blueprint
 from flask import request, jsonify
-from auth.tokenUtils import requireFirebaseAuth
+from supabase import AuthApiError
+
+from db.createClient import supabase
+from db.user.getUser import getUser
 
 authBP = Blueprint('auth', __name__, url_prefix='/auth')
 
 
 from db.user.insertNewUser import insertNewUser
 from db.user.getUser import getUserByEmail
-@authBP.route('/register', methods=['POST'])
-@requireFirebaseAuth
-def registerNewUserRoute(): #user is passed from the requireFirebaseAuth decorator
 
+@authBP.route('/register', methods=['POST'])
+def registerNewUserRoute():
+    print(f"---REGISTER NEW USER---")
     data = request.get_json()
+    email = data.get("email")
+    password = data.get("password")
     firstname = data.get("firstname")
     lastname = data.get("lastname")
     nationality = data.get("nationality")
 
-    userId = request.uid
-    email = request.email
-    if not userId or not email or not firstname or not lastname:
+    if not email or not password or not firstname or not lastname:
         return jsonify({"msg": "Missing required fields"}), 400
 
-    #check if user already exists
+    #capitakize first letter of firstname and lastname
+    firstname = firstname.capitalize()
+    lastname = lastname.capitalize()
+
+    # Sign up with Supabase Auth
     try:
-        existingUser = getUserByEmail(email)
-        if existingUser:
-            print(f"User already exists with email: {email}")
-            return jsonify({"msg": "User already exists"}), 400
+        response = supabase.auth.sign_up({
+            "email": email,
+            "password": password,
+            "options": {
+                "data": {
+                    "firstname": firstname,
+                    "lastname": lastname,
+                    "nationality": nationality or ""
+                }
+            }
+        })
+    except AuthApiError as err:
+        return jsonify({"msg": "Registration failed", "error": err.error_description}), 400
     except Exception as e:
-        print(f"Error checking user existence: {e}")
-        return jsonify({"msg": "Error checking user existence", "error": str(e)}), 500
-    
-    #insert new user
+        print(f"Error signing up user: {e}")
+        return jsonify({"msg": "Error during sign up", "error": str(e)}), 500
+
+    # Extract user and session from AuthResponse
+    user = response.user
+    session = response.session
+    # Supabase returns session=None when email confirmation is required
+    access_token = session.access_token if session else None
+    refresh_token = session.refresh_token if session else None
+    expires_in = session.expires_in if session else None
+
+    user_id = user.id
+
+    # Insert user profile into database
     try:
-        response = insertNewUser(userId, email, firstname, lastname, nationality or '')
-        print(f"Response from insertNewUser: {response}")
-        if not response:
-            print(f"Error inserting new user: {response.error}")
-            return jsonify({"msg": "Error inserting new user", "error": response.error}), 500
+        db_response = insertNewUser(user_id, email, firstname, lastname, nationality or "BANANA COUNTRY")
+        print(f"Response from insertNewUser: {db_response}")
+        if getattr(db_response, "error", None):
+            print(f"Error inserting new user in DB: {db_response.error}")
+            return jsonify({"msg": "Error inserting new user", "error": db_response.error}), 500
     except Exception as e:
-        print(f"Error inserting new user: {e}")
+        print(f"Error inserting new user in DB: {e}")
         return jsonify({"msg": "Error inserting new user", "error": str(e)}), 500
-    
-    return jsonify({"msg": "User registered successfully"}), 200
-    
+
+    # Serialize Supabase user to JSON-serializable dict
+    user_dict = {
+        "id": user.id,
+        "email": user.email,
+        **(user.user_metadata or {})
+    }
+    # Build JSON payload without refresh_token
+    payload = {
+        "msg": "User registered successfully",
+        "user": user_dict,
+        "access_token": access_token
+    }
+    # Create response and set refresh_token cookie
+    resp = make_response(jsonify(payload), 200)
+    resp.set_cookie(
+        "refresh_token",
+        refresh_token or "",
+        httponly=True,
+        secure=True,
+        samesite="lax",
+        max_age=expires_in * 2 if expires_in else None
+    )
+    return resp
+
+
+
+@authBP.route('/login', methods=['POST'])
+def loginRoute():
+    data = request.get_json()
+    email = data.get("email")
+    password = data.get("password")
+    if not email or not password:
+        return jsonify({"msg": "Email and password required"}), 400
+
+    # Sign in with Supabase Auth
+    try:
+        response = supabase.auth.sign_in_with_password({
+            "email": email,
+            "password": password,
+        })
+    except AuthApiError as err:
+        print(f"Login failed: {err}")
+        return jsonify({"msg": "Login failed", "error": err.error_description}), 401
+    except Exception as e:
+        print(f"Error during login: {e}")
+        return jsonify({"msg": "Error during login", "error": str(e)}), 500
+
+    # Extract user and session from AuthResponse
+    user = response.user
+    session = response.session
+    # Session may be None if confirmation is required
+    access_token = session.access_token if session else None
+    refresh_token = session.refresh_token if session else None
+    expires_in = session.expires_in if session else None
+
+
+    #now get the user profile from the database
+    try:
+        user_profile = getUser(user.id)
+        if not user_profile:
+            return jsonify({"msg": "User not found"}), 404
+    except Exception as e:
+        print(f"Error retrieving user profile: {e}")
+        return jsonify({"msg": "Error retrieving user profile", "error": str(e)}), 500
+
+    # Serialize Supabase user to JSON-serializable dict
+    user_dict = {
+        "id": user.id,
+        "email": user.email,
+        **(user_profile or {})
+    }
+
+    # Build JSON payload without refresh_token
+    payload = {
+        "msg": "Logged in successfully",
+        "user": user_dict,
+        "access_token": access_token
+    }
+    # Create response and set refresh_token cookie
+    resp = make_response(jsonify(payload), 200)
+    resp.set_cookie(
+        "refresh_token",
+        refresh_token or "",
+        httponly=True,
+        secure=True,
+        samesite="lax",
+        max_age=expires_in * 2 if expires_in else None
+    )
+    return resp
 

@@ -21,4 +21,8 @@ def insertNewUser(user_id: str, email: str, firstname: str, lastname: str, natio
         "nationality": nationality or ''
     }).execute()
     
-    return response
+    # Extract and return only the inserted row for JSON serialization
+    inserted = response.data
+    if not inserted:
+        raise ValueError("insertNewUser: no rows returned")
+    return inserted[0]
