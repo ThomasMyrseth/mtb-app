@@ -10,7 +10,11 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "We use your location to record rides.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "We use your location to record rides, even when the app is not open."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -37,10 +41,12 @@
       ],
       "expo-secure-store",
       "expo-background-task",
-      "expo-location",
-      {
-        "locationAlwaysAndWhenInUsePermission": "Allow $(PRODUCT_NAME) to use your location."
-      }
+      ["expo-location", {
+        "isIosBackgroundLocationEnabled": true,
+        "isAndroidBackgroundLocationEnabled": true,
+        "isAndroidForegroundServiceEnabled": true,
+        "locationAlwaysAndWhenInUsePermission": "We use your location to record rides, even when the app is not open."
+      }]
     ],
     "experiments": {
       "typedRoutes": true
