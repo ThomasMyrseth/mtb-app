@@ -4,7 +4,6 @@ import { AppState, Text, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
-import { app } from "../auth/firebaseConfig";
 
 
 let resolver: (() => void) | null;
