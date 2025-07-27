@@ -70,7 +70,8 @@
     "tamagui": "^1.128.1",
     "expo-background-task": "~0.2.8",
     "expo-location": "~18.1.6",
-    "expo-dev-client": "~5.2.4"
+    "expo-dev-client": "~5.2.4",
+    "expo-sqlite": "~15.2.14"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

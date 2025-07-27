@@ -41,12 +41,16 @@
       ],
       "expo-secure-store",
       "expo-background-task",
-      ["expo-location", {
-        "isIosBackgroundLocationEnabled": true,
-        "isAndroidBackgroundLocationEnabled": true,
-        "isAndroidForegroundServiceEnabled": true,
-        "locationAlwaysAndWhenInUsePermission": "We use your location to record rides, even when the app is not open."
-      }]
+      [
+        "expo-location",
+        {
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "locationAlwaysAndWhenInUsePermission": "We use your location to record rides, even when the app is not open."
+        }
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true
