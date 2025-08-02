@@ -6,34 +6,46 @@ from db.createClient import supabase
 def getMyRides(user_id: str) -> List[Dict[str, Any]]:
     """
     Fetch all rides for a specific user with their associated images.
+    Returns data in Post structure format (same as getLatestPostsOnPlatform).
     
     Args:
         user_id: The ID of the user whose rides to fetch
         
     Returns:
-        List of ride dictionaries with imageUrls added
+        List of Post dictionaries with nested user, ride, and rideData structure
     """
     try:
-        resp = supabase.table("ride") \
-                       .select("*") \
-                       .eq("user_id", user_id) \
-                       .order("created_at", desc=True) \
-                       .execute()
-        rides = resp.data or []
+        resp = supabase.rpc('get_my_posts', {'input_user_id': user_id, 'number_of_posts': 20, 'post_offset': 0}).execute()
+        posts = resp.data or []
     except Exception as e:
         logging.error(f"Error retrieving rides for user {user_id}: {e}")
         return []
 
-    # Step 2: Add image URLs to each ride
-    if rides:
-        user_ride_ids = {user_id: [ride["id"] for ride in rides]} # {user_id: [ride_id1, ride_id2, ...]}
-        image_urls_map = getImageUrlsForRides(user_ride_ids)
+    # Add image URLs to each post
+    if posts:
+        # Collect all the ride IDs from the posts
+        user_ride_map = {}  # {"user_id": [ride_id1, ride_id2, ...]}
+        for post in posts:
+            # Extract from nested structure (same as getLatestPostsOnPlatform)
+            post_user_id = post.get("ride", {}).get("user_id")
+            post_id = post.get("ride", {}).get("id")
+            
+            if post_user_id and post_id:
+                if post_user_id not in user_ride_map:
+                    user_ride_map[post_user_id] = []
+                user_ride_map[post_user_id].append(post_id)
         
-        for ride in rides:
-            ride_id = ride["id"]
-            ride["imageUrls"] = image_urls_map.get(user_id, {}).get(ride_id, [])
+        # Get all the imageUrls for the rides
+        image_urls_map = getImageUrlsForRides(user_ride_map)  # {user_id: {ride_id: [image_urls]}}
+        
+        # Add imageUrls to each post
+        for post in posts:
+            post_user_id = post.get("ride", {}).get("user_id")
+            post_id = post.get("ride", {}).get("id")
+            if post_user_id and post_id:
+                post["imageUrls"] = image_urls_map.get(post_user_id, {}).get(post_id, [])
 
-    return rides
+    return posts
 
 
 def getLatestPostsOnPlatform(user_id: str, page_offset: int = 0) -> tuple:
