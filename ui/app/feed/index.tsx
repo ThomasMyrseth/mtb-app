@@ -1,53 +1,17 @@
 import { FeedCard } from '@/components/ui/feedcard';
 import { ScrollView } from 'react-native';
-import { PostProps } from '@/types/post';
+import { useFeed } from '@/hooks/data/fetch/useFeed';
 import { LinearGradient } from 'expo-linear-gradient';
-
-//make dummy data
-const dummyFeedData: PostProps[] = [
-  {
-    id: '1',
-    firstname: 'John',
-    lastname: 'Doe',
-    title: 'Morning Ride',
-    description: 'A beautiful morning ride through the city.',
-    profileImageUrl: 'https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/profile-images//portrett%202.JPG',
-    imageUrls: ['https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/ride-images//mtb-1.jpeg', 'https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/ride-images//mtb-2.jpeg', 'https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/ride-images//mtb-3.jpeg'],
-    location: 'City Park',
-    speed: 25,
-    bestSpeed: 30,
-    likes: 10,
-  },
-  {
-    id: '2',
-    firstname: 'Jane',
-    lastname: 'Smith',
-    title: 'Evening Ride',
-    description: 'An evening ride along the river.',
-    profileImageUrl: 'https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/profile-images//thomas-7.jpeg',
-    imageUrls: ['https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/ride-images//mtb-4.jpeg'],
-    location: 'River Walk',
-    speed: 20,
-    bestSpeed: 28,
-    likes: 5,
-  },
-{
-    id: '3',
-    firstname: 'Bon',
-    lastname: 'Smith',
-    title: 'Evening Ride',
-    description: 'An evening ride along the river.',
-    profileImageUrl: '',
-    imageUrls: [''],
-    location: 'River Walk',
-    speed: 20,
-    bestSpeed: 28,
-    likes: 60000,
-  },
-];
+import { Spinner } from '@/components/ui/spinner';
 
 
 export default function Home() {
+  const { myLatestPost, posts, loading } = useFeed();
+
+
+  if (loading) {
+    return <Spinner className="absolute top-1/2 left-1/2" />;
+  }
 
   return (
     <LinearGradient
@@ -62,20 +26,37 @@ export default function Home() {
         }}
         className=''
     >
-      {dummyFeedData.map((feed) => (
+
+      {myLatestPost && (
         <FeedCard
-            key={feed.id}   
-            id={feed.id}
-            firstname={feed.firstname}
-            lastname={feed.lastname}
-            title={feed.title}
-            description={feed.description}
-            profileImageUrl={feed.profileImageUrl}
-            imageUrls={feed.imageUrls}
-            location={feed.location}
-            speed={feed.speed}
-            bestSpeed={feed.bestSpeed}
-            likes={feed.likes}
+          id={myLatestPost.ride.id}
+          firstname={myLatestPost.user.firstname}
+          lastname={myLatestPost.user.lastname}
+          title={myLatestPost.ride.title}
+          description={myLatestPost.ride.description}
+          profileImageUrl={myLatestPost.user.profile_image_url}
+          imageUrls={myLatestPost.ride.imageUrls}
+          location={myLatestPost.ride.location}
+          speed={myLatestPost.ride.distance / myLatestPost.ride.duration * 3.6}
+          bestSpeed={myLatestPost.ride.top_speed}
+          likes={myLatestPost.total_likes}
+        />
+      )}
+
+      {posts.map((post) => (
+        <FeedCard
+            key={post.ride.id}
+            id={post.ride.id}
+            firstname={post.user.firstname}
+            lastname={post.user.lastname}
+            title={post.ride.title}
+            description={post.ride.description}
+            profileImageUrl={post.user.profile_image_url}
+            imageUrls={post.ride.imageUrls}
+            location={post.ride.location}
+            speed={post.ride.distance / post.ride.duration * 3.6}
+            bestSpeed={post.ride.top_speed}
+            likes={post.total_likes}
         />
       ))}
     </ScrollView>

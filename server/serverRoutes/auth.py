@@ -94,6 +94,53 @@ def registerNewUserRoute():
     return resp
 
 
+@authBP.route('/refresh', methods=['POST'])
+def refreshTokenRoute():
+    refresh_token = request.cookies.get('refresh_token') or request.headers.get('X-Refresh-Token')
+    if not refresh_token:
+        return jsonify({"msg": "Missing refresh token"}), 401
+    
+    try:
+        refresh_result = supabase.auth.refresh_session(refresh_token)
+        
+        if isinstance(refresh_result, tuple):
+            data, refresh_error = refresh_result
+            if refresh_error:
+                error_msg = getattr(refresh_error, 'message', str(refresh_error))
+                return jsonify({"msg": "Refresh failed", "error": error_msg}), 401
+        else:
+            data = refresh_result
+        
+        if not data or not hasattr(data, 'session') or not data.session:
+            return jsonify({"msg": "Refresh failed - no session data"}), 401
+        
+        session = data.session
+        new_access_token = session.access_token
+        new_refresh_token = session.refresh_token
+        expires_in = session.expires_in
+        
+        payload = {
+            "msg": "Token refreshed successfully",
+            "access_token": new_access_token
+        }
+        
+        resp = make_response(jsonify(payload), 200)
+        resp.set_cookie(
+            "refresh_token",
+            new_refresh_token,
+            httponly=True,
+            secure=True,
+            samesite="lax",
+            max_age=expires_in * 2 if expires_in else None
+        )
+        return resp
+        
+    except AuthApiError as err:
+        error_msg = getattr(err, 'message', str(err))
+        return jsonify({"msg": "Refresh failed", "error": error_msg}), 401
+    except Exception as e:
+        return jsonify({"msg": "Token refresh failed", "error": str(e)}), 500
+
 
 @authBP.route('/login', methods=['POST'])
 def loginRoute():

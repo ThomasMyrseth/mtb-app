@@ -16,13 +16,13 @@ export const initializeDatabase = async () => {
 
           
         CREATE TABLE IF NOT EXISTS ride_data (
-          ride_id TEXT NOT NULL,
+          id TEXT NOT NULL,
           timestamp INTEGER NOT NULL,
           latitude REAL,
           longitude REAL,
           altitude REAL,
-          PRIMARY KEY (ride_id, timestamp),
-          FOREIGN KEY (ride_id) REFERENCES rides(id) ON DELETE CASCADE
+          PRIMARY KEY (id, timestamp),
+          FOREIGN KEY (id) REFERENCES rides(id) ON DELETE CASCADE
         );
       `
     );

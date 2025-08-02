@@ -1,44 +1,147 @@
 import os
+import logging
+from typing import List, Dict, Optional, Any
 from db.createClient import supabase
 
-def getMyRides(user_id):
-    # Read Supabase config from env
-    BUCKET_NAME = os.getenv("SUPABASE_RIDE_STORAGE_BUCKET", "ride-images")
-
-    # Step 1: fetch rides
+def getMyRides(user_id: str) -> List[Dict[str, Any]]:
+    """
+    Fetch all rides for a specific user with their associated images.
+    
+    Args:
+        user_id: The ID of the user whose rides to fetch
+        
+    Returns:
+        List of ride dictionaries with imageUrls added
+    """
     try:
         resp = supabase.table("ride") \
                        .select("*") \
                        .eq("user_id", user_id) \
+                       .order("created_at", desc=True) \
                        .execute()
         rides = resp.data or []
     except Exception as e:
-        print(f"Error retrieving rides: {e}")
-        return None
+        logging.error(f"Error retrieving rides for user {user_id}: {e}")
+        return []
 
-    # Step 2: for each ride, list storage files and build public URLs
-    for ride in rides:
-        ride_id = ride.get("id")
-        if not ride_id:
-            # no ID? skip images
-            ride["imageUrls"] = []
-            continue
-
-        folder = f"{user_id}/{ride_id}"
-        try:
-            files = supabase.storage.from_(BUCKET_NAME).list(folder)
-            image_urls = []
-            for f in files:
-                path = f"{folder}/{f['name']}"
-                url = supabase.storage.from_(BUCKET_NAME) \
-                                     .get_public_url(path) \
-                                     .get("publicURL")
-                if url:
-                    image_urls.append(url)
-        except Exception as e:
-            print(f"Error generating URLs for ride {ride_id}: {e}")
-            image_urls = []
-
-        ride["imageUrls"] = image_urls
+    # Step 2: Add image URLs to each ride
+    if rides:
+        user_ride_ids = {user_id: [ride["id"] for ride in rides]} # {user_id: [ride_id1, ride_id2, ...]}
+        image_urls_map = getImageUrlsForRides(user_ride_ids)
+        
+        for ride in rides:
+            ride_id = ride["id"]
+            ride["imageUrls"] = image_urls_map.get(user_id, {}).get(ride_id, [])
 
     return rides
+
+
+def getLatestPostsOnPlatform(user_id: str, page_offset: int = 0) -> tuple:
+    """
+    Get the latest public posts on the platform, with user's latest post first.
+    
+    Args:
+        user_id: The ID of the requesting user
+        
+    Returns:
+        Dictionary with myLatestPost and posts arrays
+    """
+    # Step 1: Get user's latest public ride
+    my_latest_post = None
+    try:
+        resp = supabase.rpc('get_my_latest_post', {'user_id': user_id}).execute()
+        my_latest_post = resp.data[0] if resp.data else None
+    except Exception as e:
+        logging.error(f"Error retrieving latest ride for user {user_id}: {e}")
+
+    # Step 2: Get latest public rides from platform
+    posts = []
+    try:
+        resp = supabase.rpc('get_latest_posts', {'number_of_posts': 3, 'post_offset': 0}).execute()
+        posts = resp.data or []
+    except Exception as e:
+        logging.error(f"Error retrieving platform posts: {e}")
+
+    # Step 3: Add image URLs to posts
+    if posts:
+        # Collect all the userIds from the posts - FIXED LINE
+        user_ride_map = {}  # {"user_id": [ride_id1, ride_id2, ...]}
+        for post in posts:
+            # Extract from nested structure
+            post_user_id = post.get("ride", {}).get("user_id")  # CHANGED
+            post_id = post.get("ride", {}).get("id")            # CHANGED
+            
+            if post_user_id and post_id:
+                if post_user_id not in user_ride_map:
+                    user_ride_map[post_user_id] = []
+                user_ride_map[post_user_id].append(post_id)
+        
+        # Get all the imageUrls for the rides
+        image_urls_map = getImageUrlsForRides(user_ride_map)  # {user_id: {ride_id: [image_urls]}}
+        
+        # Add imageUrls to each post
+        for post in posts:
+            post_user_id = post.get("ride", {}).get("user_id")  # CHANGED
+            post_id = post.get("ride", {}).get("id")            # CHANGED
+            if post_user_id and post_id:
+                post["imageUrls"] = image_urls_map.get(post_user_id, {}).get(post_id, [])
+    
+    # Add images to user's latest post if it exists
+    if my_latest_post:
+        user_ride_ids = {user_id: [my_latest_post["id"]]}
+        image_urls_map = getImageUrlsForRides(user_ride_ids)
+        my_latest_post["imageUrls"] = image_urls_map.get(user_id, {}).get(my_latest_post["id"], [])
+
+    return my_latest_post, posts
+
+
+def getImageUrlsForRides(user_id_ride_ids: Dict[str, List[str]]) -> Dict[str, Dict[str, List[str]]]:
+    """
+    Get public URLs for images associated with rides.
+    
+    Args:
+        user_id_ride_ids: Dictionary mapping user IDs to lists of ride IDs
+        
+    Returns:
+        Nested dictionary: {user_id: {ride_id: [image_urls]}}
+    """
+    BUCKET_NAME = os.getenv("SUPABASE_RIDE_STORAGE_BUCKET", "ride-images")
+    all_user_ride_images = {}
+    
+    for user_id, ride_ids in user_id_ride_ids.items():
+        if not user_id:
+            continue
+            
+        user_ride_images = {}
+        
+        for ride_id in ride_ids:
+            if not ride_id:
+                continue
+                
+            folder = f"{user_id}/{ride_id}"
+            ride_images = []
+            
+            try:
+                files_response = supabase.storage.from_(BUCKET_NAME).list(folder)
+                files = files_response if isinstance(files_response, list) else []
+                
+                for file_obj in files:
+                    if isinstance(file_obj, dict) and 'name' in file_obj:
+                        path = f"{folder}/{file_obj['name']}"
+                        try:
+                            url_response = supabase.storage.from_(BUCKET_NAME).get_public_url(path)
+                            url = url_response.get("publicURL") if isinstance(url_response, dict) else None
+                            if url:
+                                ride_images.append(url)
+                        except Exception as e:
+                            logging.warning(f"Error getting public URL for {path}: {e}")
+                            
+            except Exception as e:
+                logging.error(f"Error listing files for ride {ride_id}, user {user_id}: {e}")
+            
+            user_ride_images[ride_id] = ride_images
+
+        all_user_ride_images[user_id] = user_ride_images
+    
+    return all_user_ride_images
+            

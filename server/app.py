@@ -5,6 +5,8 @@ import os
 from serverRoutes.auth import authBP
 from serverRoutes.user import user
 from serverRoutes.rides import ride
+from serverRoutes.feed import feed
+
 from authlib.integrations.flask_client import OAuth
 from flask_cors import CORS
 
@@ -23,6 +25,7 @@ jwt = JWTManager(app)
 app.register_blueprint(authBP)
 app.register_blueprint(user)
 app.register_blueprint(ride)
+app.register_blueprint(feed)
 
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
