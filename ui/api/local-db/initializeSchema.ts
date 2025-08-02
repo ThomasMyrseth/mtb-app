@@ -2,7 +2,7 @@ import { db } from './createdb';
 
 //run this every time the app starts
 //this is safe as we have IF NOT EXISTS in the SQL statements
-export const setupDatabase = async () => {
+export const initializeDatabase = async () => {
   try {
     await db.execAsync(
         `CREATE TABLE IF NOT EXISTS rides (
