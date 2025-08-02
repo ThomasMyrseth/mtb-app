@@ -1,8 +1,6 @@
 import { FeedCard } from '@/components/ui/feedcard';
-import { ScrollView, View } from 'react-native';
+import { ScrollView } from 'react-native';
 import { PostProps } from '@/types/post';
-import { useRouter } from 'expo-router';
-import { Button, ButtonText } from '@/components/ui/button';
 import { LinearGradient } from 'expo-linear-gradient';
 
 //make dummy data
