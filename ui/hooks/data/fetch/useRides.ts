@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '@/api/axios/axios-api';
-import { Post } from '@/app/types/post';
+import { Post } from '@/types/post';
 export const useRides = () => {
   const [rides, setRides] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);

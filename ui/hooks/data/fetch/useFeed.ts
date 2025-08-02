@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Post } from '@/app/types/post';
+import { Post } from '@/types/post';
 import api from '@/api/axios/axios-api';
 
 const useFeed = () => {

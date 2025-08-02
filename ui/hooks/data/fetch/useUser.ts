@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { User } from '@/app/types/user';
+import { User } from '@/types/user';
 import api from '@/api/axios/axios-api';
 
 export const useUser = () => {

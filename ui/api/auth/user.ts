@@ -10,7 +10,7 @@
 // import { app } from './firebaseConfig';
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from 'axios';
-import { User } from "@/app/types/user";
+import { User } from "@/types/user";
 import * as SecureStore from 'expo-secure-store';
 
 const BASEURL = process.env.EXPO_PUBLIC_SERVER_URL || 'http://10.0.0.11:8080';

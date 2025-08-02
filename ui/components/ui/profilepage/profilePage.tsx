@@ -8,7 +8,7 @@ import { Text } from "../text";
 import { Heading } from "../heading";
 import { HStack } from "../hstack";
 import { ScrollView } from "react-native";
-import { Ride } from "@/app/types/ride";
+import { Ride } from "@/types/ride";
 
 
 export function Profile(profile: ProfilePageProps) {

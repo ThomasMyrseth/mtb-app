@@ -7,7 +7,7 @@ import { Heading } from "../heading";
 import { BlurView } from 'expo-blur';
 import { View } from "react-native";
 import { MapPin, Calendar, Users, Trophy } from "lucide-react-native";
-import { User } from "@/app/types/user";
+import { User } from "@/types/user";
 
 interface MyProfileProps {
   user: User;

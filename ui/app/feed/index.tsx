@@ -3,6 +3,7 @@ import { ScrollView } from 'react-native';
 import { useFeed } from '@/hooks/data/fetch/useFeed';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Spinner } from '@/components/ui/spinner';
+import { TopNavigationBar } from '@/components/ui/navigationBar/topNavigationBar';
 
 
 export default function Home() {
@@ -19,13 +20,17 @@ export default function Home() {
       style={{ flex: 1 }}
       className=''
     >
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-       contentContainerStyle={{
-                        gap: 8, // adjust as needed
+      {/* Top Navigation Bar */}
+      <TopNavigationBar />
+      
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          gap: 8,
+          paddingTop: 80, // Add padding to account for top navigation
         }}
         className=''
-    >
+      >
 
       {myLatestPost && (
         <FeedCard
