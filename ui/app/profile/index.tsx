@@ -1,4 +1,4 @@
-import { View, Text } from "react-native";
+import { View, Text, ScrollView } from "react-native";
 import { Profile } from "@/components/ui/profilepage/profilePage";
 import { ProfilePageProps } from "@/types/profilePage";
 import { useUser } from "@/hooks/data/fetch/useUser";
@@ -8,6 +8,7 @@ import { Ride } from "../types/ride";
 import { Spinner } from "@/components/ui/spinner";
 
 import { FeedCard } from "@/components/ui/feedcard";
+import { MyProfile } from "@/components/ui/myProfile";
 import { Post } from "../types/post";
 
 export default function ProfilePage() {
@@ -25,25 +26,45 @@ export default function ProfilePage() {
   }
 
 
+  // Calculate stats from rides data
+  const totalRides = rides.length;
+  const totalDistance = rides.reduce((sum, ride) => sum + (ride.ride.distance || 0), 0);
+  const totalFollowers = user?.followers_count || 0;
+  const totalFollowing = user?.following_count || 0;
+
   return (
-    <View className="flex flex-col gap-4 pt-10">
-      {rides.map((ride: Post) => (
-        <FeedCard
-          key={ride.ride.id}
-          id={ride.ride.id}
-          firstname={ride.user.firstname}
-          lastname={ride.user.lastname}
-          title={ride.ride.title}
-          description={ride.ride.description}
-          profileImageUrl={ride.user.profile_image_url}
-          imageUrls={ride.imageUrls}
-          location={ride.ride.location}
-          speed={ride.ride.distance / ride.ride.duration * 3.6}
-          bestSpeed={ride.ride.top_speed}
-          likes={ride.total_likes}
+    <ScrollView className="flex-1 pt-10">
+      {/* Profile Section */}
+      {user && (
+        <MyProfile
+          user={user}
+          totalRides={totalRides}
+          totalDistance={totalDistance}
+          totalFollowers={totalFollowers}
+          totalFollowing={totalFollowing}
         />
-      ))}
-    </View>
+      )}
+
+      {/* User's Rides */}
+      <View className="flex flex-col gap-4">
+        {rides.map((ride: Post) => (
+          <FeedCard
+            key={ride.ride.id}
+            id={ride.ride.id}
+            firstname={ride.user.firstname}
+            lastname={ride.user.lastname}
+            title={ride.ride.title}
+            description={ride.ride.description}
+            profileImageUrl={ride.user.profile_image_url}
+            imageUrls={ride.imageUrls}
+            location={ride.ride.location}
+            speed={ride.ride.distance / ride.ride.duration * 3.6}
+            bestSpeed={ride.ride.top_speed}
+            likes={ride.total_likes}
+          />
+        ))}
+      </View>
+    </ScrollView>
   );
 }
 
