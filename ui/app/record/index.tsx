@@ -12,7 +12,7 @@ import { MapPin, Timer, Activity } from 'lucide-react-native';
 export default function RecordPage() {
   const { 
     isTracking, 
-    currentRideId: currentRideIdState, 
+    currentRideId, 
     permissionsGranted, 
     startTracking, 
     stopTracking, 
@@ -46,6 +46,8 @@ export default function RecordPage() {
     );
   }
 
+
+
   return (
     <LinearGradient
       colors={['#F1F0E9', '#41644A', '#0D4715', '#E9762B']}
@@ -70,9 +72,9 @@ export default function RecordPage() {
               {isTracking ? 'Recording Active' : 'Ready to Record'}
             </Heading>
             
-            {currentRideIdState && (
+            {currentRideId && (
               <Text className="text-sm text-white text-center">
-                Ride ID: {currentRideIdState}
+                Ride ID: {currentRideId}
               </Text>
             )}
 
@@ -177,5 +179,5 @@ export default function RecordPage() {
         </BlurView>
       </ScrollView>
     </LinearGradient>
-  );
+  )
 }

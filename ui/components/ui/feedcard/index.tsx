@@ -5,13 +5,10 @@ import { Image } from "../image";
 import { Progress, ProgressFilledTrack } from "../progress";
 import { Text } from "../text";
 import { Heading } from "../heading";
-import { Card } from "../card";
 import { BlurView } from 'expo-blur';
 import { ScrollView, View } from "react-native";
 import { Heart, LocateIcon } from "lucide-react-native";
 import { PostProps } from "@/types/post";
-
-import { useState } from "react";
 
 export function FeedCard({
   id,
@@ -27,7 +24,7 @@ export function FeedCard({
   likes = 0,
 }: PostProps) {
 
-    const [numLikes, setNumLikes] = useState<number>(likes);  
+    // const [numLikes, setNumLikes] = useState<number>(likes);  
     const progress = bestSpeed > 0 ? (speed / bestSpeed) * 100 : 0;
 
     return (

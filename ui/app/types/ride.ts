@@ -6,7 +6,7 @@ export type Ride = {
     user_id: string;
     
     title: string;
-    descriptoon: string;
+    description: string;
     location: string;
 
     distance: number;
@@ -14,4 +14,6 @@ export type Ride = {
     duration: number;
 
     likes: number;
+    imageUrls?: string[];
+    
 }

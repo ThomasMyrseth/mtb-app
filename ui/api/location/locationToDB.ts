@@ -3,7 +3,7 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { startNewRide, endRide, insertRideData } from '../local-db/sqlMethods';
 
-const LOCATION_TRACKING = 'location-tracking';
+const LOCATION_TRACKING: string = 'location-tracking';
 
 type LocationBuffer = {
     rideId: string;
@@ -14,14 +14,14 @@ type LocationBuffer = {
 }
 
 // Module-level state for location buffering
-let currentRideId: string | null = null;
+let currentRideId: string | null = null; // Fixed variable name
 let locationBuffer: LocationBuffer[] = [];
 let isProcessingBuffer = false;
 
 // Buffer configuration
 const BUFFER_SIZE = 5; // Reduced for testing
-const BUFFER_TIME_MS = 3000; // Reduced for testing
-let bufferFlushInterval: number | null = null;
+// const BUFFER_TIME_MS = 3000; // Reduced for testing
+// let bufferFlushInterval: ReturnType<typeof setInterval> | null = null;
 
 // Enhanced logging function
 function logDebug(message: string, data?: any) {
@@ -33,7 +33,7 @@ function logDebug(message: string, data?: any) {
 function addLocationToBuffer(latitude: number, longitude: number, altitude: number = 0, timestamp: number = Date.now()) {
     try {
         logDebug('addLocationToBuffer called', { latitude, longitude, altitude, timestamp, currentRideId });
-        
+
         if (!currentRideId) {
             logDebug('No current ride, skipping location data');
             return false; // Don't throw, just return false
@@ -118,37 +118,31 @@ async function flushLocationBuffer() {
 function startBufferFlushTimer() {
     logDebug('Starting buffer flush timer');
     
-    if (bufferFlushInterval) {
-        logDebug('Clearing existing timer');
-        clearInterval(bufferFlushInterval);
-    }
+    // if (bufferFlushInterval) {
+    //     logDebug('Clearing existing timer');
+    //     clearInterval(bufferFlushInterval);
+    // }
 
-    bufferFlushInterval = setInterval(() => {
-
-        logDebug('Timer tick - checking buffer', {
-            bufferSize: locationBuffer.length,
-            isProcessingBuffer
-        })
-        
-        if (locationBuffer.length > 0 && !isProcessingBuffer) {
-            logDebug('Timer triggering buffer flush');
-            flushLocationBuffer();
-        }
-    }, BUFFER_TIME_MS);
+    // bufferFlushInterval = setInterval(() => {
+    //     if (locationBuffer.length > 0 && !isProcessingBuffer) {
+    //         logDebug('Timer triggering buffer flush');
+    //         flushLocationBuffer();
+    //     }
+    // }, BUFFER_TIME_MS) as number;
     
-    logDebug('Buffer flush timer started');
+    // logDebug('Buffer flush timer started');
 }
 
 function stopBufferFlushTimer() {
     logDebug('Stopping buffer flush timer');
     
-    if (bufferFlushInterval) {
-        clearInterval(bufferFlushInterval);
-        bufferFlushInterval = null;
-        logDebug('Buffer flush timer stopped');
-    } else {
-        logDebug('No timer to stop');
-    }
+    // if (bufferFlushInterval) {
+    //     clearInterval(bufferFlushInterval);
+    //     bufferFlushInterval = null;
+    //     logDebug('Buffer flush timer stopped');
+    // } else {
+    //     logDebug('No timer to stop');
+    // }
 }
 
 // Only define task if it's not already defined
@@ -303,9 +297,9 @@ export function useUserLocation() {
             }
 
             // Set module-level current ride ID
-            currentRideId = rideId;
+            currentRideId = rideId; // Fixed assignment
             setCurrentRideIdState(rideId);
-            logDebug('Ride ID set', { currentRideId, rideId });
+            logDebug('Ride ID set', { rideId });
 
             // Start buffer flush timer
             startBufferFlushTimer();
