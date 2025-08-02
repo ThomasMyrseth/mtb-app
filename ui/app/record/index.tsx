@@ -1,183 +1,135 @@
-import { useUserLocation } from '@/api/location/locationToDB';
-import React from 'react';
-import { View, ScrollView } from 'react-native';
-import { Button, ButtonText } from '@/components/ui/button';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { VStack } from '@/components/ui/vstack';
-import { Text } from '@/components/ui/text';
-import { Heading } from '@/components/ui/heading';
-import { MapPin, Timer, Activity } from 'lucide-react-native';
+// import { View, Text, TouchableOpacity, StyleSheet, Alert } from "react-native";
+// import { useState, useEffect } from "react";
+// import { rideRecorder } from "../../api/location/rideRecorder";
 
-export default function RecordPage() {
-  const { 
-    isTracking, 
-    currentRideId, 
-    permissionsGranted, 
-    startTracking, 
-    stopTracking, 
-    getBufferInfo 
-  } = useUserLocation();
+// export default function RecordPage() {
+//   const [isRecording, setIsRecording] = useState(false);
+//   const [currentRideId, setCurrentRideId] = useState<string | null>(null);
 
-  const bufferInfo = getBufferInfo();
+//   useEffect(() => {
+//     setIsRecording(rideRecorder.isCurrentlyRecording());
+//     setCurrentRideId(rideRecorder.getCurrentRideId());
+//   }, []);
 
-  if (!permissionsGranted) {
-    return (
-      <LinearGradient
-        colors={['#F1F0E9', '#41644A', '#0D4715', '#E9762B']}
-        style={{ flex: 1 }}
-      >
-        <View className="flex-1 justify-center items-center p-4">
-          <BlurView
-            intensity={70}
-            tint="default"
-            blurReductionFactor={6}
-            className="p-6 rounded-xl overflow-hidden"
-          >
-            <VStack className="items-center gap-4">
-              <Heading size="2xl" className="text-center">Location Permissions Required</Heading>
-              <Text className="text-center text-white">
-                Please grant location permissions to track your rides.
-              </Text>
-            </VStack>
-          </BlurView>
-        </View>
-      </LinearGradient>
-    );
-  }
+//   const handleStartRecording = async () => {
+//     try {
+//       const success = await rideRecorder.startRecording();
+//       if (success) {
+//         setIsRecording(true);
+//         setCurrentRideId(rideRecorder.getCurrentRideId());
+//         Alert.alert("Success", "Recording started!");
+//       } else {
+//         Alert.alert("Error", "Failed to start recording. Check location permissions.");
+//       }
+//     } catch (error) {
+//       Alert.alert("Error", "Failed to start recording");
+//       console.error(error);
+//     }
+//   };
 
+//   const handleStopRecording = async () => {
+//     try {
+//       const success = await rideRecorder.stopRecording();
+//       if (success) {
+//         setIsRecording(false);
+//         setCurrentRideId(null);
+//         Alert.alert("Success", "Recording stopped!");
+//       } else {
+//         Alert.alert("Error", "Failed to stop recording");
+//       }
+//     } catch (error) {
+//       Alert.alert("Error", "Failed to stop recording");
+//       console.error(error);
+//     }
+//   };
 
+//   return (
+//     <View style={styles.container}>
+//       <Text style={styles.title}>Ride Recorder</Text>
+      
+//       {currentRideId && (
+//         <Text style={styles.rideId}>Current Ride: {currentRideId}</Text>
+//       )}
+      
+//       <Text style={styles.status}>
+//         Status: {isRecording ? "Recording..." : "Stopped"}
+//       </Text>
 
-  return (
-    <LinearGradient
-      colors={['#F1F0E9', '#41644A', '#0D4715', '#E9762B']}
-      style={{ flex: 1 }}
-    >
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          gap: 8,
-          padding: 16,
-        }}
-      >
-        {/* Main Recording Controls */}
-        <BlurView
-          intensity={70}
-          tint="default"
-          blurReductionFactor={6}
-          className="p-6 rounded-xl overflow-hidden"
-        >
-          <VStack className="items-center gap-4">
-            <Heading size="3xl" className="text-center">
-              {isTracking ? 'Recording Active' : 'Ready to Record'}
-            </Heading>
-            
-            {currentRideId && (
-              <Text className="text-sm text-white text-center">
-                Ride ID: {currentRideId}
-              </Text>
-            )}
+//       <View style={styles.buttonContainer}>
+//         {!isRecording ? (
+//           <TouchableOpacity 
+//             style={[styles.button, styles.startButton]} 
+//             onPress={handleStartRecording}
+//           >
+//             <Text style={styles.buttonText}>Start Recording</Text>
+//           </TouchableOpacity>
+//         ) : (
+//           <TouchableOpacity 
+//             style={[styles.button, styles.stopButton]} 
+//             onPress={handleStopRecording}
+//           >
+//             <Text style={styles.buttonText}>Stop Recording</Text>
+//           </TouchableOpacity>
+//         )}
+//       </View>
 
-            <Button
-              onPress={isTracking ? stopTracking : startTracking}
-              className={`px-8 py-4 rounded-full ${
-                isTracking ? 'bg-red-500' : 'bg-green-500'
-              }`}
-              size="lg"
-            >
-              <ButtonText className="text-white font-bold text-lg">
-                {isTracking ? 'Stop Recording' : 'Start Recording'}
-              </ButtonText>
-            </Button>
-          </VStack>
-        </BlurView>
+//       <Text style={styles.info}>
+//         This will record GPS points every 2 seconds while recording.
+//       </Text>
+//     </View>
+//   );
+// }
 
-        {/* Current Ride Stats */}
-        {isTracking && (
-          <BlurView
-            intensity={70}
-            tint="default"
-            blurReductionFactor={6}
-            className="p-4 rounded-xl overflow-hidden"
-          >
-            <VStack className="gap-3">
-              <Heading size="xl" className="text-center mb-2">Live Stats</Heading>
-              
-              <View className="flex-row justify-between items-center">
-                <View className="flex-row items-center gap-2">
-                  <Timer size={20} color="white" />
-                  <Text className="text-white">Duration</Text>
-                </View>
-                <Text className="text-white font-bold">Recording...</Text>
-              </View>
-
-              <View className="flex-row justify-between items-center">
-                <View className="flex-row items-center gap-2">
-                  <Activity size={20} color="white" />
-                  <Text className="text-white">Points Collected</Text>
-                </View>
-                <Text className="text-white font-bold">{bufferInfo.bufferSize}</Text>
-              </View>
-
-              <View className="flex-row justify-between items-center">
-                <View className="flex-row items-center gap-2">
-                  <MapPin size={20} color="white" />
-                  <Text className="text-white">Status</Text>
-                </View>
-                <Text className="text-green-400 font-bold">Active</Text>
-              </View>
-            </VStack>
-          </BlurView>
-        )}
-
-        {/* Recording Info */}
-        <BlurView
-          intensity={70}
-          tint="default"
-          blurReductionFactor={6}
-          className="p-4 rounded-xl overflow-hidden"
-        >
-          <VStack className="gap-3">
-            <Heading size="xl" className="text-center mb-2">Recording Settings</Heading>
-            
-            <View className="flex-row justify-between items-center">
-              <Text className="text-white">GPS Accuracy</Text>
-              <Text className="text-white font-bold">Best for Navigation</Text>
-            </View>
-
-            <View className="flex-row justify-between items-center">
-              <Text className="text-white">Update Interval</Text>
-              <Text className="text-white font-bold">1 second</Text>
-            </View>
-
-            <View className="flex-row justify-between items-center">
-              <Text className="text-white">Distance Filter</Text>
-              <Text className="text-white font-bold">1 meter</Text>
-            </View>
-
-            <View className="flex-row justify-between items-center">
-              <Text className="text-white">Background Recording</Text>
-              <Text className="text-green-400 font-bold">Enabled</Text>
-            </View>
-          </VStack>
-        </BlurView>
-
-        {/* Tips */}
-        <BlurView
-          intensity={70}
-          tint="default"
-          blurReductionFactor={6}
-          className="p-4 rounded-xl overflow-hidden"
-        >
-          <VStack className="gap-2">
-            <Heading size="lg" className="text-center mb-2">💡 Recording Tips</Heading>
-            <Text className="text-white text-sm">• Keep the app running for best accuracy</Text>
-            <Text className="text-white text-sm">• Ensure good GPS signal before starting</Text>
-            <Text className="text-white text-sm">• Recording continues in background</Text>
-            <Text className="text-white text-sm">• Data is automatically saved during recording</Text>
-          </VStack>
-        </BlurView>
-      </ScrollView>
-    </LinearGradient>
-  )
-}
+// const styles = StyleSheet.create({
+//   container: {
+//     flex: 1,
+//     padding: 20,
+//     justifyContent: 'center',
+//     alignItems: 'center',
+//     backgroundColor: '#f5f5f5',
+//   },
+//   title: {
+//     fontSize: 24,
+//     fontWeight: 'bold',
+//     marginBottom: 20,
+//     color: '#333',
+//   },
+//   rideId: {
+//     fontSize: 14,
+//     marginBottom: 10,
+//     color: '#666',
+//     textAlign: 'center',
+//   },
+//   status: {
+//     fontSize: 18,
+//     marginBottom: 30,
+//     color: '#333',
+//   },
+//   buttonContainer: {
+//     marginBottom: 30,
+//   },
+//   button: {
+//     paddingHorizontal: 30,
+//     paddingVertical: 15,
+//     borderRadius: 8,
+//     minWidth: 150,
+//     alignItems: 'center',
+//   },
+//   startButton: {
+//     backgroundColor: '#4CAF50',
+//   },
+//   stopButton: {
+//     backgroundColor: '#f44336',
+//   },
+//   buttonText: {
+//     color: 'white',
+//     fontSize: 16,
+//     fontWeight: 'bold',
+//   },
+//   info: {
+//     fontSize: 12,
+//     color: '#666',
+//     textAlign: 'center',
+//     maxWidth: 250,
+//   },
+// });

@@ -11,6 +11,7 @@
     "newArchEnabled": true,
     "jsEngine": "hermes",
     "ios": {
+      "jsEngine": "hermes",
       "supportsTablet": true,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "We use your location to record rides.",
@@ -19,6 +20,7 @@
       "bundleIdentifier": "com.thomasmyrseth.ui"
     },
     "android": {
+      "jsEngine": "hermes",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
