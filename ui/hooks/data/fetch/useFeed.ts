@@ -14,9 +14,8 @@ const useFeed = () => {
                 const data = response.data;
                 setMyLatestPost(data.myLatestPost);
                 setPosts(data.posts);
+                // console.log('ride data: ', posts[3].ride_data);
 
-                console.log('Fetched my latest post:', data.myLatestPost);
-                console.log('Fetched posts:', data.posts);
             } catch (error) {
                 console.error('Error fetching posts:', error);
             } finally {

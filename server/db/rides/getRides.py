@@ -1,5 +1,6 @@
 import os
 import logging
+from turtle import pos
 from typing import List, Dict, Optional, Any
 from db.createClient import supabase
 
@@ -48,7 +49,7 @@ def getMyRides(user_id: str) -> List[Dict[str, Any]]:
     return posts
 
 
-def getLatestPostsOnPlatform(user_id: str, page_offset: int = 0) -> tuple:
+def getLatestPostsOnPlatform(user_id: str, post_offset: int = 0, number_of_posts :int = 100) -> tuple:
     """
     Get the latest public posts on the platform, with user's latest post first.
     
@@ -62,15 +63,16 @@ def getLatestPostsOnPlatform(user_id: str, page_offset: int = 0) -> tuple:
     my_latest_post = None
     try:
         resp = supabase.rpc('get_my_latest_post', {'user_id': user_id}).execute()
-        my_latest_post = resp.data[0] if resp.data else None
+        my_latest_post = resp.data if resp.data else None
     except Exception as e:
         logging.error(f"Error retrieving latest ride for user {user_id}: {e}")
 
     # Step 2: Get latest public rides from platform
     posts = []
     try:
-        resp = supabase.rpc('get_latest_posts', {'number_of_posts': 3, 'post_offset': 0}).execute()
+        resp = supabase.rpc('get_latest_posts', {'number_of_posts': number_of_posts, 'post_offset': post_offset}).execute()
         posts = resp.data or []
+        # print(f"{posts[3]['ride_data']}")
     except Exception as e:
         logging.error(f"Error retrieving platform posts: {e}")
 
@@ -99,10 +101,15 @@ def getLatestPostsOnPlatform(user_id: str, page_offset: int = 0) -> tuple:
                 post["imageUrls"] = image_urls_map.get(post_user_id, {}).get(post_id, [])
     
     # Add images to user's latest post if it exists
+    # Add images to user's latest post if it exists
     if my_latest_post:
-        user_ride_ids = {user_id: [my_latest_post["id"]]}
-        image_urls_map = getImageUrlsForRides(user_ride_ids)
-        my_latest_post["imageUrls"] = image_urls_map.get(user_id, {}).get(my_latest_post["id"], [])
+        user_ride_id = my_latest_post.get("ride", {}).get("id")
+        if user_ride_id:
+            # Create the expected dictionary structure
+            user_ride_map = {user_id: [user_ride_id]}  
+            image_urls_map = getImageUrlsForRides(user_ride_map) 
+            my_latest_post["imageUrls"] = image_urls_map.get(user_id, {}).get(user_ride_id, []) 
+
 
     return my_latest_post, posts
 

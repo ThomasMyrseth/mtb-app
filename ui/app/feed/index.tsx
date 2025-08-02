@@ -9,6 +9,8 @@ import { TopNavigationBar } from '@/components/ui/navigationBar/topNavigationBar
 export default function Home() {
   const { myLatestPost, posts, loading } = useFeed();
 
+  console.log('myLatestPost', myLatestPost?.ride_data);
+
 
   if (loading) {
     return <Spinner className="absolute top-1/2 left-1/2" />;
