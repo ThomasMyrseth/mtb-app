@@ -95,10 +95,12 @@ export function FeedCard({
                 <Text>{speed}km/h</Text>
             </VStack>
 
-            <MapBox
-                className="w-full h-64 mt-4"
-                rideData={rideData}
-            />
+            {rideData && rideData.length > 0 && (
+                <MapBox
+                    className="w-full h-64 mt-4"
+                    rideData={rideData}
+                />
+            )}
 
             <Divider className="my-4" />
 

@@ -4,7 +4,7 @@ import MapboxGL from '@rnmapbox/maps';
 import { RideData } from '@/types/rideData';
 
 type MapBoxProps = {
-  rideData?: RideData[];
+  rideData: RideData[];
   className?: string;
 }
 
@@ -13,10 +13,6 @@ export function MapBox({ rideData, className = '' }: MapBoxProps) {
     const cameraRef = useRef<MapboxGL.Camera>(null);
 
     console.log('rideData in MapBox:', rideData);
-
-    if (!rideData || rideData.length === 0) {
-        return null; // Return null if no ride data is available
-    }
 
     const coordinates = rideData.map(point => [point.longitude, point.latitude]);
 
@@ -66,7 +62,7 @@ export function MapBox({ rideData, className = '' }: MapBoxProps) {
                     [30, 30, 30, 30], // padding around the bounds
                     1000 // animation duration
                 );
-            }, 100);
+            }, 1000);
         }
     }, [rideData, bounds.minLng, bounds.minLat, bounds.maxLng, bounds.maxLat, coordinates.length]);
 
