@@ -29,21 +29,19 @@ export default function HeatmapScreen() {
     }
 
     return (
-        <SafeAreaView className="flex-1 bg-black">
-        <TopNavigationBar />
-        <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-            <View className="p-4">
-            <Heading size="2xl" className="text-white mb-4">
-                Ride Heatmap
-            </Heading>
+        <View className="flex-1 bg-black">
+            {/* Full screen heatmap */}
+            <HeatMap rides={rides} className="absolute inset-0" />
             
-            <View className="h-96 mb-4">
-                <HeatMap rides={rides} />
+            {/* Top navigation overlay */}
+            <SafeAreaView className="absolute top-0 left-0 right-0 z-10">
+                <TopNavigationBar />
+            </SafeAreaView>
+            
+            {/* Floating stats overlay */}
+            <View className="absolute bottom-28 left-4 right-4 z-20">
+                <RideStats rides={rides} />
             </View>
-
-            <RideStats rides={rides} />
-            </View>
-        </ScrollView>
-        </SafeAreaView>
+        </View>
     );
 }

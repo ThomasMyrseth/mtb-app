@@ -9,7 +9,7 @@ export function TopNavigationBar() {
   const router = useRouter();
   
   return (
-    <View className='absolute top-12 left-0 right-0 h-16 bg-transparent shadow-lg items-center justify-center z-10'>
+    <View className='absolute top-16 left-0 right-0 h-16 bg-transparent shadow-lg items-center justify-center z-10'>
       <BlurView 
         intensity={20} 
         tint="dark" 

@@ -2,7 +2,9 @@ import React, { useRef, useEffect } from 'react';
 import { View } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
 import { GroupedRidesRecord } from '@/types/rideData';
-
+import { useCurrentLocation } from '@/hooks/useCurrentLocation';
+import { Spinner } from '../spinner';
+import { Text } from '../text';
 interface HeatMapProps {
   rides: GroupedRidesRecord;
   className?: string;
@@ -12,31 +14,33 @@ export function HeatMap({ rides, className = '' }: HeatMapProps) {
   MapboxGL.setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN || '');
   const cameraRef = useRef<MapboxGL.Camera>(null);
 
+  const { 
+    latitude, 
+    longitude, 
+    loading, 
+    error, 
+    permissionGranted 
+  } = useCurrentLocation();
+
+  console.log('Current Location:', { latitude, longitude, loading, error, permissionGranted });
+
   // Flatten all coordinates from all rides
   const allCoordinates = Object.values(rides)
   .flat()
   .map(point => [point.longitude, point.latitude]);
 
-  // Calculate bounds for all rides
-  const bounds = allCoordinates.reduce(
-    (acc, coord) => ({
-      minLng: Math.min(acc.minLng, coord[0]),
-      maxLng: Math.max(acc.maxLng, coord[0]),
-      minLat: Math.min(acc.minLat, coord[1]),
-      maxLat: Math.max(acc.maxLat, coord[1]),
-    }),
-    {
-      minLng: allCoordinates[0][0],
-      maxLng: allCoordinates[0][0],
-      minLat: allCoordinates[0][1],
-      maxLat: allCoordinates[0][1],
+  // Move camera to user location when available
+  useEffect(() => {
+    if (cameraRef.current && latitude && longitude) {
+      setTimeout(() => {
+        cameraRef.current?.setCamera({
+          centerCoordinate: [longitude || 0, latitude || 0],
+          zoomLevel: 10,
+          animationDuration: 1000,
+        });
+      }, 500);
     }
-  );
-
-  const centerCoordinate = [
-    (bounds.minLng + bounds.maxLng) / 2,
-    (bounds.minLat + bounds.maxLat) / 2,
-  ];
+  }, [latitude, longitude]);
 
   // Create heatmap data points
   const heatmapData = {
@@ -53,22 +57,30 @@ export function HeatMap({ rides, className = '' }: HeatMapProps) {
     })),
   };
 
-  useEffect(() => {
-    if (cameraRef.current && allCoordinates.length > 1) {
-      setTimeout(() => {
-        cameraRef.current?.fitBounds(
-          [bounds.minLng, bounds.minLat],
-          [bounds.maxLng, bounds.maxLat],
-          [50, 50, 50, 50],
-          1000
-        );
-      }, 100);
-    }
-  }, [rides, bounds.minLng, bounds.minLat, bounds.maxLng, bounds.maxLat, allCoordinates.length]);
-
   if (!rides || Object.keys(rides).length === 0) {
     return null;
   }
+
+    if (loading) {
+    return (<Spinner className="flex-1" />);
+  }
+
+  if (error) {
+    return (
+      <View className="flex-1 items-center justify-center">
+        <Text className="text-red-500">{error}</Text>
+      </View>
+    );
+  }
+
+  if (!permissionGranted) {
+    return (
+      <View className="flex-1 items-center justify-center">
+        <Text className="text-red-500">Location permission not granted</Text>
+      </View>
+    );
+  }
+
 
   return (
     <View className={`w-full h-full rounded-lg overflow-hidden ${className}`}>
@@ -81,7 +93,8 @@ export function HeatMap({ rides, className = '' }: HeatMapProps) {
       >
         <MapboxGL.Camera
           ref={cameraRef}
-          centerCoordinate={centerCoordinate}
+          centerCoordinate={[longitude || 0, latitude || 0]}
+          zoomLevel={10}
         />
 
         {/* Heatmap layer */}
@@ -90,15 +103,16 @@ export function HeatMap({ rides, className = '' }: HeatMapProps) {
             id="heatmapLayer"
             style={{
               heatmapWeight: 1,
-              heatmapIntensity: {
-                stops: [
-                  [0, 0.1],
-                  [5, 0.3],
-                  [10, 0.5],
-                  [15, 0.8],
-                  [20, 1],
-                ],
-              },
+              heatmapIntensity: [
+                'interpolate',
+                ['linear'],
+                ['zoom'],
+                0, 0.1,
+                5, 0.3,
+                10, 0.5,
+                15, 0.8,
+                20, 1
+              ],
               heatmapColor: [
                 'interpolate',
                 ['linear'],
@@ -108,17 +122,18 @@ export function HeatMap({ rides, className = '' }: HeatMapProps) {
                 0.4, 'rgb(209,229,240)',
                 0.6, 'rgb(253,219,199)',
                 0.8, 'rgb(239,138,98)',
-                1, 'rgb(178,24,43)',
+                1, 'rgb(178,24,43)'
               ],
-              heatmapRadius: {
-                stops: [
-                  [0, 2],
-                  [5, 10],
-                  [10, 20],
-                  [15, 30],
-                  [20, 40],
-                ],
-              },
+              heatmapRadius: [
+                'interpolate',
+                ['linear'],
+                ['zoom'],
+                0, 2,
+                5, 10,
+                10, 20,
+                15, 30,
+                20, 40
+              ],
               heatmapOpacity: 0.8,
             }}
           />
