@@ -4,9 +4,11 @@ import { Slot } from 'expo-router';
 import "@/global.css";
 import { GluestackUIProvider } from "@/components/ui/gluestack-ui-provider";
 import { BottomNavigationBar } from '@/components/ui/navigationBar/bottomNavigationBar';
+import { StatusBar } from 'expo-status-bar';
 
 export default function Layout() {
   return <GluestackUIProvider mode="light">
+      <StatusBar hidden={true} />
       <Slot />
       <BottomNavigationBar />
     </GluestackUIProvider>;

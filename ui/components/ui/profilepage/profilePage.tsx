@@ -3,21 +3,17 @@ import { FeedCard } from "../feedcard";
 
 import { VStack } from "../vstack";
 import { Divider } from "../divider";
-import { Avatar, AvatarFallbackText, AvatarImage } from "../avatar";
-import { Image } from "../image";
-import { Progress, ProgressFilledTrack } from "../progress";
+import { Avatar, AvatarImage } from "../avatar";
 import { Text } from "../text";
 import { Heading } from "../heading";
-import { Card } from "../card";
 import { HStack } from "../hstack";
-import { ScrollView, View } from "react-native";
-import { Heart, LocateIcon } from "lucide-react-native";
-import { PostProps } from "@/types/post";
+import { ScrollView } from "react-native";
+import { Ride } from "@/types/ride";
 
 
 export function Profile(profile: ProfilePageProps) {
     const highestSpeedEver :number = profile.myRides?.reduce((max, ride) => {
-        return Math.max(max, ride.speed);
+        return Math.max(max, 10);
     }, 0) || 0;
 
   return (
@@ -62,18 +58,18 @@ export function Profile(profile: ProfilePageProps) {
 
         {/* My Rides */}
         {profile.myRides && profile.myRides.length > 0 ? (
-                profile.myRides.map((ride: PostProps) => (
+                profile.myRides.map((ride: Ride) => (
                     <FeedCard
                     key={ride.id}
                     title={ride.title}
                     description={ride.description}
                     imageUrls={ride.imageUrls}
-                    profileImageUrl={ride.profileImageUrl}
-                    firstname={ride.firstname}
-                    lastname={ride.lastname}
-                    location={ride.location}
-                    speed={ride.speed}
-                    bestSpeed={ride.bestSpeed}
+                    profileImageUrl={profile.profileImageUrl}
+                    firstname={profile.firstname}
+                    lastname={profile.lastname}
+                    location={profile.location || 'Unknown Location'}
+                    speed={10}
+                    bestSpeed={20}
                     likes={ride.likes}
                     id={ride.id}
                     />

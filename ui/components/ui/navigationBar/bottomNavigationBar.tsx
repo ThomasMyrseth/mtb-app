@@ -1,10 +1,9 @@
-import { View, TouchableOpacity } from 'react-native';
+import { View, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Text } from '../text';
 import { Pressable } from '../pressable';
 import { BlurView } from 'expo-blur';
-import { ScrollView } from 'react-native';
 
 export function BottomNavigationBar() {
   const router = useRouter();

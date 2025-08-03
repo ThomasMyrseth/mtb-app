@@ -1,10 +1,12 @@
-import { View, Text } from "react-native";
-import { Profile } from "@/components/ui/profilepage/profilePage";
-import { ProfilePageProps } from "@/types/profilePage";
+import { View, Text, ScrollView } from "react-native";
 import { useUser } from "@/hooks/data/fetch/useUser";
 import { useRides } from "@/hooks/data/fetch/useRides";
-import { User } from "../types/user";
-import { Ride } from "../types/ride";
+import { Spinner } from "@/components/ui/spinner";
+import { LinearGradient } from "expo-linear-gradient";
+
+import { FeedCard } from "@/components/ui/feedcard";
+import { MyProfile } from "@/components/ui/myProfile";
+import { Post } from "../../types/post";
 
 export default function ProfilePage() {
   const {user, loading: userLoading, error: userError} = useUser();
@@ -17,72 +19,55 @@ export default function ProfilePage() {
     return <Text>Error loading rides: {ridesError}</Text>;
   }
   if (userLoading || ridesLoading) {
-    return <Text>Loading...</Text>;
+    return <Spinner className="absolute top-1/2 left-1/2" />;
   }
-  
-  const profile = buildProfilePageProps(user as User, rides as Ride[]);
-  console.log("Profile Page Props:", profile);
+
+
+  // Calculate stats from rides data
+  const totalRides = rides.length;
+  const totalDistance = rides.reduce((sum, ride) => sum + (ride.ride.distance || 0), 0);
+  const totalFollowers = user?.followers_count || 0;
+  const totalFollowing = user?.following_count || 0;
 
   return (
-    <View className="flex flex-col gap-4 pt-10">
-      <Profile {...profile}/>
-    </View>
-  );
+    <LinearGradient
+      colors={['#F1F0E9', '#41644A', '#0D4715', '#E9762B']}
+      style={{ flex: 1 }}
+      className=''
+    >
+      <ScrollView className="flex-1 pt-10">
+        {/* Profile Section */}
+        {user && (
+          <MyProfile
+            user={user}
+            totalRides={totalRides}
+            totalDistance={totalDistance}
+            totalFollowers={totalFollowers}
+            totalFollowing={totalFollowing}
+          />
+        )}
+
+        {/* User's Rides */}
+        <View className="flex flex-col gap-4">
+          {rides.map((ride: Post) => (
+            <FeedCard
+              key={ride.ride.id}
+              id={ride.ride.id}
+              firstname={ride.user.firstname}
+              lastname={ride.user.lastname}
+              title={ride.ride.title}
+              description={ride.ride.description}
+              profileImageUrl={ride.user.profile_image_url}
+              imageUrls={ride.imageUrls}
+              location={ride.ride.location}
+              speed={ride.ride.distance / ride.ride.duration * 3.6}
+              bestSpeed={ride.ride.top_speed}
+              likes={ride.total_likes}
+            />
+          ))}
+        </View>
+      </ScrollView>
+  </LinearGradient>)
+  ;
 }
 
-function buildProfilePageProps(user: User, rides: Ride[]): ProfilePageProps {
-  return {
-    userId: user.id,
-    firstname: user.firstname,
-    lastname: user.lastname,
-    profileImageUrl: user.profile_image_url || "",
-    bio: user.bio || "No bio available",
-    location: user.location || "Unknown",
-    ridesCount: rides.length,
-    followersCount: user.followers_count || 0,
-    followingCount: user.following_count || 0,
-    isCurrentUser: true, // Assuming this is the current
-
-    myRides: rides,
-  }
-}
-
-
-// //dummy data for profile page
-// const thomasMyrseth: ProfilePageProps = {
-//   userId: "1",
-//   firstname: "Thomas",
-//   lastname: "Myrseth",
-//   profileImageUrl: "https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/profile-images//thomas-7.jpeg",
-//   bio: "Mountain biking enthusiast and adventure seeker. Join me on my rides!",
-//   location: "Oslo, Norway",
-//   ridesCount: 42,
-//   followersCount: 150,
-//   followingCount: 75,
-//   isCurrentUser: true,
-//   nationality: "Norwegian",
-//   myRides: [
-//     {
-//       id: '1',
-//       title: 'Morning Ride',
-//       description: 'A beautiful morning ride through the city.',
-//       profileImageUrl: 'https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/profile-images//portrett%202.JPG',
-//       imageUrls: ['https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/ride-images//mtb-1.jpeg', 'https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/ride-images//mtb-2.jpeg', 'https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/ride-images//mtb-3.jpeg'],
-//       location: 'City Park',
-//       speed: 25,
-//       bestSpeed: 30,
-//       likes: 10,
-//     },
-//     {
-//       id: '2',
-//       title: 'Evening Ride',
-//       description: 'An evening ride along the river.',
-//       profileImageUrl: 'https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/profile-images//thomas-7.jpeg',
-//       imageUrls: ['https://qcjodpeyjaeaivvjbujv.supabase.co/storage/v1/object/public/ride-images//mtb-4.jpeg'],
-//       location: 'River Walk',
-//       speed: 20,
-//       bestSpeed: 28,
-//       likes: 5,
-//     },
-//   ]
-// }

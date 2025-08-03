@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Ride } from '@/app/types/ride';
 import api from '@/api/axios/axios-api';
+import { Post } from '@/types/post';
 export const useRides = () => {
-  const [rides, setRides] = useState<Ride[]>([]);
+  const [rides, setRides] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const serverUrl = process.env.EXPO_PUBLIC_SERVER_URL || 'NO_URL_SET';
@@ -11,7 +11,7 @@ export const useRides = () => {
     const fetchRides = async () => {
       setLoading(true);
       try {
-        const res = await api.get<Ride[]>('/ride/my-rides');
+        const res = await api.get<Post[]>('/ride/my-rides');
         setRides(res.data);
       } catch (err: any) {
           console.error(err);

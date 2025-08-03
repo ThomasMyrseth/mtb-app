@@ -22,7 +22,7 @@ export default function RegisterWithEmail() {
   const [confirmPassword, setConfirmPassword] = useState<string>('');
   const [firstName, setFirstName] = useState<string>('');
   const [lastName, setLastName] = useState<string>('');
-  const [nationality, setNationality] = useState<string | null>('');
+  // const [nationality, setNationality] = useState<string | null>('');
 
 
   const handleSubmit = () => {
@@ -38,7 +38,7 @@ export default function RegisterWithEmail() {
     }
 
     setIsLoading(true)
-    registerWithEmail(email, password, firstName, lastName, nationality)
+    registerWithEmail(email, password, firstName, lastName, 'Banana land')
       .then((user) => {
         setIsLoading(false);
         router.push('/feed');
@@ -69,7 +69,7 @@ export default function RegisterWithEmail() {
                 type="text"
                 placeholder="Joe"
                 value={firstName}
-                onChangeText={(text) => setFirstName(text)}
+                onChangeText={(text :string) => setFirstName(text)}
               />
             </Input>
           </View>
@@ -83,7 +83,7 @@ export default function RegisterWithEmail() {
                 type="text"
                 placeholder="Doe"
                 value={lastName}
-                onChangeText={(text) => setLastName(text)}
+                onChangeText={(text :string) => setLastName(text)}
               />
             </Input>
           </View>
@@ -97,7 +97,7 @@ export default function RegisterWithEmail() {
             type="text"
             placeholder="john.doe@redbull.com"
             value={email}
-            onChangeText={(text) => setEmail(text)}
+            onChangeText={(text :string) => setEmail(text)}
           />
         </Input>
 
@@ -109,7 +109,7 @@ export default function RegisterWithEmail() {
             type="password"
             placeholder="Banana-123"
             value={password}
-            onChangeText={(text) => setPassword(text)}
+            onChangeText={(text :string) => setPassword(text)}
           />
         </Input>
 
@@ -121,7 +121,7 @@ export default function RegisterWithEmail() {
             type="password"
             placeholder="Banana-123"
             value={confirmPassword}
-            onChangeText={(text) => setConfirmPassword(text)}
+            onChangeText={(text :string) => setConfirmPassword(text)}
           />
         </Input>
 
