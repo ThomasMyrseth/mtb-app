@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -13,16 +13,22 @@ import { Heading } from '@/components/ui/heading';
 import { useAllRidesEver } from '@/hooks/data/fetch/useAllRidesEver';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
-import { TopNavigationBar } from '@/components/ui/navigationBar/topNavigationBar';
+import { TopNavigationBar, TopNavigationBarRef } from '@/components/ui/navigationBar/topNavigationBar';
 
 export default function HeatmapScreen() {
     const { rides, loading, error } = useAllRidesEver();
     const [isCollapsed, setIsCollapsed] = useState(false);
     const translateX = useSharedValue(0);
+    const topNavRef = useRef<TopNavigationBarRef>(null);
+
+    const handleUserInteraction = () => {
+        topNavRef.current?.triggerHideShow();
+    };
 
     const panGesture = Gesture.Pan()
         .onStart(() => {
             'worklet';
+            runOnJS(handleUserInteraction)();
         })
         .onUpdate((event) => {
             'worklet';
@@ -66,13 +72,16 @@ export default function HeatmapScreen() {
     }
 
     return (
-        <View className="flex-1 bg-black">
+        <View 
+            className="flex-1 bg-black"
+            onTouchStart={handleUserInteraction}
+        >
             {/* Full screen heatmap */}
             <HeatMap rides={rides} className="absolute inset-0" />
             
             {/* Top navigation overlay */}
             <SafeAreaView className="absolute top-0 left-0 right-0 z-10">
-                <TopNavigationBar />
+                <TopNavigationBar ref={topNavRef} />
             </SafeAreaView>
             
             {/* Swipeable floating stats overlay */}

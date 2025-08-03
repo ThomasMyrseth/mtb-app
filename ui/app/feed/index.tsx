@@ -1,15 +1,21 @@
+import React, { useRef } from 'react';
 import { FeedCard } from '@/components/ui/feedcard';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useFeed } from '@/hooks/data/fetch/useFeed';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Spinner } from '@/components/ui/spinner';
-import { TopNavigationBar } from '@/components/ui/navigationBar/topNavigationBar';
+import { TopNavigationBar, TopNavigationBarRef } from '@/components/ui/navigationBar/topNavigationBar';
 
 
 export default function Home() {
   const { myLatestPost, posts, loading } = useFeed();
+  const topNavRef = useRef<TopNavigationBarRef>(null);
 
   console.log('myLatestPost', myLatestPost?.ride_data);
+
+  const handleUserInteraction = () => {
+    topNavRef.current?.triggerHideShow();
+  };
 
 
   if (loading) {
@@ -22,17 +28,18 @@ export default function Home() {
       style={{ flex: 1 }}
       className=''
     >
-      {/* Top Navigation Bar */}
-      <TopNavigationBar />
-      
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          gap: 8,
-          paddingTop: 80, // Add padding to account for top navigation
-        }}
-        className=''
-      >
+      <View onTouchStart={handleUserInteraction} style={{ flex: 1 }}>
+        {/* Top Navigation Bar */}
+        <TopNavigationBar ref={topNavRef} />
+        
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            gap: 8,
+            paddingTop: 80, // Add padding to account for top navigation
+          }}
+          className=''
+        >
 
       {myLatestPost && (
         <FeedCard
@@ -68,6 +75,7 @@ export default function Home() {
             rideData={post.ride_data}
         />
       ))}
-    </ScrollView>
-  </LinearGradient>);
+        </ScrollView>
+      </View>
+    </LinearGradient>);
 }

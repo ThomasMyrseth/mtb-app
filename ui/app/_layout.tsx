@@ -1,19 +1,30 @@
-//app/_layout.tsx
-
+import React, { useRef } from 'react';
 import { Slot } from 'expo-router';
+import { View } from 'react-native';
 import "@/global.css";
 import { GluestackUIProvider } from "@/components/ui/gluestack-ui-provider";
-import { BottomNavigationBar } from '@/components/ui/navigationBar/bottomNavigationBar';
+import { BottomNavigationBar, BottomNavigationBarRef } from '@/components/ui/navigationBar/bottomNavigationBar';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 export default function Layout() {
+  const navRef = useRef<BottomNavigationBarRef>(null);
+
+  const handleUserInteraction = () => {
+    navRef.current?.triggerHideShow();
+  };
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <GluestackUIProvider mode="light">
         <StatusBar hidden={true} />
-        <Slot />
-        <BottomNavigationBar />
+        <View 
+          style={{ flex: 1 }}
+          onTouchStart={handleUserInteraction}
+        >
+          <Slot />
+          <BottomNavigationBar ref={navRef} />
+        </View>
       </GluestackUIProvider>
     </GestureHandlerRootView>
   );
