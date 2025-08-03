@@ -45,24 +45,47 @@ export function MapBox({ rideData, className = '' }: MapBoxProps) {
         }
     );
 
+    // Validate bounds to prevent extreme zoom-out
+    const isValidBounds = 
+        bounds.minLng >= -180 && bounds.maxLng <= 180 &&
+        bounds.minLat >= -90 && bounds.maxLat <= 90 &&
+        bounds.maxLng > bounds.minLng &&
+        bounds.maxLat > bounds.minLat;
+
+    if (!isValidBounds) {
+        console.warn('Invalid bounds for MapBox:', bounds);
+    }
+
     const centerCoordinate = [
         (bounds.minLng + bounds.maxLng) / 2,
         (bounds.minLat + bounds.maxLat) / 2,
     ];
 
     useEffect(() => {
-        if (cameraRef.current && coordinates.length > 1) {
+        if (cameraRef.current && coordinates.length > 1 && isValidBounds) {
             // Use a small delay to ensure the map is fully initialized
             setTimeout(() => {
+                // Add minimum bounds size to prevent over-zooming
+                const boundsWidth = bounds.maxLng - bounds.minLng;
+                const boundsHeight = bounds.maxLat - bounds.minLat;
+                const minBoundsSize = 0.001; // Minimum bounds size
+
+                const adjustedBounds = {
+                    minLng: boundsWidth < minBoundsSize ? bounds.minLng - minBoundsSize / 2 : bounds.minLng,
+                    maxLng: boundsWidth < minBoundsSize ? bounds.maxLng + minBoundsSize / 2 : bounds.maxLng,
+                    minLat: boundsHeight < minBoundsSize ? bounds.minLat - minBoundsSize / 2 : bounds.minLat,
+                    maxLat: boundsHeight < minBoundsSize ? bounds.maxLat + minBoundsSize / 2 : bounds.maxLat,
+                };
+
                 cameraRef.current?.fitBounds(
-                    [bounds.minLng, bounds.minLat],
-                    [bounds.maxLng, bounds.maxLat],
-                    [30, 30, 30, 30], // padding around the bounds
-                    2000 // animation duration
+                    [adjustedBounds.minLng, adjustedBounds.minLat],
+                    [adjustedBounds.maxLng, adjustedBounds.maxLat],
+                    [50, 50, 50, 50], // increased padding
+                    1500 // animation duration
                 );
-            }, 1000);
+            }, 500); // reduced delay
         }
-    }, [rideData, bounds.minLng, bounds.minLat, bounds.maxLng, bounds.maxLat, coordinates.length]);
+    }, [rideData, bounds.minLng, bounds.minLat, bounds.maxLng, bounds.maxLat, coordinates.length, isValidBounds]);
 
     if (!rideData || rideData.length === 0) {
      return null;
@@ -80,6 +103,7 @@ export function MapBox({ rideData, className = '' }: MapBoxProps) {
             <MapboxGL.Camera
             ref={cameraRef}
             centerCoordinate={centerCoordinate}
+            zoomLevel={14}
             />
 
             <MapboxGL.ShapeSource id="routeSource" shape={lineString}>
