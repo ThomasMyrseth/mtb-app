@@ -67,7 +67,13 @@
           "locationAlwaysAndWhenInUsePermission": "We use your location to record rides, even when the app is not open."
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "@rnmapbox/maps",
+        {
+          "RNMapboxMapsDownloadToken": "***REMOVED_MAPBOX_TOKEN_USE_ENV_VAR***"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

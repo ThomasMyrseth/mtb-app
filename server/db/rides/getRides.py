@@ -2,6 +2,8 @@ import os
 import logging
 from turtle import pos
 from typing import List, Dict, Optional, Any
+
+from click import group
 from db.createClient import supabase
 
 def getMyRides(user_id: str) -> List[Dict[str, Any]]:
@@ -163,4 +165,19 @@ def getImageUrlsForRides(user_id_ride_ids: Dict[str, List[str]]) -> Dict[str, Di
         all_user_ride_images[user_id] = user_ride_images
     
     return all_user_ride_images
+
+def getAllRidesEver():
+    try:
+        # Get all points ordered by ride_id
+        resp = supabase.table('ride_data').select('*').order('ride_id, timestamp').execute()
+        
+        # Group in Python
+        from collections import defaultdict
+        grouped = defaultdict(list)
+        for point in resp.data:
+            grouped[point['ride_id']].append(point)
             
+        return dict(grouped)
+    except Exception as e:
+        logging.error(f"Error grouping rides: {e}")
+        return {}
