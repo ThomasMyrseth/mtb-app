@@ -41,12 +41,13 @@ export default function Home() {
           lastname={myLatestPost.user.lastname}
           title={myLatestPost.ride.title}
           description={myLatestPost.ride.description}
-          profileImageUrl={myLatestPost.user.profile_image_url}
-          imageUrls={myLatestPost.ride.imageUrls}
+          profileImageUrl={myLatestPost.user.profile_image_url || ''}
+          imageUrls={myLatestPost.ride.imageUrls || []}
           location={myLatestPost.ride.location}
           speed={myLatestPost.ride.distance / myLatestPost.ride.duration * 3.6}
           bestSpeed={myLatestPost.ride.top_speed}
           likes={myLatestPost.total_likes}
+          rideData={myLatestPost.ride_data} 
         />
       )}
 
@@ -58,12 +59,13 @@ export default function Home() {
             lastname={post.user.lastname}
             title={post.ride.title}
             description={post.ride.description}
-            profileImageUrl={post.user.profile_image_url}
-            imageUrls={post.ride.imageUrls}
+            profileImageUrl={post.user.profile_image_url || ''}
+            imageUrls={post.ride.imageUrls || []}
             location={post.ride.location}
             speed={post.ride.distance / post.ride.duration * 3.6}
             bestSpeed={post.ride.top_speed}
             likes={post.total_likes}
+            rideData={post.ride_data}
         />
       ))}
     </ScrollView>

@@ -8,20 +8,38 @@ import { Heading } from "../heading";
 import { BlurView } from 'expo-blur';
 import { ScrollView, View } from "react-native";
 import { Heart, LocateIcon } from "lucide-react-native";
-import { PostProps } from "@/types/post";
+import { RideData } from "@/types/rideData";
+import { MapBox } from "../map/mapBox";
+
+interface PostProps {
+  id: string;
+  firstname: string;
+  lastname: string;
+  title: string;
+  description: string;
+  profileImageUrl: string;
+  imageUrls: string[];
+  location: string;
+  speed: number;
+  bestSpeed: number;
+  likes?: number;
+  rideData: RideData[];
+}
+
 
 export function FeedCard({
-  id,
-  firstname,
-  lastname,
-  title,
-  description,
-  profileImageUrl,
-  imageUrls,
-  location,
-  speed,
-  bestSpeed,
-  likes = 0,
+    id,
+    firstname,
+    lastname,
+    title,
+    description,
+    profileImageUrl,
+    imageUrls,
+    location,
+    speed,
+    bestSpeed,
+    likes = 0,
+    rideData
 }: PostProps) {
 
     // const [numLikes, setNumLikes] = useState<number>(likes);  
@@ -76,6 +94,11 @@ export function FeedCard({
                 </Progress>
                 <Text>{speed}km/h</Text>
             </VStack>
+
+            <MapBox
+                className="w-full h-64 mt-4"
+                rideData={rideData}
+            />
 
             <Divider className="my-4" />
 
