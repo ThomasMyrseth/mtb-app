@@ -24,3 +24,15 @@ def getMyRidesRoute():
     except Exception as e:
         print(f"Error retrieving rides: {e}")
         return jsonify({"msg": "Error retrieving rides", "error": str(e)}), 500
+    
+
+from db.rides.getRides import getAllRidesEver
+@ride.route('/all-rides', methods=['GET'])
+@requireSupabaseAuth
+def getAllRidesRoute():    
+    try:
+        rides = getAllRidesEver()
+        return jsonify(rides), 200  # allow to send an empty list if no rides found
+    except Exception as e:
+        print(f"Error retrieving all rides: {e}")
+        return jsonify({"msg": "Error retrieving all rides", "error": str(e)}), 500

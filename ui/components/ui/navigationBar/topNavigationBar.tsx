@@ -33,7 +33,7 @@ export function TopNavigationBar() {
             <Text className='text-white font-semibold'>Feed</Text>
           </Pressable>
           
-          <Pressable 
+          {/* <Pressable 
             className="mx-4" 
             onPress={() => {router.push('/leaders')}}
           >
@@ -45,7 +45,15 @@ export function TopNavigationBar() {
             onPress={() => {router.push('/friends')}}
           >
             <Text className='text-white font-semibold'>Friends</Text>
+          </Pressable> */}
+
+          <Pressable 
+            className="mx-4" 
+            onPress={() => {router.push('/heatmap')}}
+          >
+            <Text className='text-white font-semibold'>Heatmap</Text>
           </Pressable>
+          
         </ScrollView>
       </BlurView>
     </View>

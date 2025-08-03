@@ -7,3 +7,5 @@ export type RideData = {
     longitude: number;
     altitude: number;
 }
+
+export type GroupedRidesRecord = Record<number, RideData[]>;

@@ -12,8 +12,6 @@ export function MapBox({ rideData, className = '' }: MapBoxProps) {
     MapboxGL.setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN || '');
     const cameraRef = useRef<MapboxGL.Camera>(null);
 
-    console.log('rideData in MapBox:', rideData);
-
     const coordinates = rideData.map(point => [point.longitude, point.latitude]);
 
     //start and end used for setting a zoom level, putting markers and centering the map
@@ -60,7 +58,7 @@ export function MapBox({ rideData, className = '' }: MapBoxProps) {
                     [bounds.minLng, bounds.minLat],
                     [bounds.maxLng, bounds.maxLat],
                     [30, 30, 30, 30], // padding around the bounds
-                    1000 // animation duration
+                    2000 // animation duration
                 );
             }, 1000);
         }
