@@ -87,6 +87,7 @@ def requireSupabaseAuth(f):
                         max_age=60 * 60 * 24 * 7  # 7 days
                     )
                     response.headers['X-New-Access-Token'] = new_access_token
+                    response.headers['X-New-Refresh-Token'] = new_refresh_token
                     
                     return response
                     
