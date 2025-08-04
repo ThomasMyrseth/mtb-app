@@ -11,8 +11,6 @@ export default function Home() {
   const { myLatestPost, posts, loading } = useFeed();
   const topNavRef = useRef<TopNavigationBarRef>(null);
 
-  console.log('myLatestPost', myLatestPost?.ride_data);
-
   const handleUserInteraction = () => {
     topNavRef.current?.triggerHideShow();
   };
