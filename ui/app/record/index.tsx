@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { View } from 'react-native';
+import { View, Modal, Dimensions } from 'react-native';
 import { Text } from '@/components/ui/text';
 import * as Location from 'expo-location';
 import { Button } from '@/components/ui/button';
 import { LocationService } from '@/api/services/locationService';
 import { BlurView } from 'expo-blur';
 import { VStack } from '@/components/ui/vstack';
-import { LinearGradient } from 'expo-linear-gradient';
+import RadialGradient from 'react-native-radial-gradient';
 import { Play, Square } from 'lucide-react-native';
 import { RideService } from '@/api/services/rideService';
 import { TextInput } from 'react-native-gesture-handler';
@@ -30,6 +30,11 @@ export default function RecordPage() {
   const [trackingNow, setTrackingNow] = useState<boolean>(false);
   const [currentRideId, setCurrentRideId] = useState<string | null>(null);
   const [title, setTitle] = useState<string>('My Ride');
+  const [showEndRideModal, setShowEndRideModal] = useState<boolean>(false);
+  const [rideTitle, setRideTitle] = useState<string>('');
+
+  // Get screen dimensions for automatic centering
+  const { width, height } = Dimensions.get('window');
 
   useEffect(() => {
     const initializePermissionsAndState = async () => {
@@ -71,100 +76,148 @@ export default function RecordPage() {
   const stopTracking = async () => {
     try {
       await LocationService.stopTracking();
-      
-      if (currentRideId) {
-        const rideService = RideService.getInstance();
-        await rideService.endRide(currentRideId, title);
-        setCurrentRideId(null);
-      }
-      
       setTrackingNow(false);
-      console.log('Stopped tracking and ended ride');
+      
+      // Show modal to let user name their ride
+      setShowEndRideModal(true);
+      
+      console.log('Stopped tracking, waiting for ride name');
     } catch (error) {
       console.error('Failed to stop tracking:', error);
     }
   };
 
-  return (
-    <LinearGradient
-      colors={['#4F46E5', '#7C3AED', '#EC4899']}
-      start={{x: 0, y: 0}}
-      end={{x: 1, y: 1}}
-      style={{ flex: 1 }}
-    >
-      <View className="flex-1 items-center justify-center p-4">
-        <BlurView
-          intensity={70}
-          tint="default"
-          blurReductionFactor={6}
-          className="rounded-3xl overflow-hidden p-8 w-full max-w-sm"
-        >
-          <VStack className="items-center gap-6 w-full">
-            <Text className="text-lg text-white/80 text-center">
-              {bgLocationEnabled ? 'Background location is enabled' : 'Background location is disabled'}
-            </Text>
-            
-            {!bgLocationEnabled && (
-              <Button
-                onPress={() => requestPermissions().then((granted) => {
-                    if (granted) {
-                      setBgLocationEnabled(true);
-                    } else {
-                      console.warn('Background location permission not granted');
-                    }
-                  })
-                }
-                className="bg-white/20 border-white/30"
-              >
-                <Text className="text-white">Enable Location</Text>
-              </Button>
-            )}
+  const finishRide = async () => {
+    try {
+      if (currentRideId) {
+        const rideService = RideService.getInstance();
+        await rideService.endRide(currentRideId, rideTitle || 'Unnamed Ride');
+        setCurrentRideId(null);
+      }
+      
+      setShowEndRideModal(false);
+      setRideTitle('');
+      console.log('Ride ended with title:', rideTitle);
+    } catch (error) {
+      console.error('Failed to finish ride:', error);
+    }
+  };
 
-            <View className="items-center gap-4">
-              <Button
-                onPress={async () => {
-                  if (trackingNow) {
-                    await stopTracking();
-                  } else if (bgLocationEnabled) {
-                    await startTracking();
-                  } else {
-                    const granted = await requestPermissions();
-                    if (granted) {
-                      setBgLocationEnabled(true);
-                      await startTracking();
-                    } else {
-                      console.warn('Background location permission not granted');
-                    }
-                  }
-                }}
-                className={`w-32 h-32 rounded-full items-center justify-center ${
-                  trackingNow 
-                    ? 'bg-red-500 hover:bg-red-600' 
-                    : 'bg-green-500 hover:bg-green-600'
-                }`}
-              >
-                {trackingNow ? (
-                  <Square size={48} color="white" fill="white" />
-                ) : (
-                  <Play size={48} color="white" fill="white" />
-                )}
-              </Button>
-              
-              <Text className="text-white font-semibold text-lg">
-                {trackingNow ? 'Recording...' : 'Start Recording'}
-              </Text>
-            </View>
-            <TextInput
-              value={title}
-              onChangeText={setTitle}
-              className="bg-white/20 border-white/30"
-              placeholder="Ride Title"
-            />
-          </VStack>
-          <DisplayAllRides />
-        </BlurView>
+  return (
+    <RadialGradient
+      colors={trackingNow 
+        ? ['#ED3500', '#FDAB9E'] // Red in center, white at edges when recording
+        : ['#16610E', '#B0DB9C'] // Green in center, white at edges when ready
+      }
+      stops={[0.1, 1]} // Control gradient spread - 10% color, then fade to white
+      center={[width / 2, height / 2]} // Automatically center based on screen dimensions
+      radius={Math.min(width, height) * 0.8} // Responsive radius based on smaller screen dimension
+      style={{ 
+        flex: 1,
+        width: '100%',
+        height: '100%'
+      }}
+    >
+      <View className="flex flex-col items-center justify-center p-4">
+        {!bgLocationEnabled && (
+          <Button
+            onPress={() => requestPermissions().then((granted) => {
+                if (granted) {
+                  setBgLocationEnabled(true);
+                } else {
+                  console.warn('Background location permission not granted');
+                }
+              })
+            }
+            className="bg-white/20 border-white/30"
+          >
+            <Text className="text-white">Enable Location</Text>
+          </Button>
+        )}
+
+        <Button
+          onPress={async () => {
+            if (trackingNow) {
+              await stopTracking();
+            } else if (bgLocationEnabled) {
+              await startTracking();
+            } else {
+              const granted = await requestPermissions();
+              if (granted) {
+                setBgLocationEnabled(true);
+                await startTracking();
+              } else {
+                console.warn('Background location permission not granted');
+              }
+            }
+          }}
+          className="w-full h-full flex flex-col rounded-full items-center justify-center bg-transparent"
+        >
+          {trackingNow ? (
+            <Square size={64} color="white" fill="white" />
+          ) : (
+            <Play size={64} color="white" fill="white" />
+          )}
+               
+          <Text className='font-semibold text-lg text-white'>
+            {trackingNow ? 'Recording...' : 'Start Recording'}
+          </Text>
+        </Button>
       </View>
-    </LinearGradient>
+
+      {/* End Ride Modal */}
+      <Modal
+        visible={showEndRideModal}
+        animationType="fade"
+        transparent={true}
+        statusBarTranslucent={true}
+      >
+        <View className="flex-1 justify-center items-center bg-black/50">
+          <BlurView
+            intensity={80}
+            tint="dark"
+            className="rounded-3xl overflow-hidden p-8 mx-4 w-full max-w-sm"
+          >
+            <VStack className="gap-6">
+              <Text className="text-white text-xl font-semibold text-center">
+                Name Your Ride
+              </Text>
+              
+              <TextInput
+                value={rideTitle}
+                onChangeText={setRideTitle}
+                placeholder="Enter ride name..."
+                placeholderTextColor="#ffffff80"
+                className="bg-white/20 border border-white/30 rounded-xl px-4 py-3 text-white"
+                autoFocus={true}
+              />
+              
+              <View className="flex-row gap-3">
+                <Button 
+                  onPress={() => {
+                    setShowEndRideModal(false);
+                    setRideTitle('');
+                    // Resume tracking since user cancelled
+                    setTrackingNow(true);
+                    LocationService.startTracking();
+                  }}
+                  className="flex-1 bg-white/20 border-white/30"
+                >
+                  <Text className="text-white">Cancel</Text>
+                </Button>
+                
+                <Button 
+                  onPress={finishRide}
+                  className="flex-1 bg-green-500"
+                >
+                  <Text className="text-white font-semibold">Save Ride</Text>
+                </Button>
+              </View>
+            </VStack>
+          </BlurView>
+        </View>
+      </Modal>
+    </RadialGradient>
   );
 
 }
