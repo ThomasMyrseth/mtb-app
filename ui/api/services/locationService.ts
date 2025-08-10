@@ -1,30 +1,47 @@
 // services/LocationService.ts
 import * as TaskManager from 'expo-task-manager';
 import * as Location from 'expo-location';
+import { RideService } from './rideService';
+import { LocationCoords, LocationPoint } from '@/types/localDB';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export class LocationService {
   static TASK_NAME = process.env.EXPO_PUBLIC_LOCATION_TASK_NAME!;
   
   // Initialize the service (call this once at app startup)
+  //no need to initialize db as it initializes in a useEffect under _layout.tsx
   static initialize() {
-    TaskManager.defineTask(this.TASK_NAME, ({ data, error }) => {
+    TaskManager.defineTask(this.TASK_NAME, async ({ data, error }) => {
       if (error) {
         console.error('Background location error:', error.message);
         return Promise.reject(error);
       }
       
       const { locations } = data as { locations: Location.LocationObject[] };
-      this.handleLocationUpdate(locations);
+      await this.handleLocationUpdate(locations);
       return Promise.resolve();
     });
   }
   
-  private static handleLocationUpdate(locations: Location.LocationObject[]) {
-    locations.forEach((location) => {
-      // Process location
-      console.log('New location:', location.coords);
-    });
-    return Promise.resolve();
+  private static async handleLocationUpdate(locations: Location.LocationObject[]) {
+    try {
+      const rideId = await AsyncStorage.getItem('currentRideId');
+      if (!rideId) {
+        console.warn('No active rideId found in AsyncStorage, skipping location save');
+        return;
+      }
+
+      for (const location of locations) {
+        const locationPoint: LocationPoint = {
+          coords: location.coords as LocationCoords,
+          timestamp: location.timestamp,
+        };
+        await RideService.getInstance().saveLocationPoint(rideId, locationPoint);
+        console.log('New location saved for ride:', rideId, location.coords);
+      }
+    } catch (error) {
+      console.error('Failed to handle location update:', error);
+    }
   }
   
   static async startTracking() {
