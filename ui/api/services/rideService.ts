@@ -47,23 +47,28 @@ export class RideService {
         }
     }
 
-    async endRide(rideId: string, title? :string, totalDistance?: number, totalDuration?: number): Promise<boolean> {
+    async endRide(rideId: string, title? :string, description?: string, images?: string[], isPublic?: boolean): Promise<boolean> {
         try {
         const db = await DatabaseService.getInstance().getDatabase();
         
         await db.runAsync(
             `UPDATE rides 
-            SET end_time = ?, status = ?, title = ?,total_distance = ?, total_duration = ?
+            SET end_time = ?, status = ?, title = ?, description = ?, images = ?, is_public = ?
             WHERE id = ?`,
             [
             new Date().toISOString(),
             'completed',
             title || 'My ride',
-            totalDistance || 0,
-            totalDuration || 0,
+            description || null,
+            JSON.stringify(images || []),
+            isPublic ? 1 : 0,
             rideId
             ]
         );
+
+        if (this.currentRideId === rideId) {
+            this.currentRideId = null;
+        }
 
         if (this.currentRideId === rideId) {
             this.currentRideId = null;

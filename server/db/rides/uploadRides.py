@@ -32,7 +32,8 @@ def uploadRides(userId: str, rides: List[Dict[str, Any]]) -> None:
                 "title": r.get("title"),
                 "started_at": start_time,
                 "ended_at": end_time,
-                "is_public": r.get("is_public") or False
+                "is_public": r.get("is_public") or False,
+                "images": r.get("images") or []
             }).execute()
         except Exception as e:
             print(f"Error uploading ride: {e}")

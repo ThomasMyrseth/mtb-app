@@ -73,6 +73,13 @@
         {
           "RNMapboxMapsDownloadToken": "***REMOVED_MAPBOX_TOKEN_USE_ENV_VAR***"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "We use your photos to allow you to upload images of your rides.",
+          "cameraPermission": "We use your camera to allow you to take photos of your rides."
+        }
       ]
     ],
     "experiments": {

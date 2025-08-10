@@ -76,7 +76,9 @@ class DatabaseService {
         total_distance REAL DEFAULT 0,
         total_duration INTEGER DEFAULT 0,
         status TEXT DEFAULT 'active',
-        synced BOOLEAN DEFAULT FALSE
+        synced BOOLEAN DEFAULT FALSE,
+        images TEXT DEFAULT '[]',
+        is_public BOOLEAN DEFAULT FALSE
       );
 
       CREATE TABLE IF NOT EXISTS ride_data (

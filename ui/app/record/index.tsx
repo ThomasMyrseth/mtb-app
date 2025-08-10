@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Modal, Dimensions } from 'react-native';
+import { View, Modal, Dimensions, Switch, Image } from 'react-native';
 import { Text } from '@/components/ui/text';
 import * as Location from 'expo-location';
 import { Button } from '@/components/ui/button';
@@ -7,9 +7,10 @@ import { LocationService } from '@/api/services/locationService';
 import { BlurView } from 'expo-blur';
 import { VStack } from '@/components/ui/vstack';
 import RadialGradient from 'react-native-radial-gradient';
-import { Play, Square } from 'lucide-react-native';
+import { Play, Square, UploadCloudIcon } from 'lucide-react-native';
 import { RideService } from '@/api/services/rideService';
-import { TextInput } from 'react-native-gesture-handler';
+import { ScrollView, TextInput } from 'react-native-gesture-handler';
+import * as ImagePicker from 'expo-image-picker';
 
 
 const requestPermissions = async () => {
@@ -29,9 +30,11 @@ export default function RecordPage() {
   const [bgLocationEnabled, setBgLocationEnabled] = useState<boolean>(false);
   const [trackingNow, setTrackingNow] = useState<boolean>(false);
   const [currentRideId, setCurrentRideId] = useState<string | null>(null);
-  const [title, setTitle] = useState<string>('My Ride');
   const [showEndRideModal, setShowEndRideModal] = useState<boolean>(false);
   const [rideTitle, setRideTitle] = useState<string>('');
+  const [rideDescription, setRideDescription] = useState<string>('');
+  const [images, setImages] = useState<string[]>([]);
+  const [isPublic, setIsPublic] = useState<boolean>(false);
 
   // Get screen dimensions for automatic centering
   const { width, height } = Dimensions.get('window');
@@ -91,7 +94,7 @@ export default function RecordPage() {
     try {
       if (currentRideId) {
         const rideService = RideService.getInstance();
-        await rideService.endRide(currentRideId, rideTitle || 'Unnamed Ride');
+        await rideService.endRide(currentRideId, rideTitle || 'My ride', rideDescription, images, isPublic);
         setCurrentRideId(null);
       }
       
@@ -172,26 +175,59 @@ export default function RecordPage() {
         transparent={true}
         statusBarTranslucent={true}
       >
-        <View className="flex-1 justify-center items-center bg-black/50">
+        <View className="flex-1 justify-center items-center">
           <BlurView
-            intensity={80}
-            tint="dark"
-            className="rounded-3xl overflow-hidden p-8 mx-4 w-full max-w-sm"
+            intensity={60}
+            tint="light"
+            className=" rounded-3xl overflow-hidden p-8 mx-4 w-full max-w-sm"
           >
             <VStack className="gap-6">
-              <Text className="text-white text-xl font-semibold text-center">
-                Name Your Ride
-              </Text>
-              
-              <TextInput
-                value={rideTitle}
-                onChangeText={setRideTitle}
-                placeholder="Enter ride name..."
-                placeholderTextColor="#ffffff80"
-                className="bg-white/20 border border-white/30 rounded-xl px-4 py-3 text-white"
-                autoFocus={true}
-              />
-              
+
+              <View>
+                <Text className="text-white">
+                  Name Your Ride
+                </Text>
+                <TextInput
+                  value={rideTitle}
+                  onChangeText={setRideTitle}
+                  placeholder="The Ninja, Santa Monica"
+                  placeholderTextColor="#ffffff80"
+                  className="bg-white/20 border border-white/30 rounded-xl px-4 py-3 text-white"
+                  autoFocus={true}
+                />
+              </View>
+
+              <View>
+                <Text className='text-white mb-2'>
+                  How was it?
+                </Text>
+                <TextInput
+                  value={rideDescription}
+                  onChangeText={setRideDescription}
+                  placeholder="Nice evening cruise through the Santa Monica Trails🙌"
+                  placeholderTextColor="#ffffff80"
+                  className="bg-white/20 border border-white/30 rounded-xl px-4 py-3 text-white"
+                  autoFocus={true}
+                />
+              </View>
+
+              <RideImagePicker setImages={setImages} />
+
+              <View>
+                <Text className='text-white'>
+                  {images.length > 0 ? 'Do you want to share it with the community?' : 'Add some images to make the post public'}
+                </Text>
+                <Switch
+                  trackColor={{ false: "#767577", true: "#81b0ff" }}
+                  thumbColor={isPublic ? "#f5dd4b" : "#f4f3f4"}
+                  value={isPublic}
+                  onValueChange={setIsPublic}
+                  className="mt-2"
+                  disabled={!images || images.length === 0}
+                />
+              </View>
+
+
               <View className="flex-row gap-3">
                 <Button 
                   onPress={() => {
@@ -201,14 +237,14 @@ export default function RecordPage() {
                     setTrackingNow(true);
                     LocationService.startTracking();
                   }}
-                  className="flex-1 bg-white/20 border-white/30"
+                  className="flex-1 rounded-full bg-white/20 border-white/30"
                 >
                   <Text className="text-white">Cancel</Text>
                 </Button>
                 
                 <Button 
                   onPress={finishRide}
-                  className="flex-1 bg-green-500"
+                  className="flex-1 rounded-full bg-blue-500"
                 >
                   <Text className="text-white font-semibold">Save Ride</Text>
                 </Button>
@@ -223,51 +259,37 @@ export default function RecordPage() {
 }
 
 
-const DisplayAllRides = () => {
-  const [rides, setRides] = useState<any[]>([]);
 
-  useEffect(() => {
-    const fetchRides = async () => {
-      const rideService = RideService.getInstance();
-      const allRides = await rideService.getAllRides();
-      console.log('All rides:', allRides);
-      setRides(allRides);
-    };
-    
-    fetchRides();
-  }, []);
 
-  return (
-    <View>
-      {rides.map(ride => (
-        <View key={ride.id}>
-          <Text className="text-white text-sm">{ride.title}</Text>
-          <DisplayRideData rideId={ride.id} />
-        </View>
-      ))}
-    </View>
-  );
-};
+function RideImagePicker({setImages}: {setImages: React.Dispatch<React.SetStateAction<string[]>>}) {
+  const [localImages, setLocalImages] = React.useState<string[]>([]);
 
-const DisplayRideData = ({ rideId }: { rideId: string }) => {
-  const [rideData, setRideData] = useState<any[]>([]);
+  const pickImage = async () => {
+    let result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images', 'videos'],
+      aspect: [16, 9],
+      quality: 1,
+      allowsMultipleSelection: true
+    });
 
-  useEffect(() => {
-    const fetchRideData = async () => {
-      const rideService = RideService.getInstance();
-      const data = await rideService.getRideData(rideId);
-      console.log(`Ride data for ${rideId}:`, data);
-      setRideData(data);
-    };
+    console.log(result);
 
-    fetchRideData();
-  }, [rideId]);
+    if (!result.canceled) {
+      const newImageUris = result.assets.map((asset: any) => asset.uri);  
+      setLocalImages((prevImages: string[]) => [...prevImages, ...newImageUris]);
+      setImages((prevImages: string[]) => [...prevImages, ...newImageUris]);
+    }
+  };
 
-  return (
-    <View>
-      {rideData.map(point => (
-        <Text key={point.latitude} className="text-white text-sm">{point.timestamp}</Text>
-      ))}
-    </View>
-  );
-};
+  return (<View className='flex flex-col'>
+    <Text className='text-white'>Pick an image from camera roll</Text>
+    <BlurView intensity={100} tint="light" className="rounded-3xl overflow-hidden p-4">
+      <Button onPress={pickImage} className='bg-transparent'><UploadCloudIcon className=''/></Button>
+      <ScrollView horizontal className='flex flex-row flex-wrap gap-2 m-2 rounded-lg overflow-hidden'>
+        {localImages.map((uri, index) => (
+          <Image key={index} source={{ uri }} style={{ width: 100, height: 100 }} className='mr-2 rounded-lg' />
+        ))}
+      </ScrollView>
+    </BlurView>
+  </View>);
+}
