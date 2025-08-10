@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Button, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '@/components/ui/text';
-import * as TaskManager from 'expo-task-manager';
 import * as Location from 'expo-location';
-
-
-const LOCATION_TASK_NAME = 'background-location-task';
+import { Button } from '@/components/ui/button';
+import { LocationService } from '@/api/services/locationService';
+import { BlurView } from 'expo-blur';
+import { VStack } from '@/components/ui/vstack';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Play, Square } from 'lucide-react-native';
 
 const requestPermissions = async () => {
   const { status: foregroundStatus } = await Location.requestForegroundPermissionsAsync();
@@ -18,8 +20,11 @@ const requestPermissions = async () => {
   return false;
 };
 
+
+
 export default function RecordPage() {
   const [bgLocationEnabled, setBgLocationEnabled] = useState<boolean>(false);
+  const [trackingNow, setTrackingNow] = useState<boolean>(false);
 
   requestPermissions().then((granted) => {
     if (granted) {
@@ -27,41 +32,94 @@ export default function RecordPage() {
     }
   });
 
+  const startTracking = () => {
+    LocationService.startTracking()
+      .then(() => {
+        setTrackingNow(true);
+      });
+  };
 
-
-  TaskManager.defineTask(LOCATION_TASK_NAME, ({ data, error }) => {
-    if (error) {
-      console.error('Background location error:', error);
-      return Promise.reject(error);
-    }
-    
-    if (data) {
-      const { locations } = data as { locations : Location.LocationObject[]};
-      console.log('Background location received:', locations);
-      return Promise.resolve(locations);
-    }
-    
-    // Always return a promise, even if no data
-    return Promise.resolve();
-  });
+  const stopTracking = () => {
+    LocationService.stopTracking()
+      .then(() => {
+        setTrackingNow(false);
+      });
+  };
 
   return (
-    <View className='flex items-center justify-center h-full'>
-      <Text>{bgLocationEnabled ? 'Background location is enabled' : 'Background location is disabled'}</Text>
-      {!bgLocationEnabled && (
-        <Button
-          title="Enable Background Location"
-          onPress={() => requestPermissions().then((granted) => {
-              if (granted) {
-                setBgLocationEnabled(true);
-              } else {
-                console.warn('Background location permission not granted');
-              }
-            })
-          } 
-        />
-      )}
-    </View>
+    <LinearGradient
+      colors={['#4F46E5', '#7C3AED', '#EC4899']}
+      start={{x: 0, y: 0}}
+      end={{x: 1, y: 1}}
+      style={{ flex: 1 }}
+    >
+      <View className="flex-1 items-center justify-center p-4">
+        <BlurView
+          intensity={70}
+          tint="default"
+          blurReductionFactor={6}
+          className="rounded-3xl overflow-hidden p-8 w-full max-w-sm"
+        >
+          <VStack className="items-center gap-6 w-full">
+            <Text className="text-lg text-white/80 text-center">
+              {bgLocationEnabled ? 'Background location is enabled' : 'Background location is disabled'}
+            </Text>
+            
+            {!bgLocationEnabled && (
+              <Button
+                onPress={() => requestPermissions().then((granted) => {
+                    if (granted) {
+                      setBgLocationEnabled(true);
+                    } else {
+                      console.warn('Background location permission not granted');
+                    }
+                  })
+                }
+                className="bg-white/20 border-white/30"
+              >
+                <Text className="text-white">Enable Location</Text>
+              </Button>
+            )}
+
+            <View className="items-center gap-4">
+              <Button
+                onPress={() => {
+                  if (trackingNow) {
+                    stopTracking();
+                  } else if (bgLocationEnabled) {
+                    startTracking();
+                  } else {
+                    requestPermissions().then((granted) => {
+                      if (granted) {
+                        setBgLocationEnabled(true);
+                        startTracking();
+                      } else {
+                        console.warn('Background location permission not granted');
+                      }
+                    });
+                  }
+                }}
+                className={`w-32 h-32 rounded-full items-center justify-center ${
+                  trackingNow 
+                    ? 'bg-red-500 hover:bg-red-600' 
+                    : 'bg-green-500 hover:bg-green-600'
+                }`}
+              >
+                {trackingNow ? (
+                  <Square size={48} color="white" fill="white" />
+                ) : (
+                  <Play size={48} color="white" fill="white" />
+                )}
+              </Button>
+              
+              <Text className="text-white font-semibold text-lg">
+                {trackingNow ? 'Recording...' : 'Start Recording'}
+              </Text>
+            </View>
+          </VStack>
+        </BlurView>
+      </View>
+    </LinearGradient>
   );
 
 }

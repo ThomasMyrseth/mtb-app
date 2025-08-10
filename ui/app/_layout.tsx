@@ -7,6 +7,12 @@ import { BottomNavigationBar, BottomNavigationBarRef } from '@/components/ui/nav
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import '../api/tasks/locationTask'
+import { LocationService } from '@/api/services/locationService';
+
+
+LocationService.initialize();
+
 export default function Layout() {
   const navRef = useRef<BottomNavigationBarRef>(null);
 
