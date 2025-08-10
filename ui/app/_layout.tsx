@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Slot } from 'expo-router';
 import { View } from 'react-native';
 import "@/global.css";
@@ -7,12 +7,33 @@ import { BottomNavigationBar, BottomNavigationBarRef } from '@/components/ui/nav
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import DatabaseService from '@/api/services/databaseService';
+import '../api/tasks/locationTask'
+import { LocationService } from '@/api/services/locationService';
+import { RideService } from '@/api/services/rideService';
+
+
+LocationService.initialize();
+
 export default function Layout() {
   const navRef = useRef<BottomNavigationBarRef>(null);
 
   const handleUserInteraction = () => {
     navRef.current?.triggerHideShow();
   };
+
+  useEffect(() => {
+    const initializeDatabase = async () => {
+      try {
+        await DatabaseService.getInstance().initialize();
+        // Restore current ride state from storage after database is ready
+        await RideService.getInstance().restoreCurrentRideFromStorage();
+      } catch (error) {
+        console.error('Failed to initialize database:', error);
+      }
+    };
+    initializeDatabase();
+  }, []);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
