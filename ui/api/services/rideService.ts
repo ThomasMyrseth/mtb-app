@@ -47,7 +47,7 @@ export class RideService {
         }
     }
 
-    async endRide(rideId: string, title? :string, description?: string, images?: string[], isPublic?: boolean): Promise<boolean> {
+    async endRide(rideId: string, isPublic: boolean, title? :string, description?: string, images?: string[]): Promise<boolean> {
         try {
         const db = await DatabaseService.getInstance().getDatabase();
         
@@ -61,7 +61,7 @@ export class RideService {
             title || 'My ride',
             description || null,
             JSON.stringify(images || []),
-            isPublic ? 1 : 0,
+            isPublic,
             rideId
             ]
         );
@@ -107,8 +107,8 @@ export class RideService {
             ]
         );
         } catch (error) {
-        console.error('Failed to save location point:', error);
-        throw error;
+            console.error('Failed to save location point:', error);
+            throw error;
         }
     }
 
@@ -127,7 +127,9 @@ export class RideService {
             total_distance: row.total_distance || 0,
             total_duration: row.total_duration || 0,
             status: row.status || 'active',
-            synced: Boolean(row.synced)
+            images: row.images ? JSON.parse(row.images) : [],
+            synced: Boolean(row.synced),
+            is_public: Boolean(row.is_public)
         }));
         } catch (error) {
         console.error('Failed to get all rides:', error);
@@ -139,7 +141,7 @@ export class RideService {
         try {
         const db = await DatabaseService.getInstance().getDatabase();
         const result = await db.getAllAsync(
-            'SELECT * FROM ride_data WHERE id = ? ORDER BY timestamp ASC',
+            'SELECT * FROM ride_data WHERE ride_id = ? ORDER BY timestamp ASC',
             [rideId]
         );
         
@@ -179,7 +181,9 @@ export class RideService {
             total_distance: (result as any).total_distance || 0,
             total_duration: (result as any).total_duration || 0,
             status: (result as any).status,
-            synced: Boolean((result as any).synced)
+            synced: Boolean((result as any).synced),
+            is_public: Boolean((result as any).is_public),
+            images: []
         };
         } catch (error) {
         console.error('Failed to get active ride:', error);

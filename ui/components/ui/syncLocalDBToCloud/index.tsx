@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Text, View } from "react-native";
 import { Button } from "../button";
 import api from "@/api/axios/axios-api";
+import mime from "mime";
 
 export const SyncLocalDBToCloud = () => {
     const [myRides, setMyRides] = useState<Ride[]>([]);
@@ -31,23 +32,49 @@ const handleSync = async () => {
         const rideService = RideService.getInstance();
         const rides = await rideService.getAllRides();
 
-        const syncObject = await Promise.all(
-            rides.map(async (ride) => ({
-                ...ride,
-                rideData: await rideService.getRideData(ride.id)
-            }))
-        );
+        for (const ride of rides) {
+            const rideData = await rideService.getRideData(ride.id);
 
-        const response = await api.post('/ride/sync', syncObject);
+            const formData = new FormData();
 
-        if (response.status !== 200) {
-            throw new Error('Failed to sync rides');
+            // Add ride JSON data
+            formData.append("ride", JSON.stringify({
+                ride: { ...ride },
+                rideData: rideData,
+            }));
+
+
+            if (ride.images && ride.images.length > 0) {
+                for (let index = 0; index < ride.images.length; index++) {
+                    const uri = ride.images[index];
+                    // Get extension from URI
+                    const ext = uri.split(".").pop()?.toLowerCase() || "jpg";
+                    const mimeType = mime.getType(ext) || "image/jpeg";
+                    const fileName = `ride-${ride.id}-file-${index}.${ext}`;
+
+                    formData.append("files", {
+                        uri: uri,
+                        name: fileName,
+                        type: mimeType,
+                    } as any);
+                }
+            }
+
+            // Send multipart form data to your server
+            const response = await api.post("/ride/sync", formData, {
+                headers: {
+                    "Content-Type": "multipart/form-data",
+                },
+            });
+
+            if (response.status !== 200) {
+                throw new Error("Failed to sync ride");
+            }
         }
 
         await rideService.deleteAllRides();
-        console.log('All unsynced rides have been synced successfully.');
-
+        console.log("All unsynced rides have been synced successfully.");
     } catch (error) {
-        console.error('Error during sync:', error);
+        console.error("Error during sync:", error);
     }
 };

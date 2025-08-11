@@ -94,7 +94,7 @@ export default function RecordPage() {
     try {
       if (currentRideId) {
         const rideService = RideService.getInstance();
-        await rideService.endRide(currentRideId, rideTitle || 'My ride', rideDescription, images, isPublic);
+        await rideService.endRide(currentRideId, isPublic, rideTitle || 'My ride', rideDescription, images);
         setCurrentRideId(null);
       }
       
