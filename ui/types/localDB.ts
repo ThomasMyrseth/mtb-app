@@ -11,6 +11,8 @@ export type Ride = {
   total_duration: number;
   status: 'active' | 'completed' | 'paused';
   synced: boolean;
+  images: string[] | [];
+  is_public: boolean;
 };
 
 export type RideData = {

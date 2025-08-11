@@ -7,6 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { FeedCard } from "@/components/ui/feedcard";
 import { MyProfile } from "@/components/ui/myProfile";
 import { Post } from "../../types/post";
+import { SyncLocalDBToCloud } from "@/components/ui/syncLocalDBToCloud";
 
 export default function ProfilePage() {
   const {user, loading: userLoading, error: userError} = useUser();
@@ -26,8 +27,8 @@ export default function ProfilePage() {
   // Calculate stats from rides data
   const totalRides = rides.length;
   const totalDistance = rides.reduce((sum, ride) => sum + (ride.ride.distance || 0), 0);
-  const totalFollowers = user?.followers_count || 0;
-  const totalFollowing = user?.following_count || 0;
+  const totalFollowers = -1;
+  const totalFollowing = -1;
 
   return (
     <LinearGradient
@@ -47,6 +48,8 @@ export default function ProfilePage() {
           />
         )}
 
+        <SyncLocalDBToCloud />
+
         {/* User's Rides */}
         <View className="flex flex-col gap-4">
           {rides.map((ride: Post) => (
@@ -57,12 +60,13 @@ export default function ProfilePage() {
               lastname={ride.user.lastname}
               title={ride.ride.title}
               description={ride.ride.description}
-              profileImageUrl={ride.user.profile_image_url}
-              imageUrls={ride.imageUrls}
+              profileImageUrl={ride.user.profile_image_url || ''}
+              imageUrls={ride.ride.imageUrls || []}
               location={ride.ride.location}
-              speed={ride.ride.distance / ride.ride.duration * 3.6}
+              speed={10}
               bestSpeed={ride.ride.top_speed}
               likes={ride.total_likes}
+              rideData={ride.ride_data}
             />
           ))}
         </View>

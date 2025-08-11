@@ -1,0 +1,120 @@
+import os
+import logging
+from typing import List, Dict, Optional, Any
+from datetime import datetime
+
+from click import File
+from httpx import get  # Import datetime class directly
+from db.createClient import supabase
+from time import time
+from werkzeug.datastructures import FileStorage
+
+def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]], uploaded_files: List[FileStorage]) -> None:
+
+    try:
+        # Handle timestamp conversion - your data appears to be ISO strings, not Unix timestamps
+        start_time = ride.get("start_time")
+        end_time = ride.get("end_time")
+        
+        # If they're ISO strings (like "2025-08-10T13:13:30.087Z"), leave them as is
+        # If they're Unix timestamps, convert them
+        if isinstance(start_time, (int, float)):
+            start_time = datetime.fromtimestamp(start_time / 1000)  # Divide by 1000 if milliseconds
+        if isinstance(end_time, (int, float)):
+            end_time = datetime.fromtimestamp(end_time / 1000)
+        
+        supabase.table('ride').insert({
+            "id": ride.get("id"),
+            "created_at": datetime.now().isoformat(),
+            "user_id": userId,
+            "description": ride.get("description"),
+            "distance": -1,
+            "top_speed": -1,
+            "likes": 0,
+            "title": ride.get("title"),
+            "started_at": start_time,
+            "ended_at": end_time,
+            "is_public": ride.get("is_public", True),
+        }).execute()
+    except Exception as e:
+        print(f"Error uploading ride: {e}")
+        logging.error(f"Error uploading ride: {e}")
+        raise Exception(f"Error uploading ride: {e}")
+    
+
+    image_urls = []
+    try:
+        for file in uploaded_files:
+            # Get file details from FileStorage object
+            file_name = file.filename or f"image_{int(time())}"
+            storage_path = f"{userId}/{ride.get('id')}/{file_name}"
+
+            # Read file content as bytes
+            file_bytes = file.read()
+
+            # Get mimetype from FileStorage object
+            content_type = file.content_type or "image/jpeg"
+
+            # Upload to Supabase Storage
+            response = supabase.storage.from_("ride-images").upload(
+                path=storage_path,
+                file=file_bytes,
+                file_options={"content-type": content_type}
+            )
+
+            if not response:
+                raise Exception(f"Error uploading {file_name}")
+            
+            # Generate the public URL for the uploaded image
+            public_url = supabase.storage.from_("ride-images").get_public_url(storage_path)
+            image_urls.append(public_url)
+                
+            print(f"Successfully uploaded {file_name} to {storage_path}")
+        
+        # Update the ride record with image URLs if any images were uploaded
+        if image_urls:
+            supabase.table('ride').update({
+                "images": image_urls
+            }).eq('id', ride.get('id')).execute()
+            
+    except Exception as e:
+        print(f"Error processing images: {e}")
+        logging.error(f"Error processing images: {e}")
+        raise Exception(f"Error processing images: {e}")
+
+    # Process ride data
+    modifiedRideData = []
+    for rd in rideData:
+        # Handle timestamp conversion for ride data points
+        timestamp = rd.get("timestamp")
+        if isinstance(timestamp, (int, float)):
+            timestamp = datetime.fromtimestamp(timestamp / 1000).isoformat()
+        elif isinstance(timestamp, str):
+            try:
+                timestamp_float = float(timestamp)
+                timestamp = datetime.fromtimestamp(timestamp_float / 1000).isoformat()
+            except ValueError:
+                pass
+
+        print("ride data", rd)
+        
+        modifiedRideData.append({
+            "id": rd.get("id"),
+            "created_at": datetime.now().isoformat(),
+            "ride_id": ride.get("id"),
+            "timestamp": timestamp,
+            "latitude": rd.get("latitude"),
+            "longitude": rd.get("longitude"),
+            "altitude": rd.get("altitude"),
+            "accuracy": rd.get("accuracy"),
+            "altitude_accuracy": rd.get("altitude_accuracy"),
+            "heading": rd.get("heading"),
+            "speed": rd.get("speed"),
+        })
+    
+    try:
+        if modifiedRideData:  # Only insert if there's data
+            supabase.table('ride_data').insert(modifiedRideData).execute()
+    except Exception as e:
+        logging.error(f"Error uploading ride data: {e}")
+        raise Exception(f"Error uploading ride data: {e}")

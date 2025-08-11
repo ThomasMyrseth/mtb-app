@@ -11,7 +11,4 @@ export type User = {
     profile_image_url?: string;
     bio?: string;
     location?: string;
-
-    followers_count?: number;
-    following_count?: number;
 }

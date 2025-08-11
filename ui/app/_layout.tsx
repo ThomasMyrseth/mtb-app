@@ -35,6 +35,11 @@ export default function Layout() {
     initializeDatabase();
   }, []);
 
+  useEffect(() => {
+    const serverUrl = process.env.EXPO_PUBLIC_SERVER_URL;
+    console.log('Server URL:', serverUrl);
+  }, []);
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <GluestackUIProvider mode="light">

@@ -11,9 +11,11 @@ export type Ride = {
 
     distance: number;
     top_speed: number;
-    duration: number;
+    started_at: string;
+    ended_at: string;
 
     likes: number;
     imageUrls?: string[];
-    
+    is_public: boolean;
+
 }

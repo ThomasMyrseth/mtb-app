@@ -64,6 +64,5 @@ def me():
 
 
 if __name__ == "__main__":
-    # Set the port to 5000 or any other port you prefer
     port = int(os.getenv("PORT", 8080))
-    app.run(host="10.0.0.11", port=port, debug=True)
+    app.run(host="10.0.0.9", port=port, debug=True)

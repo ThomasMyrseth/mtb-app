@@ -38,8 +38,33 @@ class DatabaseService {
     }
   }
 
+
+  async resetDatabase(): Promise<void> {
+    try {
+      // Close existing connection first
+      if (this.db) {
+        await this.db.closeAsync();
+        this.db = null;
+      }
+      this.initialized = false;
+      
+      // Now delete the database file
+      await SQLite.deleteDatabaseAsync('ridedata.db');
+      
+      // Reinitialize with new schema
+      await this.initialize();
+      
+      console.log('Database reset successfully');
+    } catch (error) {
+      console.error('Failed to reset database:', error);
+      throw error;
+    }
+  }
+
   private async createTables(): Promise<void> {
     if (!this.db) throw new Error('Database not initialized');
+
+    console.log('Creating tables');
 
     await this.db.execAsync(`
       CREATE TABLE IF NOT EXISTS rides (
@@ -51,11 +76,14 @@ class DatabaseService {
         total_distance REAL DEFAULT 0,
         total_duration INTEGER DEFAULT 0,
         status TEXT DEFAULT 'active',
-        synced BOOLEAN DEFAULT FALSE
+        synced BOOLEAN DEFAULT FALSE,
+        images TEXT DEFAULT '[]',
+        is_public BOOLEAN DEFAULT FALSE
       );
 
       CREATE TABLE IF NOT EXISTS ride_data (
         id TEXT NOT NULL,
+        ride_id TEXT NOT NULL,
         timestamp INTEGER NOT NULL,
         latitude REAL NOT NULL,
         longitude REAL NOT NULL,
@@ -65,7 +93,7 @@ class DatabaseService {
         heading REAL,
         speed REAL,
         PRIMARY KEY (id, timestamp),
-        FOREIGN KEY (id) REFERENCES rides(id) ON DELETE CASCADE
+        FOREIGN KEY (ride_id) REFERENCES rides(id) ON DELETE CASCADE
       );
     `);
   }
