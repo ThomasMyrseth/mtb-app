@@ -40,6 +40,7 @@ export default function Home() {
         >
 
       {myLatestPost && (
+
         <FeedCard
           id={myLatestPost.ride.id}
           firstname={myLatestPost.user.firstname}
