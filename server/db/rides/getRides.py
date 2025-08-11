@@ -46,7 +46,7 @@ def getMyRides(user_id: str) -> List[Dict[str, Any]]:
             post_user_id = post.get("ride", {}).get("user_id")
             post_id = post.get("ride", {}).get("id")
             if post_user_id and post_id:
-                post["imageUrls"] = image_urls_map.get(post_user_id, {}).get(post_id, [])
+                post["ride"]["imageUrls"] = image_urls_map.get(post_user_id, {}).get(post_id, [])
 
     return posts
 
@@ -100,7 +100,7 @@ def getLatestPostsOnPlatform(user_id: str, post_offset: int = 0, number_of_posts
             post_user_id = post.get("ride", {}).get("user_id")  # CHANGED
             post_id = post.get("ride", {}).get("id")            # CHANGED
             if post_user_id and post_id:
-                post["imageUrls"] = image_urls_map.get(post_user_id, {}).get(post_id, [])
+                post["ride"]["imageUrls"] = image_urls_map.get(post_user_id, {}).get(post_id, [])
     
     # Add images to user's latest post if it exists
     # Add images to user's latest post if it exists
@@ -110,7 +110,7 @@ def getLatestPostsOnPlatform(user_id: str, post_offset: int = 0, number_of_posts
             # Create the expected dictionary structure
             user_ride_map = {user_id: [user_ride_id]}  
             image_urls_map = getImageUrlsForRides(user_ride_map) 
-            my_latest_post["imageUrls"] = image_urls_map.get(user_id, {}).get(user_ride_id, []) 
+            my_latest_post["ride"]["imageUrls"] = image_urls_map.get(user_id, {}).get(user_ride_id, []) 
 
 
     return my_latest_post, posts
@@ -118,7 +118,7 @@ def getLatestPostsOnPlatform(user_id: str, post_offset: int = 0, number_of_posts
 
 def getImageUrlsForRides(user_id_ride_ids: Dict[str, List[str]]) -> Dict[str, Dict[str, List[str]]]:
     """
-    Get public URLs for images associated with rides.
+    Get image URLs for rides from the database.
     
     Args:
         user_id_ride_ids: Dictionary mapping user IDs to lists of ride IDs
@@ -126,43 +126,34 @@ def getImageUrlsForRides(user_id_ride_ids: Dict[str, List[str]]) -> Dict[str, Di
     Returns:
         Nested dictionary: {user_id: {ride_id: [image_urls]}}
     """
-    BUCKET_NAME = os.getenv("SUPABASE_RIDE_STORAGE_BUCKET", "ride-images")
     all_user_ride_images = {}
     
-    for user_id, ride_ids in user_id_ride_ids.items():
-        if not user_id:
-            continue
-            
-        user_ride_images = {}
+    # Collect all ride IDs
+    all_ride_ids = []
+    for ride_ids in user_id_ride_ids.values():
+        all_ride_ids.extend(ride_ids)
+    
+    if not all_ride_ids:
+        return all_user_ride_images
+    
+    try:
+        # Query database for all ride images in one go
+        response = supabase.table('ride').select('id, user_id, images').in_('id', all_ride_ids).execute()
+        rides_data = response.data or []
         
-        for ride_id in ride_ids:
-            if not ride_id:
-                continue
-                
-            folder = f"{user_id}/{ride_id}"
-            ride_images = []
+        # Build the nested structure
+        for ride_data in rides_data:
+            user_id = ride_data.get('user_id')
+            ride_id = ride_data.get('id')
+            images = ride_data.get('images', [])
             
-            try:
-                files_response = supabase.storage.from_(BUCKET_NAME).list(folder)
-                files = files_response if isinstance(files_response, list) else []
+            if user_id and ride_id:
+                if user_id not in all_user_ride_images:
+                    all_user_ride_images[user_id] = {}
+                all_user_ride_images[user_id][ride_id] = images if isinstance(images, list) else []
                 
-                for file_obj in files:
-                    if isinstance(file_obj, dict) and 'name' in file_obj:
-                        path = f"{folder}/{file_obj['name']}"
-                        try:
-                            url_response = supabase.storage.from_(BUCKET_NAME).get_public_url(path)
-                            url = url_response.get("publicURL") if isinstance(url_response, dict) else None
-                            if url:
-                                ride_images.append(url)
-                        except Exception as e:
-                            logging.warning(f"Error getting public URL for {path}: {e}")
-                            
-            except Exception as e:
-                logging.error(f"Error listing files for ride {ride_id}, user {user_id}: {e}")
-            
-            user_ride_images[ride_id] = ride_images
-
-        all_user_ride_images[user_id] = user_ride_images
+    except Exception as e:
+        logging.error(f"Error fetching image URLs from database: {e}")
     
     return all_user_ride_images
 

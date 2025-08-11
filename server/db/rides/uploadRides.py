@@ -42,6 +42,7 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
         raise Exception(f"Error uploading ride: {e}")
     
 
+    image_urls = []
     try:
         for file in uploaded_files:
             # Get file details from FileStorage object
@@ -63,8 +64,19 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
 
             if not response:
                 raise Exception(f"Error uploading {file_name}")
+            
+            # Generate the public URL for the uploaded image
+            public_url = supabase.storage.from_("ride-images").get_public_url(storage_path)
+            image_urls.append(public_url)
                 
             print(f"Successfully uploaded {file_name} to {storage_path}")
+        
+        # Update the ride record with image URLs if any images were uploaded
+        if image_urls:
+            supabase.table('ride').update({
+                "images": image_urls
+            }).eq('id', ride.get('id')).execute()
+            
     except Exception as e:
         print(f"Error processing images: {e}")
         logging.error(f"Error processing images: {e}")

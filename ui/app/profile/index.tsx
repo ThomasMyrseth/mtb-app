@@ -61,7 +61,7 @@ export default function ProfilePage() {
               title={ride.ride.title}
               description={ride.ride.description}
               profileImageUrl={ride.user.profile_image_url || ''}
-              imageUrls={ride.imageUrls}
+              imageUrls={ride.ride.imageUrls || []}
               location={ride.ride.location}
               speed={10}
               bestSpeed={ride.ride.top_speed}
