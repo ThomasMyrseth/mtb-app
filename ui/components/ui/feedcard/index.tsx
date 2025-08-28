@@ -8,7 +8,7 @@ import { processChartData } from "./processChartData";
 import { Text } from "../text";
 import { Heading } from "../heading";
 import { BlurView } from 'expo-blur';
-import { ScrollView, View, TouchableOpacity } from "react-native";
+import { ScrollView, View, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Heart, LocateIcon } from "lucide-react-native";
 import { RideData } from "@/types/rideData";
 import { MapBox } from "../map/mapBox";
@@ -45,8 +45,23 @@ export function FeedCard({
 }: PostProps) {
     const [showSpeed, setShowSpeed] = useState(false);
     const [showElevation, setShowElevation] = useState(false);
-    const [speeds, avgSpeed, maxSpeed] = calculateSpeed(rideData);
+    const [imageLoadingStates, setImageLoadingStates] = useState<{[key: number]: boolean}>({});
+    const [imageErrors, setImageErrors] = useState<{[key: number]: boolean}>({});
+    const [, avgSpeed, maxSpeed] = calculateSpeed(rideData);
     const chartData = processChartData(rideData);
+
+    const handleImageLoad = (index: number) => {
+        setImageLoadingStates(prev => ({ ...prev, [index]: false }));
+    };
+
+    const handleImageError = (index: number) => {
+        setImageLoadingStates(prev => ({ ...prev, [index]: false }));
+        setImageErrors(prev => ({ ...prev, [index]: true }));
+    };
+
+    const handleImageLoadStart = (index: number) => {
+        setImageLoadingStates(prev => ({ ...prev, [index]: true }));
+    };
 
     return (
         <BlurView
@@ -79,15 +94,35 @@ export function FeedCard({
                         flexDirection: "row",
                         gap: 8, // adjust as needed
                     }}
+                    removeClippedSubviews={true}
+                    pagingEnabled={false}
             >
                     {imageUrls.filter(url => url && url.trim()).map((imageUrl, index) => {
+                        const isLoading = imageLoadingStates[index] || false;
+                        const hasError = imageErrors[index] || false;
+                        
                         return (
-                            <Image
-                            key={`${id}-image-${index}`}
-                            source={{ uri: imageUrl }}
-                            className="w-48 h-96 object-cover rounded-lg"
-                            alt="Feed image"
-                            />
+                            <View key={`${id}-image-${index}`} className="relative w-48 h-96 rounded-lg overflow-hidden bg-gray-200">
+                                {!hasError ? (
+                                    <Image
+                                        source={{ uri: imageUrl }}
+                                        className="w-full h-full object-cover"
+                                        alt="Feed image"
+                                        onLoadStart={() => handleImageLoadStart(index)}
+                                        onLoad={() => handleImageLoad(index)}
+                                        onError={() => handleImageError(index)}
+                                    />
+                                ) : (
+                                    <View className="w-full h-full bg-gray-300 items-center justify-center">
+                                        <Text className="text-gray-500 text-sm">Failed to load</Text>
+                                    </View>
+                                )}
+                                {isLoading && (
+                                    <View className="absolute inset-0 bg-gray-200 items-center justify-center">
+                                        <ActivityIndicator size="small" color="#666" />
+                                    </View>
+                                )}
+                            </View>
                         );
                     })}
                 </ScrollView>

@@ -22,8 +22,6 @@ export function HeatMap({ rides, className = '' }: HeatMapProps) {
     permissionGranted 
   } = useCurrentLocation();
 
-  console.log('Current Location:', { latitude, longitude, loading, error, permissionGranted });
-
   // Flatten all coordinates from all rides
   const allCoordinates = Object.values(rides)
   .flat()
