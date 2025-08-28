@@ -30,7 +30,6 @@ async function refreshToken(): Promise<string | null> {
     });
 
     if (response.status === 200) {
-      console.log("received respnse; ", response)
       const newAccessToken = response.data.access_token;
       const newRefreshToken = response.data.refresh_token;
       

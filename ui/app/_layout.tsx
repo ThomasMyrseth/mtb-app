@@ -56,7 +56,7 @@ export default function Layout() {
             <AllRidesEverProvider>
               <FollowersProvider>
                 <PageBufferProvider initialPage="feed">
-                  <GluestackUIProvider mode="light">
+                  <GluestackUIProvider mode="system">
                     <StatusBar hidden={true} />
                     <View 
                       style={{ flex: 1 }}

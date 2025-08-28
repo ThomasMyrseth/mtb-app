@@ -41,6 +41,10 @@ const Image = React.forwardRef<
           ? { height: 'revert-layer', width: 'revert-layer' }
           : undefined
       }
+      // Performance optimizations for React Native
+      cache={Platform.OS !== 'web' ? 'force-cache' : undefined}
+      resizeMode="cover"
+      fadeDuration={200}
     />
   );
 });

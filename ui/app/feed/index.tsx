@@ -2,14 +2,16 @@ import React, { useRef } from 'react';
 import { FeedCard } from '@/components/ui/feedcard';
 import { ScrollView, View } from 'react-native';
 import { useFeedContext } from '@/app/context/feedContext';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Spinner } from '@/components/ui/spinner';
 import { TopNavigationBar, TopNavigationBarRef } from '@/components/ui/navigationBar/topNavigationBar';
+import { DynamicGradient } from '@/components/ui/gradient/DynamicGradient';
+import { useDynamicGradient } from '@/hooks/useDynamicGradient';
 
 
 export default function Home() {
   const { myLatestPost, posts, loading } = useFeedContext();
   const topNavRef = useRef<TopNavigationBarRef>(null);
+  const { scrollY, animatedScrollHandler } = useDynamicGradient();
 
   const handleUserInteraction = () => {
     topNavRef.current?.triggerHideShow();
@@ -21,11 +23,7 @@ export default function Home() {
   }
 
   return (
-    <LinearGradient
-      colors={['#F1F0E9', '#41644A', '#0D4715', '#E9762B']}
-      style={{ flex: 1 }}
-      className=''
-    >
+    <DynamicGradient scrollY={scrollY} style={{ flex: 1 }}>
       <View onTouchStart={handleUserInteraction} style={{ flex: 1 }}>
         {/* Top Navigation Bar */}
         <TopNavigationBar ref={topNavRef} />
@@ -37,6 +35,12 @@ export default function Home() {
             paddingTop: 80, // Add padding to account for top navigation
           }}
           className=''
+          removeClippedSubviews={true}
+          maxToRenderPerBatch={3}
+          initialNumToRender={2}
+          windowSize={5}
+          onScroll={animatedScrollHandler}
+          scrollEventThrottle={16}
         >
 
       {myLatestPost && (
@@ -76,5 +80,5 @@ export default function Home() {
       ))}
         </ScrollView>
       </View>
-    </LinearGradient>);
+    </DynamicGradient>);
 }

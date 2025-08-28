@@ -14,7 +14,6 @@ export const useRides = () => {
       setLoading(true);
       try {
         const res = await api.get<Post[]>('/ride/my-rides');
-        console.log("found rides: ", res.data)
         setRides(res.data);
       } catch (err: any) {
           console.error("error fetching rides: ", err);
