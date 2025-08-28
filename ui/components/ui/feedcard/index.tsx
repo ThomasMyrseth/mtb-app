@@ -62,7 +62,7 @@ export function FeedCard({
                         <AvatarFallbackText>
                             {firstname.charAt(0).toUpperCase()}{lastname.charAt(0).toUpperCase()}
                         </AvatarFallbackText>
-                        <AvatarImage source={{ uri: profileImageUrl }} />
+                        {profileImageUrl && <AvatarImage source={{ uri: profileImageUrl }} />}
                     </Avatar>
 
                     <Heading className="text-lg font-bold">{firstname} {lastname}</Heading>
@@ -80,7 +80,7 @@ export function FeedCard({
                         gap: 8, // adjust as needed
                     }}
             >
-                    {imageUrls.map((imageUrl, index) => {
+                    {imageUrls.filter(url => url && url.trim()).map((imageUrl, index) => {
                         return (
                             <Image
                             key={`${id}-image-${index}`}

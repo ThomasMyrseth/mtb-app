@@ -10,16 +10,18 @@ import { VStack } from "@/components/ui/vstack";
 import { AlertCircleIcon } from "lucide-react-native";
 import { Spinner } from '@/components/ui/spinner';
 import { useRouter } from 'expo-router';
+import { useUserContext } from '@/app/context/userContext';
 
 export default function LoginWithEmail() {
   const router = useRouter();
+  const { refetch } = useUserContext();
   const [isInvalid, setIsInvalid] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!email || !password) {
       setIsInvalid(true);
       setError("Please enter both email and password.");
@@ -27,17 +29,18 @@ export default function LoginWithEmail() {
     }
 
     setIsLoading(true);
-    loginWithEmail(email, password)
-      .then((user) => {
-        setIsLoading(false);
-        router.push('/feed'); // Redirect to home page after successful login
-      })
-      .catch((err) => {
-        console.error('Error logging in:', err);
-        setError(err.message);
-        setIsInvalid(true);
-        setIsLoading(false);
-      });
+    try {
+      await loginWithEmail(email, password);
+      // Refetch user data after successful login
+      await refetch();
+      setIsLoading(false);
+      router.push('/feed'); // Redirect to home page after successful login
+    } catch (err: any) {
+      console.error('Error logging in:', err);
+      setError(err.message);
+      setIsInvalid(true);
+      setIsLoading(false);
+    }
   };
   
   return (

@@ -9,49 +9,13 @@
 // } from 'firebase/auth';
 // import { app } from './firebaseConfig';
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import axios from 'axios';
 import { User } from "@/types/user";
 import * as SecureStore from 'expo-secure-store';
-
-const BASEURL = process.env.EXPO_PUBLIC_SERVER_URL || 'http://10.0.0.11:8080';
-
-// Create axios instance for authenticated requests
-export const authenticatedAxios = axios.create({
-  baseURL: BASEURL,
-});
-
-// Request interceptor to add auth token
-authenticatedAxios.interceptors.request.use(async (config) => {
-  const accessToken = await SecureStore.getItemAsync('accessToken');
-  if (accessToken) {
-    config.headers.Authorization = `Bearer ${accessToken}`;
-  }
-  return config;
-});
-
-// Response interceptor to handle token refresh
-authenticatedAxios.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-    
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
-      
-      const newToken = await refreshToken();
-      if (newToken) {
-        originalRequest.headers.Authorization = `Bearer ${newToken}`;
-        return authenticatedAxios(originalRequest);
-      }
-    }
-    
-    return Promise.reject(error);
-  }
-);
+import api from '@/api/axios/axios-api';
 
 export async function registerWithEmail(email: string, password: string, firstname :string, lastname: string, nationality :string|null) {
 
-    await axios.post(`${BASEURL}/auth/register`, {
+    await api.post(`/auth/register`, {
       firstname: firstname,
       lastname: lastname,
       nationality: nationality,
@@ -84,7 +48,7 @@ export async function registerWithEmail(email: string, password: string, firstna
 
 export async function loginWithEmail(email: string, password: string) {
 
-  await axios.post(`${BASEURL}/auth/login`, {
+  await api.post(`/auth/login`, {
       email: email,
       password: password,
     }).then(async (response) => {
@@ -104,7 +68,7 @@ export async function loginWithEmail(email: string, password: string) {
       
       //store tokens in secure storage
        
-      console.log("storing tokens in secure storage");
+      console.log("storing tokens in secure storage, accestoken: ", accessToken, ", refreshtoken: ", refreshToken);
       await SecureStore.setItemAsync('accessToken', String(accessToken));
       await SecureStore.setItemAsync('refreshToken', String(refreshToken));
       console.log('User logged in successfully:');
@@ -130,37 +94,6 @@ export async function logout(): Promise<void> {
 }
 
 
-export async function refreshToken(): Promise<string | null> {
-  try {
-    const refreshToken = await SecureStore.getItemAsync('refreshToken');
-    if (!refreshToken) {
-      console.log('No refresh token available');
-      return null;
-    }
-
-    const response = await axios.post(`${BASEURL}/auth/refresh`, {}, {
-      headers: {
-        'X-Refresh-Token': refreshToken
-      }
-    });
-
-    if (response.status === 200) {
-      const newAccessToken = response.data.access_token;
-      const newRefreshToken = response.data.refresh_token;
-      
-      await SecureStore.setItemAsync('accessToken', newAccessToken);
-      if (newRefreshToken) {
-        await SecureStore.setItemAsync('refreshToken', newRefreshToken);
-      }
-      
-      return newAccessToken;
-    }
-  } catch (error) {
-    console.error('Token refresh failed:', error);
-    await logout();
-  }
-  return null;
-}
 
 export async function getValidAccessToken(): Promise<string | null> {
   const accessToken = await SecureStore.getItemAsync('accessToken');

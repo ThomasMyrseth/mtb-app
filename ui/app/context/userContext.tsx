@@ -7,16 +7,17 @@ interface UserContextType {
     user: User | null;
     loading: boolean;
     error: string | null;
+    refetch: () => Promise<void>;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
 // Provider Component
 export function UserProvider({ children }: { children: ReactNode }) {
-    const { user, loading, error } = useUser();
+    const { user, loading, error, refetch } = useUser();
 
     return (
-        <UserContext.Provider value={{ user, loading, error }}>
+        <UserContext.Provider value={{ user, loading, error, refetch }}>
             {children}
         </UserContext.Provider>
     );

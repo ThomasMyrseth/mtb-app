@@ -1,5 +1,4 @@
 import React, { useEffect, useRef } from 'react';
-import { Slot } from 'expo-router';
 import { View } from 'react-native';
 import "@/global.css";
 import { GluestackUIProvider } from "@/components/ui/gluestack-ui-provider";
@@ -16,6 +15,7 @@ import { RideService } from '@/api/services/rideService';
 import { UserProvider } from '@/app/context/userContext';
 import { FeedProvider } from '@/app/context/feedContext';
 import { RidesProvider } from '@/app/context/ridesContext';
+import { AllRidesEverProvider } from '@/app/context/allRidesEverContext';
 import { PageBufferProvider, PageBuffer } from '@/components/PageBuffer';
 
 
@@ -52,18 +52,20 @@ export default function Layout() {
       <UserProvider>
         <FeedProvider>
           <RidesProvider>
-            <PageBufferProvider initialPage="feed">
-              <GluestackUIProvider mode="light">
-                <StatusBar hidden={true} />
-                <View 
-                  style={{ flex: 1 }}
-                  onTouchStart={handleUserInteraction}
-                >
-                  <PageBuffer />
-                  <BottomNavigationBar ref={navRef} />
-                </View>
-              </GluestackUIProvider>
-            </PageBufferProvider>
+            <AllRidesEverProvider>
+              <PageBufferProvider initialPage="feed">
+                <GluestackUIProvider mode="light">
+                  <StatusBar hidden={true} />
+                  <View 
+                    style={{ flex: 1 }}
+                    onTouchStart={handleUserInteraction}
+                  >
+                    <PageBuffer />
+                    <BottomNavigationBar ref={navRef} />
+                  </View>
+                </GluestackUIProvider>
+              </PageBufferProvider>
+            </AllRidesEverProvider>
           </RidesProvider>
         </FeedProvider>
       </UserProvider>
