@@ -23,3 +23,6 @@ def getUserRoute():
     except Exception as e:
         print(f"Error retrieving user: {e}")
         return jsonify({"msg": "Error retrieving user", "error": str(e)}), 500
+    
+
+

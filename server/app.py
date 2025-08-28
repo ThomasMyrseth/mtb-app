@@ -6,6 +6,7 @@ from serverRoutes.auth import authBP
 from serverRoutes.user import user
 from serverRoutes.rides import ride
 from serverRoutes.feed import feed
+from serverRoutes.follows import follow
 
 from authlib.integrations.flask_client import OAuth
 from flask_cors import CORS
@@ -26,6 +27,7 @@ app.register_blueprint(authBP)
 app.register_blueprint(user)
 app.register_blueprint(ride)
 app.register_blueprint(feed)
+app.register_blueprint(follow)
 
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")

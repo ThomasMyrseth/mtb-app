@@ -6,8 +6,9 @@ import { Text } from "../text";
 import { Heading } from "../heading";
 import { BlurView } from 'expo-blur';
 import { View } from "react-native";
-import { MapPin, Calendar, Users, Trophy } from "lucide-react-native";
+import { MapPin, Calendar, Trophy } from "lucide-react-native";
 import { User } from "@/types/user";
+import { Post } from "@/types/post";
 
 interface MyProfileProps {
   user: User;
@@ -15,6 +16,7 @@ interface MyProfileProps {
   totalDistance?: number;
   totalFollowers?: number;
   totalFollowing?: number;
+  rides: Post[];
 }
 
 export function MyProfile({
@@ -23,11 +25,14 @@ export function MyProfile({
   totalDistance = 0,
   totalFollowers = 0,
   totalFollowing = 0,
+  rides,
 }: MyProfileProps) {
   const memberSince = new Date(user.created_at).toLocaleDateString('en-US', {
     month: 'long',
     year: 'numeric'
   });
+
+  const streak :number = getDailyStreak(rides)
 
   return (
     <BlurView
@@ -96,7 +101,7 @@ export function MyProfile({
               }
             </Heading>
             <Text className="text-xs text-gray-400">
-              {totalDistance > 1000 ? 'Kilometers' : 'Meters'}
+              km
             </Text>
           </VStack>
           
@@ -115,15 +120,16 @@ export function MyProfile({
           </VStack>
         </HStack>
 
-        {/* Achievement Badge (Optional) */}
+        {/* Achievement Badge */}
         {totalRides >= 10 && (
           <>
             <Divider className="my-2" />
+
             <HStack className="items-center gap-2">
-              <Trophy size={20} color="#FFD700" />
-              <Text className="text-sm text-yellow-400 font-semibold">
-                Active Rider
-              </Text>
+              <VStack className={`items-center gap-1`}>
+                <Heading size="lg" className={`font-bold ${streak > 7 ? 'text-yellow-500' : streak > 4 ? 'text-green-500' : 'text-red-500'}`}>{streak}</Heading>
+                <Text className={`text-xs ${streak > 7 ? 'text-yellow-500' : streak > 4 ? 'text-green-500' : 'text-red-500'}`}>Streak</Text>
+              </VStack>
             </HStack>
           </>
         )}
@@ -131,4 +137,26 @@ export function MyProfile({
       </VStack>
     </BlurView>
   );
+}
+
+
+//get number of days ridden in a row
+function getDailyStreak(rides :Post[]) :number {
+  const today :number = Date.now();
+
+  const rodeToday :boolean = rides.some(ride => ride.ride.ended_at && new Date(ride.ride.ended_at).toDateString() === new Date(today).toDateString());
+
+  if (!rodeToday) {
+    return 0;
+  }
+
+  const streak :number = rides.reduce((acc, ride) => {
+    const rideDate = new Date(ride.ride.ended_at).toDateString();
+    if (rideDate === new Date(today - acc * 24 * 60 * 60 * 1000).toDateString()) {
+      return acc + 1;
+    }
+    return acc;
+  }, 1);
+
+  return streak;
 }

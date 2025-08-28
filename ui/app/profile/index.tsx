@@ -1,6 +1,7 @@
 import { View, Text, ScrollView } from "react-native";
 import { useUserContext } from "@/app/context/userContext";
 import { useRidesContext } from "@/app/context/ridesContext";
+import { useFollowersContext } from "@/app/context/followersContext";
 import { Spinner } from "@/components/ui/spinner";
 import { LinearGradient } from "expo-linear-gradient";
 
@@ -8,10 +9,12 @@ import { FeedCard } from "@/components/ui/feedcard";
 import { MyProfile } from "@/components/ui/myProfile";
 import { Post } from "../../types/post";
 import { SyncLocalDBToCloud } from "@/components/ui/syncLocalDBToCloud";
+import { getTotalDistance } from "@/components/ui/feedcard/calculateSpeed";
 
 export default function ProfilePage() {
   const {user, loading: userLoading, error: userError} = useUserContext();
   const {rides, loading: ridesLoading, error: ridesError} = useRidesContext();
+  const {followerCount, followingCount, loadingFollowers, loadingFollowing} = useFollowersContext();
 
   if (userError || !user) {
     return <Text>Error loading user: {userError}</Text>;
@@ -19,17 +22,15 @@ export default function ProfilePage() {
   if (ridesError || !rides) {
     return <Text>Error loading rides: {ridesError}</Text>;
   }
-  if (userLoading || ridesLoading) {
-    console.log("userloading", userLoading, " ridesLoading", ridesLoading)
+  if (userLoading || ridesLoading || loadingFollowers || loadingFollowing) {
+    console.log("userloading", userLoading, " ridesLoading", ridesLoading, " followersLoading", loadingFollowers, loadingFollowing)
     return <Spinner className="absolute top-1/2 left-1/2" />;
   }
 
 
   // Calculate stats from rides data
   const totalRides = rides.length;
-  const totalDistance = rides.reduce((sum, ride) => sum + (ride.ride.distance || 0), 0);
-  const totalFollowers = -1;
-  const totalFollowing = -1;
+  const totalDistance = Math.round(rides.map(ride => getTotalDistance(ride.ride_data)).reduce((a, b) => a + b, 0)/1000*10)/10
 
   return (
     <LinearGradient
@@ -44,8 +45,9 @@ export default function ProfilePage() {
             user={user}
             totalRides={totalRides}
             totalDistance={totalDistance}
-            totalFollowers={totalFollowers}
-            totalFollowing={totalFollowing}
+            totalFollowers={followerCount}
+            totalFollowing={followingCount}
+            rides={rides}
           />
         )}
 

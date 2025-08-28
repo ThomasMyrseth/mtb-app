@@ -44,3 +44,23 @@ export function getDistanceFromLatLonInMeters(prevLat :number, prevLong :number,
     const distance = R * c; // in meters
     return distance;
 }
+
+export function getTotalDistance(rideData: RideData[]): number {
+    let totalDistance = 0;
+
+    for (let i = 1; i < rideData.length; i++) {
+        const prevPoint = rideData[i - 1];
+        const currPoint = rideData[i];
+
+        const distance = getDistanceFromLatLonInMeters(
+            prevPoint.latitude,
+            prevPoint.longitude,
+            currPoint.latitude,
+            currPoint.longitude
+        );
+
+        totalDistance += distance;
+    }
+
+    return totalDistance; // meters
+}
