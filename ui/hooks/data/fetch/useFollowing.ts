@@ -1,30 +1,42 @@
 import { useEffect, useState } from 'react';
 import api from '@/api/axios/axios-api';
+import { FollowingData } from '@/types/followers';
+import { useUserContext } from '@/app/context/userContext';
 
 export const useFollowing = () => {
-  const [following, setFollowing] = useState<string[]>([]);
+  const { user } = useUserContext();
+  const [following, setFollowing] = useState<FollowingData>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const serverUrl = process.env.EXPO_PUBLIC_SERVER_URL || 'NO_URL_SET';
 
   console.log("fetching following from db")
+  
+  const fetchFollowing = async () => {
+    // Only fetch if user is authenticated
+    if (!user) {
+      setFollowing([]);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api.get<FollowingData>('/follow/following');
+      setFollowing(res.data || []);
+    } catch (err: any) {
+        console.error("error fetching following: ", err);
+        setError(err.message || 'Failed to fetch following for the user');
+        setFollowing([]);
+    } finally {
+        setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchFollowing = async () => {
-      setLoading(true);
-      try {
-        const res = await api.get<string[]>('/user/following');
-        setFollowing(res.data);
-      } catch (err: any) {
-          console.error("error fetching following: ", err);
-          setError(err.message || 'Failed to fetch following for the user');
-          setFollowing([]);
-      } finally {
-          setLoading(false);
-      }
-    };
-
     fetchFollowing();
-  }, [serverUrl]);
+  }, [user]); // Re-fetch when user changes
 
-  return { following, loading, error };
+  return { following, loading, error, refetch: fetchFollowing };
 };
