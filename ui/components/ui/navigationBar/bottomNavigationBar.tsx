@@ -90,8 +90,8 @@ export const BottomNavigationBar = forwardRef<BottomNavigationBarRef>((props, re
           <Pressable className="mx-4" onPress={() => setCurrentPage('profile')}>
             <Text className='text-white'>Profile</Text>
           </Pressable>
-          <Pressable className="mx-4" onPress={() => {router.push('/auth/login')}}>
-            <Text className='text-white'>Settings</Text>
+          <Pressable className="mx-4" onPress={() => setCurrentPage('auth/login')}>
+            <Text className='text-white'>Login</Text>
           </Pressable>
         </ScrollView>
       </BlurView>

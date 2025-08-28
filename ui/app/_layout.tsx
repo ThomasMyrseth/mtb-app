@@ -28,6 +28,7 @@ export default function Layout() {
     navRef.current?.triggerHideShow();
   };
 
+  //initialize local
   useEffect(() => {
     const initializeDatabase = async () => {
       try {

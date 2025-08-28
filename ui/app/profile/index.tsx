@@ -13,13 +13,14 @@ export default function ProfilePage() {
   const {user, loading: userLoading, error: userError} = useUserContext();
   const {rides, loading: ridesLoading, error: ridesError} = useRidesContext();
 
-  if (userError) {
+  if (userError || !user) {
     return <Text>Error loading user: {userError}</Text>;
   }
-  if (ridesError) {
+  if (ridesError || !rides) {
     return <Text>Error loading rides: {ridesError}</Text>;
   }
   if (userLoading || ridesLoading) {
+    console.log("userloading", userLoading, " ridesLoading", ridesLoading)
     return <Spinner className="absolute top-1/2 left-1/2" />;
   }
 

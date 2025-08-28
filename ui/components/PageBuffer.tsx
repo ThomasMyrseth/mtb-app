@@ -5,8 +5,9 @@ import { View } from 'react-native';
 import FeedPage from '@/app/feed/index';
 import ProfilePage from '@/app/profile/index';
 import RecordPage from '@/app/record/index';
+import AuthIndexPage from '@/app/auth/login';
 
-type PageName = 'feed' | 'profile' | 'record';
+type PageName = 'feed' | 'profile' | 'record' | 'auth/login';
 
 interface PageBufferContextType {
   currentPage: PageName;
@@ -71,6 +72,16 @@ export function PageBuffer() {
         }}
       >
         <RecordPage />
+      </View>
+
+      {/* Login Page - Always rendered but hidden/shown based on currentPage */}
+      <View 
+        style={{ 
+          flex: 1,
+          display: currentPage === 'auth/login' ? 'flex' : 'none'
+        }}
+      >
+        <AuthIndexPage />
       </View>
     </View>
   );
