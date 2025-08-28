@@ -4,19 +4,20 @@ import { GroupedRidesRecord } from '@/types/rideData';
 
 
 interface AllRidesEverContextType {
-    rides: GroupedRidesRecord | null;
+    rides: GroupedRidesRecord;
     loading: boolean;
     error: string | null;
+    refetch: () => Promise<void>;
 }
 
 const AllRidesEverContext = createContext<AllRidesEverContextType | undefined>(undefined);
 
 // Provider Component
 export function AllRidesEverProvider({ children }: { children: ReactNode }) {
-    const { rides, loading, error } = useAllRidesEver();
+    const { rides, loading, error, refetch } = useAllRidesEver();
 
     return (
-        <AllRidesEverContext.Provider value={{ rides, loading, error }}>
+        <AllRidesEverContext.Provider value={{ rides, loading, error, refetch }}>
             {children}
         </AllRidesEverContext.Provider>
     );

@@ -1,6 +1,5 @@
 import React, { useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { ScrollView } from 'react-native';
-import { useRouter } from 'expo-router';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -10,13 +9,14 @@ import Animated, {
 import { Text } from '../text';
 import { Pressable } from '../pressable';
 import { BlurView } from 'expo-blur';
+import { usePageBuffer } from '../../PageBuffer';
 
 export interface TopNavigationBarRef {
   triggerHideShow: () => void;
 }
 
 export const TopNavigationBar = forwardRef<TopNavigationBarRef>((props, ref) => {
-  const router = useRouter();
+  const { setCurrentPage } = usePageBuffer();
   const isNavVisible = useSharedValue(1);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -90,7 +90,7 @@ export const TopNavigationBar = forwardRef<TopNavigationBarRef>((props, ref) => 
         >
           <Pressable 
             className="mx-4" 
-            onPress={() => {router.push('/feed')}}
+            onPress={() => setCurrentPage('feed')}
           >
             <Text className='text-white font-semibold'>Feed</Text>
           </Pressable>
@@ -111,7 +111,7 @@ export const TopNavigationBar = forwardRef<TopNavigationBarRef>((props, ref) => 
 
           <Pressable 
             className="mx-4" 
-            onPress={() => {router.push('/heatmap')}}
+            onPress={() => setCurrentPage('heatmap')}
           >
             <Text className='text-white font-semibold'>Heatmap</Text>
           </Pressable>

@@ -10,13 +10,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { HeatMap, RideStats } from '@/components/ui/heatmap';
 import { Heading } from '@/components/ui/heading';
-import { useAllRidesEver } from '@/hooks/data/fetch/useAllRidesEver';
+import { useAllRidesEverContext } from '@/app/context/allRidesEverContext';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { TopNavigationBar, TopNavigationBarRef } from '@/components/ui/navigationBar/topNavigationBar';
 
 export default function HeatmapScreen() {
-    const { rides, loading, error } = useAllRidesEver();
+    const { rides, loading, error } = useAllRidesEverContext();
     const [isCollapsed, setIsCollapsed] = useState(false);
     const translateX = useSharedValue(0);
     const topNavRef = useRef<TopNavigationBarRef>(null);
