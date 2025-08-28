@@ -6,6 +6,7 @@ const useFeed = () => {
     const [posts, setPosts] = useState<Post[]>([]);
     const [myLatestPost, setMyLatestPost] = useState<Post | null>(null);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         const fetchPosts = async () => {
@@ -18,6 +19,7 @@ const useFeed = () => {
 
             } catch (error) {
                 console.error('Error fetching posts:', error);
+                setError(String(error));
             } finally {
                 setLoading(false);
             }
@@ -26,7 +28,7 @@ const useFeed = () => {
         fetchPosts();
     }, []);
 
-    return { myLatestPost, posts, loading };
+    return { myLatestPost, posts, loading, error };
 };
 
 export { useFeed };

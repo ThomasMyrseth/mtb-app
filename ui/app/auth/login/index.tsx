@@ -5,7 +5,7 @@ import { Button, ButtonText } from "@/components/ui/button";
 import { useRouter } from "expo-router";
 import { Divider } from "@/components/ui/divider";
 
-export default function AuthIndex() {
+export default function AuthIndexPage() {
   const router = useRouter();
 
   return (
