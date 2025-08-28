@@ -1,6 +1,6 @@
 import { View, Text, ScrollView } from "react-native";
-import { useUser } from "@/hooks/data/fetch/useUser";
-import { useRides } from "@/hooks/data/fetch/useRides";
+import { useUserContext } from "@/app/context/userContext";
+import { useRidesContext } from "@/app/context/ridesContext";
 import { Spinner } from "@/components/ui/spinner";
 import { LinearGradient } from "expo-linear-gradient";
 
@@ -10,8 +10,8 @@ import { Post } from "../../types/post";
 import { SyncLocalDBToCloud } from "@/components/ui/syncLocalDBToCloud";
 
 export default function ProfilePage() {
-  const {user, loading: userLoading, error: userError} = useUser();
-  const {rides, loading: ridesLoading, error: ridesError} = useRides();
+  const {user, loading: userLoading, error: userError} = useUserContext();
+  const {rides, loading: ridesLoading, error: ridesError} = useRidesContext();
 
   if (userError) {
     return <Text>Error loading user: {userError}</Text>;

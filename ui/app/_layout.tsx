@@ -16,6 +16,7 @@ import { RideService } from '@/api/services/rideService';
 import { UserProvider } from '@/app/context/userContext';
 import { FeedProvider } from '@/app/context/feedContext';
 import { RidesProvider } from '@/app/context/ridesContext';
+import { PageBufferProvider, PageBuffer } from '@/components/PageBuffer';
 
 
 LocationService.initialize();
@@ -50,16 +51,18 @@ export default function Layout() {
       <UserProvider>
         <FeedProvider>
           <RidesProvider>
-            <GluestackUIProvider mode="light">
-              <StatusBar hidden={true} />
-              <View 
-                style={{ flex: 1 }}
-                onTouchStart={handleUserInteraction}
-              >
-                <Slot />
-                <BottomNavigationBar ref={navRef} />
-              </View>
-            </GluestackUIProvider>
+            <PageBufferProvider initialPage="feed">
+              <GluestackUIProvider mode="light">
+                <StatusBar hidden={true} />
+                <View 
+                  style={{ flex: 1 }}
+                  onTouchStart={handleUserInteraction}
+                >
+                  <PageBuffer />
+                  <BottomNavigationBar ref={navRef} />
+                </View>
+              </GluestackUIProvider>
+            </PageBufferProvider>
           </RidesProvider>
         </FeedProvider>
       </UserProvider>

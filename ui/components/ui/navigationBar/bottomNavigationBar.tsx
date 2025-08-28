@@ -10,6 +10,7 @@ import Animated, {
 import { Text } from '../text';
 import { Pressable } from '../pressable';
 import { BlurView } from 'expo-blur';
+import { usePageBuffer } from '../../PageBuffer';
 
 export interface BottomNavigationBarRef {
   triggerHideShow: () => void;
@@ -17,6 +18,7 @@ export interface BottomNavigationBarRef {
 
 export const BottomNavigationBar = forwardRef<BottomNavigationBarRef>((props, ref) => {
   const router = useRouter();
+  const { setCurrentPage } = usePageBuffer();
   const isNavVisible = useSharedValue(1);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -79,13 +81,13 @@ export const BottomNavigationBar = forwardRef<BottomNavigationBarRef>((props, re
           contentContainerStyle={{ alignItems: 'center', paddingHorizontal: 24 }}
           className="h-12"
         >
-          <Pressable className="mx-4" onPress={() => {router.push('/feed')}}>
+          <Pressable className="mx-4" onPress={() => setCurrentPage('feed')}>
             <Text className='text-white'>Home</Text>
           </Pressable>
-          <Pressable className="mx-4" onPress={() => {router.push('/record')}}>
+          <Pressable className="mx-4" onPress={() => setCurrentPage('record')}>
             <Text className='text-white'>Record</Text>
           </Pressable>
-          <Pressable className="mx-4" onPress={() => {router.push('/profile')}}>
+          <Pressable className="mx-4" onPress={() => setCurrentPage('profile')}>
             <Text className='text-white'>Profile</Text>
           </Pressable>
           <Pressable className="mx-4" onPress={() => {router.push('/auth/login')}}>

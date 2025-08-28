@@ -1,14 +1,14 @@
 import React, { useRef } from 'react';
 import { FeedCard } from '@/components/ui/feedcard';
 import { ScrollView, View } from 'react-native';
-import { useFeed } from '@/hooks/data/fetch/useFeed';
+import { useFeedContext } from '@/app/context/feedContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Spinner } from '@/components/ui/spinner';
 import { TopNavigationBar, TopNavigationBarRef } from '@/components/ui/navigationBar/topNavigationBar';
 
 
 export default function Home() {
-  const { myLatestPost, posts, loading } = useFeed();
+  const { myLatestPost, posts, loading } = useFeedContext();
   const topNavRef = useRef<TopNavigationBarRef>(null);
 
   const handleUserInteraction = () => {
