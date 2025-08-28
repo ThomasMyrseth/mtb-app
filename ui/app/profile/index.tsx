@@ -47,6 +47,7 @@ export default function ProfilePage() {
             totalDistance={totalDistance}
             totalFollowers={followerCount}
             totalFollowing={followingCount}
+            rides={rides}
           />
         )}
 
