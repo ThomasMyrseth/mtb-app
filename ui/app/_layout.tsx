@@ -1,5 +1,4 @@
 import React, { useEffect, useRef } from 'react';
-import { Slot } from 'expo-router';
 import { View } from 'react-native';
 import "@/global.css";
 import { GluestackUIProvider } from "@/components/ui/gluestack-ui-provider";

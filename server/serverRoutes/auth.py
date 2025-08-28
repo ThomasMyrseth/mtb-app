@@ -1,4 +1,5 @@
 
+from weakref import ref
 from flask import request, jsonify, make_response, Blueprint
 from flask import request, jsonify
 from supabase import AuthApiError
@@ -79,7 +80,8 @@ def registerNewUserRoute():
     payload = {
         "msg": "User registered successfully",
         "user": user_dict,
-        "access_token": access_token
+        "access_token": access_token,
+        "refresh_token": refresh_token
     }
     # Create response and set refresh_token cookie
     resp = make_response(jsonify(payload), 200)
@@ -121,7 +123,8 @@ def refreshTokenRoute():
         
         payload = {
             "msg": "Token refreshed successfully",
-            "access_token": new_access_token
+            "access_token": new_access_token,
+            "refresh_token": new_refresh_token
         }
         
         resp = make_response(jsonify(payload), 200)
@@ -171,6 +174,7 @@ def loginRoute():
     refresh_token = session.refresh_token if session else None
     expires_in = session.expires_in if session else None
 
+    print(f"acces token: {access_token}, refreshtoken: {refresh_token}, expires in: {expires_in}")
 
     #now get the user profile from the database
     try:
@@ -192,7 +196,8 @@ def loginRoute():
     payload = {
         "msg": "Logged in successfully",
         "user": user_dict,
-        "access_token": access_token
+        "access_token": access_token,
+        "refresh_token": refresh_token
     }
     # Create response and set refresh_token cookie
     resp = make_response(jsonify(payload), 200)
