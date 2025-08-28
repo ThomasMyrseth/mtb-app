@@ -12,6 +12,11 @@ import '../api/tasks/locationTask'
 import { LocationService } from '@/api/services/locationService';
 import { RideService } from '@/api/services/rideService';
 
+// Import context providers
+import { UserProvider } from '@/app/context/userContext';
+import { FeedProvider } from '@/app/context/feedContext';
+import { RidesProvider } from '@/app/context/ridesContext';
+
 
 LocationService.initialize();
 
@@ -42,16 +47,22 @@ export default function Layout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <GluestackUIProvider mode="light">
-        <StatusBar hidden={true} />
-        <View 
-          style={{ flex: 1 }}
-          onTouchStart={handleUserInteraction}
-        >
-          <Slot />
-          <BottomNavigationBar ref={navRef} />
-        </View>
-      </GluestackUIProvider>
+      <UserProvider>
+        <FeedProvider>
+          <RidesProvider>
+            <GluestackUIProvider mode="light">
+              <StatusBar hidden={true} />
+              <View 
+                style={{ flex: 1 }}
+                onTouchStart={handleUserInteraction}
+              >
+                <Slot />
+                <BottomNavigationBar ref={navRef} />
+              </View>
+            </GluestackUIProvider>
+          </RidesProvider>
+        </FeedProvider>
+      </UserProvider>
     </GestureHandlerRootView>
   );
 }
