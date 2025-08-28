@@ -8,6 +8,7 @@ import { FeedCard } from "@/components/ui/feedcard";
 import { MyProfile } from "@/components/ui/myProfile";
 import { Post } from "../../types/post";
 import { SyncLocalDBToCloud } from "@/components/ui/syncLocalDBToCloud";
+import { getTotalDistance } from "@/components/ui/feedcard/calculateSpeed";
 
 export default function ProfilePage() {
   const {user, loading: userLoading, error: userError} = useUserContext();
@@ -27,7 +28,7 @@ export default function ProfilePage() {
 
   // Calculate stats from rides data
   const totalRides = rides.length;
-  const totalDistance = rides.reduce((sum, ride) => sum + (ride.ride.distance || 0), 0);
+  const totalDistance = Math.round(rides.map(ride => getTotalDistance(ride.ride_data)).reduce((a, b) => a + b, 0)/1000*10)/10
   const totalFollowers = -1;
   const totalFollowing = -1;
 

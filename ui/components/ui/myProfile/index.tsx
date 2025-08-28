@@ -96,7 +96,7 @@ export function MyProfile({
               }
             </Heading>
             <Text className="text-xs text-gray-400">
-              {totalDistance > 1000 ? 'Kilometers' : 'Meters'}
+              km
             </Text>
           </VStack>
           
