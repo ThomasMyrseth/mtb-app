@@ -29,9 +29,12 @@ export function Profile(profile: ProfilePageProps) {
         <VStack className="rounded-lg p-4 gap-4">
             <HStack className="items-center gap-6">
                 <Avatar size="lg">
-                    <AvatarImage
+                    <AvatarFallbackText>
+                        {profile.firstname.charAt(0).toUpperCase()}{profile.lastname.charAt(0).toUpperCase()}
+                    </AvatarFallbackText>
+                    {profile.profileImageUrl && <AvatarImage
                         source={{ uri: profile.profileImageUrl }}
-                    />
+                    />}
                 </Avatar>
                 <Heading size="3xl">{profile.firstname} {profile.lastname}</Heading>
             </HStack>

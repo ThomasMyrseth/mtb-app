@@ -43,7 +43,7 @@ export function MyProfile({
           <AvatarFallbackText>
             {user.firstname.charAt(0).toUpperCase()}{user.lastname.charAt(0).toUpperCase()}
           </AvatarFallbackText>
-          <AvatarImage source={{ uri: user.profile_image_url }} />
+          {user.profile_image_url && <AvatarImage source={{ uri: user.profile_image_url }} />}
         </Avatar>
 
         <VStack className="items-center gap-1">
