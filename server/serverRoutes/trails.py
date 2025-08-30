@@ -2,6 +2,7 @@ from flask import request, jsonify, Blueprint
 from auth.tokenUtils import requireSupabaseAuth
 from services.osmService import OSMService
 from db.trails.trailOperations import TrailOperations
+from services.trailDetectionService import TrailDetectionService
 import json
 
 trails = Blueprint('trails', __name__, url_prefix='/trails')
@@ -254,5 +255,43 @@ def delete_trail(trail_id):
         return jsonify({
             "success": False,
             "message": "Error deleting trail",
+            "error": str(e)
+        }), 500
+
+@trails.route('/detect', methods=['POST'])
+@requireSupabaseAuth
+def detect_trails_for_ride():
+    """
+    Detect which trails match ride coordinates
+    Expected JSON body:
+    {
+        "coordinates": [[lng, lat], [lng, lat], ...] // ride GPS coordinates
+    }
+    """
+    try:
+        data = request.get_json()
+        
+        # Validate coordinates
+        coordinates = data.get('coordinates', [])
+        if not coordinates or len(coordinates) < 2:
+            return jsonify({
+                "success": False,
+                "message": "Coordinates must be an array of at least 2 points"
+            }), 400
+        
+        # Detect matching trails
+        trail_matches = TrailDetectionService.detect_trails_for_ride(coordinates)
+        
+        return jsonify({
+            "success": True,
+            "matches": trail_matches,
+            "count": len(trail_matches)
+        }), 200
+        
+    except Exception as e:
+        print(f"Error detecting trails for ride: {e}")
+        return jsonify({
+            "success": False,
+            "message": "Error detecting trails for ride",
             "error": str(e)
         }), 500
