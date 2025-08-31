@@ -2,6 +2,9 @@ import requests
 import json
 import time
 from typing import List, Dict, Any, Optional
+import overpy
+
+
 
 class OSMService:
     """Service for fetching trail data from OpenStreetMap using Overpass API"""
@@ -9,11 +12,11 @@ class OSMService:
     OVERPASS_URL = "https://overpass-api.de/api/interpreter"
     
     # Norway bounding box (approximate)
-    NORWAY_BBOX = {
-        'south': 57.9,    # Southern Norway
-        'west': 4.0,      # Western Norway  
-        'north': 71.5,    # Northern Norway
-        'east': 31.5      # Eastern Norway
+    OSLO_BBOX = {
+        'south': 59.75,
+        'west': 10.4,
+        'north': 60.1,
+        'east': 11.0
     }
     
     @classmethod
@@ -24,39 +27,63 @@ class OSMService:
         """
         
         # Overpass query for trails in Norway
+        # overpass_query = f"""
+        # [out:json][timeout:120];
+        # (
+        #   // Mountain bike routes
+        #   relation["route"="mtb"]["network"~"lcn|rcn|ncn"]{cls._bbox_string()};
+        #   way["highway"="path"]["mtb"="yes"]{cls._bbox_string()};
+        #   way["highway"="track"]["mtb"="yes"]{cls._bbox_string()};
+        #   way["highway"="cycleway"]["mtb"="yes"]{cls._bbox_string()};
+          
+        #   // Hiking trails that might be suitable for MTB
+        #   relation["route"="hiking"]["network"~"lwn|rwn|nwn"]{cls._bbox_string()};
+        #   way["highway"="path"]["foot"="yes"]{cls._bbox_string()};
+        #   way["highway"="track"]["foot"="yes"]{cls._bbox_string()};
+          
+        #   // Specific trail types
+        #   way["highway"="bridleway"]{cls._bbox_string()};
+        #   way["leisure"="track"]["sport"="cycling"]{cls._bbox_string()};
+        # );
+        # (._;>;);
+        # out geom;
+        # """
+
         overpass_query = f"""
-        [out:json][timeout:60];
-        (
-          // Mountain bike routes
-          relation["route"="mtb"]["network"~"lcn|rcn|ncn"]{cls._bbox_string()};
-          way["highway"="path"]["mtb"="yes"]{cls._bbox_string()};
-          way["highway"="track"]["mtb"="yes"]{cls._bbox_string()};
-          way["highway"="cycleway"]["mtb"="yes"]{cls._bbox_string()};
-          
-          // Hiking trails that might be suitable for MTB
-          relation["route"="hiking"]["network"~"lwn|rwn|nwn"]{cls._bbox_string()};
-          way["highway"="path"]["foot"="yes"]{cls._bbox_string()};
-          way["highway"="track"]["foot"="yes"]{cls._bbox_string()};
-          
-          // Specific trail types
-          way["highway"="bridleway"]{cls._bbox_string()};
-          way["leisure"="track"]["sport"="cycling"]{cls._bbox_string()};
-        );
-        (._;>;);
-        out geom;
+            [out:json][timeout:180];
+            (
+            relation["route"~"mtb|bicycle"]{cls._bbox_string()};
+            way["highway"~"path|track"]["bicycle"~"yes|designated"]{cls._bbox_string()};
+            );
+            (._;>;);
+            out geom;
         """
         
         try:
-            response = requests.post(
-                cls.OVERPASS_URL,
-                data={'data': overpass_query},
-                timeout=120
-            )
-            response.raise_for_status()
+            api = overpy.Overpass()
+            result = api.query(overpass_query)
+
+            print("result", result)
             
-            data = response.json()
-            return cls._process_osm_data(data)
+            # Process the actual OSM data
+            trails = []
             
+            # Process relations (routes)
+            for relation in result.relations:
+                trail_data = cls._process_relation_from_overpy(relation)
+                if trail_data:
+                    trails.append(trail_data)
+            
+            # Process ways
+            for way in result.ways:
+                trail_data = cls._process_way_from_overpy(way)
+                if trail_data:
+                    trails.append(trail_data)
+            
+            print(f"Processed {len(trails)} trails from OSM data")
+            print(f"First five examples: {trails[:5]}")
+            return trails
+
         except requests.RequestException as e:
             print(f"Error fetching data from Overpass API: {e}")
             return []
@@ -67,7 +94,7 @@ class OSMService:
     @classmethod
     def _bbox_string(cls) -> str:
         """Generate bbox string for Overpass query"""
-        bbox = cls.NORWAY_BBOX
+        bbox = cls.OSLO_BBOX
         return f"({bbox['south']},{bbox['west']},{bbox['north']},{bbox['east']})"
     
     @classmethod
@@ -98,6 +125,73 @@ class OSMService:
         print(f"Processed {len(trails)} trails from OSM data")
         return trails
     
+    @classmethod
+    def _process_way_from_overpy(cls, way) -> Optional[Dict[str, Any]]:
+        """Process a single overpy way into trail format"""
+        tags = way.tags
+        
+        # Extract coordinates from the way
+        coordinates = []
+        for node in way.nodes:
+            coordinates.append([float(node.lon), float(node.lat)])
+        
+        if len(coordinates) < 2:
+            return None
+        
+        # Extract trail information
+        name = tags.get('name', f"Trail {way.id}")
+        description = cls._build_description(tags)
+        difficulty = cls._extract_difficulty(tags)
+        style = cls._extract_style(tags)
+        
+        return {
+            'name': name,
+            'description': description,
+            'difficulty': difficulty,
+            'style': style,
+            'coordinates': coordinates,
+            'osm_id': way.id,
+            'osm_type': 'way'
+        }
+    
+    @classmethod
+    def _process_relation_from_overpy(cls, relation) -> Optional[Dict[str, Any]]:
+        """Process an overpy relation into trail format"""
+        tags = relation.tags
+        
+        # Skip if not a relevant route type
+        route_type = tags.get('route', '')
+        if route_type not in ['mtb', 'hiking', 'bicycle']:
+            return None
+        
+        # Collect coordinates from member ways
+        coordinates = []
+        for member in relation.members:
+            if member.role != 'way':
+                continue
+            way = member.resolve()
+            if way:
+                for node in way.nodes:
+                    coordinates.append([float(node.lon), float(node.lat)])
+        
+        if len(coordinates) < 2:
+            return None
+        
+        name = tags.get('name', f"Route {relation.id}")
+        description = cls._build_description(tags)
+        difficulty = cls._extract_difficulty(tags)
+        style = cls._extract_style(tags)
+        
+        return {
+            'name': name,
+            'description': description,
+            'difficulty': difficulty,
+            'style': style,
+            'coordinates': coordinates,
+            'osm_id': relation.id,
+            'osm_type': 'relation'
+        }
+
     @classmethod
     def _process_way(cls, way: Dict, nodes: Dict) -> Optional[Dict[str, Any]]:
         """Process a single way into trail format"""

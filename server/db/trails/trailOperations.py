@@ -1,3 +1,6 @@
+import datetime
+import uuid
+from xml.etree.ElementTree import tostring
 from db.createClient import supabase
 from typing import List, Dict, Any, Optional
 import json
@@ -21,12 +24,13 @@ class TrailOperations:
             trail_data = []
             for trail in trails:
                 trail_record = {
-                    'name': trail['name'],
+                    'name': trail.get('name', 'unnamed trail'),
                     'description': trail.get('description', ''),
-                    'dificulty': trail.get('difficulty', 'easy'),  # Note: using 'dificulty' to match table
-                    'style': trail.get('style', 'xc'),
-                    'coordinates': json.dumps(trail['coordinates']),  # Convert to JSON string
-                    'created_by': 'osm_import'  # System user for OSM imports
+                    'difficulty': trail.get('difficulty', 'unknown'),  # Note: using 'difficulty' to match table
+                    'style': trail.get('style', 'unknown'),
+                    'coordinates': json.dumps(trail.get('coordinates', [])),  # Convert to JSON string
+                    'osm_id': trail.get('osm_id', ''),
+                    'osm_type': trail.get('osm_type', '')
                 }
                 trail_data.append(trail_record)
             
@@ -36,13 +40,29 @@ class TrailOperations:
             errors = []
             
             for i in range(0, len(trail_data), batch_size):
-                batch = trail_data[i:i + batch_size]
+                batch = trail_data[i:i+batch_size]
+                dataToBeInserted = []
+                
+                for trail in batch:
+                    #supabase table format
+                    t = {
+                        'id': str(uuid.uuid4()),
+                        'created_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                        'name': trail.get('name', 'unnamed trail'),
+                        'description': trail.get('description', ''),
+                        'difficulty': trail.get('difficulty', 'unknown'),
+                        'style': trail.get('style', 'unknown'),
+                        'coordinates': trail.get('coordinates', '[]'),  # Already JSON string
+                        'created_by': None,
+                    }
+                    dataToBeInserted.append(t)
                 
                 try:
-                    result = supabase.table('trail_locations').insert(batch).execute()
-                    total_inserted += len(batch)
-                    print(f"Inserted batch {i//batch_size + 1}: {len(batch)} trails")
-                    
+                    result = supabase.table('trails').insert(dataToBeInserted).execute()
+                    batch_count = len(dataToBeInserted)
+                    total_inserted += batch_count
+                    print(f"Inserted batch {i//batch_size + 1}: {batch_count} trails")
+
                 except Exception as e:
                     error_msg = f"Error inserting batch {i//batch_size + 1}: {str(e)}"
                     errors.append(error_msg)

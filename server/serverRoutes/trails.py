@@ -8,7 +8,6 @@ import json
 trails = Blueprint('trails', __name__, url_prefix='/trails')
 
 @trails.route('/sync-norway', methods=['POST'])
-@requireSupabaseAuth
 def sync_norwegian_trails():
     """
     One-time sync to populate database with Norwegian trails from OpenStreetMap
