@@ -76,6 +76,8 @@ def get_trails():
         else:
             # Get all trails with pagination
             trails_data = TrailOperations.get_all_trails(limit=limit, offset=offset)
+
+        print(f"searched trails data, found {len(trails_data)} trails")
         
         return jsonify({
             "success": True,

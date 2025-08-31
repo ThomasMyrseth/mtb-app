@@ -1,16 +1,19 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
 import { GroupedRidesRecord } from '@/types/rideData';
 import { useCurrentLocation } from '@/hooks/useCurrentLocation';
 import { Spinner } from '../spinner';
 import { Text } from '../text';
+import { TrailMapOverlay, TRAIL_STYLES } from '../map/TrailMapOverlay';
 interface HeatMapProps {
   rides: GroupedRidesRecord;
   className?: string;
+  showTrails?: boolean;
+  selectedTrailStyles?: string[];
 }
 
-export function HeatMap({ rides, className = '' }: HeatMapProps) {
+export function HeatMap({ rides, className = '', showTrails = false, selectedTrailStyles = TRAIL_STYLES }: HeatMapProps) {
   MapboxGL.setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN || '');
   const cameraRef = useRef<MapboxGL.Camera>(null);
 
@@ -136,6 +139,14 @@ export function HeatMap({ rides, className = '' }: HeatMapProps) {
             }}
           />
         </MapboxGL.ShapeSource>
+
+        {/* Trail overlay */}
+        {showTrails && (
+          <TrailMapOverlay 
+            visible={showTrails} 
+            selectedStyles={selectedTrailStyles} 
+          />
+        )}
 
         {/* Individual ride paths as subtle lines */}
         {Object.entries(rides).map(([rideId, ride], index) => {

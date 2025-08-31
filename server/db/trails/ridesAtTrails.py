@@ -1,5 +1,6 @@
 from db.createClient import supabase
 from typing import List, Dict, Any, Optional
+import json
 
 class RidesAtTrailsOperations:
     """Database operations for the rides_at_trails junction table"""
@@ -77,18 +78,17 @@ class RidesAtTrailsOperations:
         """
         try:
             result = supabase.table('rides_at_trails') \
-                .select('trail_id, trail_locations(*)') \
+                .select('trail_id, trails(*)') \
                 .eq('ride_id', ride_id) \
                 .execute()
             
             trails = []
             for record in result.data:
-                if record.get('trail_locations'):
-                    trail = record['trail_locations']
+                if record.get('trails'):
+                    trail = record['trails']
                     # Parse coordinates JSON
                     if trail.get('coordinates'):
                         try:
-                            import json
                             trail['coordinates'] = json.loads(trail['coordinates'])
                         except json.JSONDecodeError:
                             trail['coordinates'] = []

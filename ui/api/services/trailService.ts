@@ -1,11 +1,11 @@
-import { axiosInstance } from '../axios/axios-api';
+import api from "../axios/axios-api";
 
 export interface Trail {
     id: string;
     created_at: string;
     name: string;
     description: string;
-    dificulty: string; // Note: matches database column name
+    difficulty: string; // Note: matches database column name
     style: string;
     coordinates: number[][]; // [[lng, lat], [lng, lat], ...]
     created_by: string;
@@ -45,7 +45,6 @@ export interface TrailSearchParams {
 }
 
 export class TrailService {
-    private static baseUrl = '/trails';
 
     /**
      * Sync Norwegian trails from OpenStreetMap (one-time operation)
@@ -57,7 +56,7 @@ export class TrailService {
         total_inserted: number;
         errors: string[];
     }> {
-        const response = await axiosInstance.post(`${this.baseUrl}/sync-norway`);
+        const response = await api.get(`trails/trails`);
         return response.data;
     }
 
@@ -77,9 +76,7 @@ export class TrailService {
         if (params.difficulty) searchParams.append('difficulty', params.difficulty);
         if (params.style) searchParams.append('style', params.style);
 
-        const response = await axiosInstance.get(
-            `${this.baseUrl}/?${searchParams.toString()}`
-        );
+        const response = await api.get(`trails/?${searchParams.toString()}`);
         return response.data;
     }
 
@@ -90,7 +87,7 @@ export class TrailService {
         success: boolean;
         trail: Trail;
     }> {
-        const response = await axiosInstance.get(`${this.baseUrl}/${trailId}`);
+        const response = await api.get(`trails/${trailId}`);
         return response.data;
     }
 
@@ -102,7 +99,7 @@ export class TrailService {
         trail: Trail;
         message: string;
     }> {
-        const response = await axiosInstance.post(`${this.baseUrl}/`, trailData);
+        const response = await api.post(`trails/`, trailData);
         return response.data;
     }
 
@@ -114,7 +111,7 @@ export class TrailService {
         trail: Trail;
         message: string;
     }> {
-        const response = await axiosInstance.put(`${this.baseUrl}/${trailId}`, updates);
+        const response = await api.put(`trails/${trailId}`, updates);
         return response.data;
     }
 
@@ -125,7 +122,7 @@ export class TrailService {
         success: boolean;
         message: string;
     }> {
-        const response = await axiosInstance.delete(`${this.baseUrl}/${trailId}`);
+        const response = await api.delete(`trails/${trailId}`);
         return response.data;
     }
 
@@ -137,7 +134,7 @@ export class TrailService {
         matches: TrailMatch[];
         count: number;
     }> {
-        const response = await axiosInstance.post(`${this.baseUrl}/detect`, {
+        const response = await api.post(`trails/detect`, {
             coordinates
         });
         return response.data;

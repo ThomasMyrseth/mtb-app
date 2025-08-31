@@ -18,6 +18,13 @@ class OSMService:
         'north': 60.1,
         'east': 11.0
     }
+
+    # NORWAY_BBOX = {
+    #     'south': 58.0,
+    #     'west': 5.0,
+    #     'north': 71.0,
+    #     'east': 31.0
+    # }
     
     @classmethod
     def fetch_trails_in_norway(cls) -> List[Dict[str, Any]]:
@@ -25,39 +32,53 @@ class OSMService:
         Fetch mountain bike and hiking trails in Norway from OpenStreetMap
         Returns list of trails with coordinates and metadata
         """
+
+        #gives just dedicated mtb trails
+        overpass_query=f"""
+            [out:json][timeout:180];
+            (
+            relation["route"="mtb"]{cls._bbox_string()};
+            way["highway"="path"]["mtb"="yes"]{cls._bbox_string()};
+            way["mtb:scale"]{cls._bbox_string()};
+            way["highway"="bridleway"]["mtb"~"yes|designated"]{cls._bbox_string()};
+            );
+            (._;>;);
+            out geom;
+
+        """
         
-        # Overpass query for trails in Norway
+        # # Overpass query for trails in Norway
         # overpass_query = f"""
-        # [out:json][timeout:120];
+        # [out:json][timeout:240];
         # (
-        #   // Mountain bike routes
-        #   relation["route"="mtb"]["network"~"lcn|rcn|ncn"]{cls._bbox_string()};
-        #   way["highway"="path"]["mtb"="yes"]{cls._bbox_string()};
-        #   way["highway"="track"]["mtb"="yes"]{cls._bbox_string()};
-        #   way["highway"="cycleway"]["mtb"="yes"]{cls._bbox_string()};
-          
-        #   // Hiking trails that might be suitable for MTB
-        #   relation["route"="hiking"]["network"~"lwn|rwn|nwn"]{cls._bbox_string()};
-        #   way["highway"="path"]["foot"="yes"]{cls._bbox_string()};
-        #   way["highway"="track"]["foot"="yes"]{cls._bbox_string()};
-          
-        #   // Specific trail types
-        #   way["highway"="bridleway"]{cls._bbox_string()};
-        #   way["leisure"="track"]["sport"="cycling"]{cls._bbox_string()};
+        #     // Mountain bike routes
+        #     relation["route"="mtb"]["network"~"lcn|rcn|ncn"]{cls._bbox_string()};
+        #     way["highway"="path"]["mtb"="yes"]{cls._bbox_string()};
+        #     way["highway"="track"]["mtb"="yes"]{cls._bbox_string()};
+            
+        #     // Hiking trails that might be suitable for MTB
+        #     relation["route"="hiking"]["network"~"lwn|rwn|nwn"]{cls._bbox_string()};
+        #     way["highway"="path"]["foot"="yes"]{cls._bbox_string()};
+        #     way["highway"="track"]["foot"="yes"]{cls._bbox_string()};
+            
+        #     // Specific trail types
+        #     way["highway"~"residential|tertiary|secondary"]["bicycle"~"yes|designated"];
+        #     way["highway"="cycleway"]["mtb"="yes"]{cls._bbox_string()};
+        #     way["highway"~"path|track"]["bicycle"~"yes|designated"];
         # );
         # (._;>;);
         # out geom;
         # """
 
-        overpass_query = f"""
-            [out:json][timeout:180];
-            (
-            relation["route"~"mtb|bicycle"]{cls._bbox_string()};
-            way["highway"~"path|track"]["bicycle"~"yes|designated"]{cls._bbox_string()};
-            );
-            (._;>;);
-            out geom;
-        """
+        # overpass_query = f"""
+        #     [out:json][timeout:180];
+        #     (
+        #     relation["route"~"mtb|bicycle"]{cls._bbox_string()};
+        #     way["highway"~"path|track"]["bicycle"~"yes|designated"]{cls._bbox_string()};
+        #     );
+        #     (._;>;);
+        #     out geom;
+        # """
         
         try:
             api = overpy.Overpass()
@@ -140,9 +161,12 @@ class OSMService:
         
         # Extract trail information
         name = tags.get('name', f"Trail {way.id}")
+        print(f"Processing way: {name}")
+        print(f"  Tags: {dict(tags)}")
         description = cls._build_description(tags)
         difficulty = cls._extract_difficulty(tags)
         style = cls._extract_style(tags)
+        print(f"  Final classification: {style}")
         
         return {
             'name': name,
@@ -178,9 +202,12 @@ class OSMService:
             return None
         
         name = tags.get('name', f"Route {relation.id}")
+        print(f"Processing relation: {name}")
+        print(f"  Tags: {dict(tags)}")
         description = cls._build_description(tags)
         difficulty = cls._extract_difficulty(tags)
         style = cls._extract_style(tags)
+        print(f"  Final classification: {style}")
         
         return {
             'name': name,
@@ -324,27 +351,85 @@ class OSMService:
     
     @classmethod
     def _extract_style(cls, tags: Dict) -> str:
-        """Extract riding style from OSM tags"""
-        # Check route type
-        route = tags.get('route', '')
-        if route == 'mtb':
-            return 'mtb'
-        elif route in ['hiking', 'foot']:
-            return 'hiking'
+        """Extract riding style from OSM tags with improved surface-based classification"""
         
-        # Check highway type
-        highway = tags.get('highway', '')
-        if highway == 'cycleway':
-            return 'xc'
+        # Priority 1: Surface type (most reliable indicator)
+        surface = tags.get('surface', '').lower()
+        if surface in ['asphalt', 'concrete', 'paved', 'paving_stones']:
+            print(f"  → Classified as 'road' due to surface: {surface}")
+            return 'road'
+        elif surface in ['gravel', 'compacted', 'fine_gravel', 'pebblestone']:
+            print(f"  → Classified as 'gravel' due to surface: {surface}")
+            return 'gravel'
+        elif surface in ['dirt', 'earth', 'ground', 'mud', 'sand']:
+            print(f"  → Classified as 'trail' due to natural surface: {surface}")
+            return 'trail'
+        
+        # Priority 2: Highway type with urban context
+        highway = tags.get('highway', '').lower()
+        if highway in ['primary', 'secondary', 'tertiary', 'residential', 'living_street', 'pedestrian']:
+            print(f"  → Classified as 'road' due to highway type: {highway}")
+            return 'road'
+        elif highway == 'cycleway':
+            # Urban cycling infrastructure is typically paved
+            print(f"  → Classified as 'road' due to cycleway")
+            return 'road'
         elif highway == 'bridleway':
-            return 'xc'
+            print(f"  → Classified as 'trail' due to bridleway")
+            return 'trail'
         elif highway == 'track':
-            return 'xc'
-        elif highway == 'path':
-            # Could be various types
-            if tags.get('mtb') == 'yes':
-                return 'mtb'
+            # Check if it's for vehicles or recreation
+            tracktype = tags.get('tracktype', '')
+            if tracktype in ['grade1', 'grade2']:  # Better maintained tracks
+                print(f"  → Classified as 'gravel' due to track grade: {tracktype}")
+                return 'gravel'
             else:
+                print(f"  → Classified as 'trail' due to track")
+                return 'trail'
+        elif highway == 'path':
+            # Paths need more context
+            bicycle = tags.get('bicycle', '')
+            mtb = tags.get('mtb', '')
+            foot = tags.get('foot', '')
+            
+            if mtb == 'yes' or mtb == 'designated':
+                print(f"  → Classified as 'mtb' due to MTB designation")
+                return 'mtb'
+            elif bicycle in ['yes', 'designated'] and foot in ['yes', 'designated']:
+                # Mixed use path, likely urban
+                print(f"  → Classified as 'road' due to mixed bicycle/foot path")
+                return 'road'
+            elif bicycle in ['yes', 'designated']:
+                print(f"  → Classified as 'road' due to bicycle path")
+                return 'road'
+            elif foot in ['yes', 'designated'] or foot == '':
+                print(f"  → Classified as 'hiking' due to foot path")
                 return 'hiking'
         
-        return 'xc'  # Default to cross-country
+        # Priority 3: Route type
+        route = tags.get('route', '').lower()
+        if route == 'mtb':
+            print(f"  → Classified as 'mtb' due to MTB route")
+            return 'mtb'
+        elif route in ['hiking', 'foot']:
+            print(f"  → Classified as 'hiking' due to hiking route")
+            return 'hiking'
+        elif route == 'bicycle':
+            print(f"  → Classified as 'road' due to bicycle route")
+            return 'road'
+        
+        # Priority 4: Special tags
+        if tags.get('leisure') == 'track' and tags.get('sport') == 'cycling':
+            print(f"  → Classified as 'xc' due to cycling track")
+            return 'xc'
+        
+        # Default based on location and context
+        # If we have no clear indicators, default to most generic
+        name = tags.get('name', '').lower()
+        if 'gate' in name or 'street' in name or 'road' in name or 'plass' in name:
+            print(f"  → Classified as 'road' due to urban name pattern: {name}")
+            return 'road'
+        
+        # Last resort - log this for investigation
+        print(f"  → Defaulted to 'xc' (no clear classification). Tags: {tags}")
+        return 'xc'

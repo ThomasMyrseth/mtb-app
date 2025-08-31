@@ -11,7 +11,7 @@ class TrailOperations:
     @staticmethod
     def insert_trails(trails: List[Dict[str, Any]]) -> Dict[str, Any]:
         """
-        Insert multiple trails into the trail_locations table
+        Insert multiple trails into the trails table
         
         Args:
             trails: List of trail dictionaries with name, description, difficulty, style, coordinates
@@ -97,7 +97,7 @@ class TrailOperations:
             List of trail records
         """
         try:
-            result = supabase.table('trail_locations') \
+            result = supabase.table('trails') \
                 .select('*') \
                 .range(offset, offset + limit - 1) \
                 .execute()
@@ -130,7 +130,7 @@ class TrailOperations:
             Trail record or None if not found
         """
         try:
-            result = supabase.table('trail_locations') \
+            result = supabase.table('trails') \
                 .select('*') \
                 .eq('id', trail_id) \
                 .execute()
@@ -178,7 +178,7 @@ class TrailOperations:
                 'created_by': created_by
             }
             
-            result = supabase.table('trail_locations').insert(trail_data).execute()
+            result = supabase.table('trails').insert(trail_data).execute()
             
             if result.data:
                 trail = result.data[0]
@@ -209,7 +209,7 @@ class TrailOperations:
             if 'coordinates' in updates:
                 updates['coordinates'] = json.dumps(updates['coordinates'])
             
-            result = supabase.table('trail_locations') \
+            result = supabase.table('trails') \
                 .update(updates) \
                 .eq('id', trail_id) \
                 .execute()
@@ -242,7 +242,7 @@ class TrailOperations:
             True if deleted successfully, False otherwise
         """
         try:
-            result = supabase.table('trail_locations') \
+            result = supabase.table('trails') \
                 .delete() \
                 .eq('id', trail_id) \
                 .execute()
@@ -269,7 +269,7 @@ class TrailOperations:
         """
         try:
             # Start with base query
-            db_query = supabase.table('trail_locations').select('*')
+            db_query = supabase.table('trails').select('*')
             
             # Add text search
             if query:
