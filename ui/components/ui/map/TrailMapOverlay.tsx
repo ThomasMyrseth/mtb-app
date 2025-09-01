@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
 import { useTrailsContext } from '@/app/context/trailsContext';
 import { Trail } from '@/api/services/trailService';
@@ -10,6 +9,7 @@ interface TrailMapOverlayProps {
   visible?: boolean;
   selectedStyles?: string[];
   selectedDifficulties?: string[];
+  onTrailSelect?: (trail: Trail) => void;
 }
 
 // Difficulty color mapping
@@ -32,9 +32,8 @@ export const TRAIL_STYLES = [
   'downhill'
 ];
 
-export function TrailMapOverlay({ visible = true, selectedStyles = TRAIL_STYLES, selectedDifficulties = ['easy', 'moderate', 'hard'] }: TrailMapOverlayProps) {
+export function TrailMapOverlay({ visible = true, selectedStyles = TRAIL_STYLES, selectedDifficulties = ['easy', 'moderate', 'hard'], onTrailSelect }: TrailMapOverlayProps) {
   const { trails, loading } = useTrailsContext();
-  const [selectedTrail, setSelectedTrail] = useState<Trail | null>(null);
 
   // Filter trails by selected styles and difficulties
   const filteredTrails = trails.filter(trail => 
@@ -45,9 +44,6 @@ export function TrailMapOverlay({ visible = true, selectedStyles = TRAIL_STYLES,
   const getDifficultyColor = (difficulty: string): string => {
     return DIFFICULTY_COLORS[difficulty as keyof typeof DIFFICULTY_COLORS] || DIFFICULTY_COLORS.unknown;
   };
-
-  console.log(`displaying ${filteredTrails.length} trails`);
-  console.log(`visible is ${visible}, loading is ${loading}`)
   
   if (!visible || loading) {
     return null;
@@ -92,34 +88,34 @@ export function TrailMapOverlay({ visible = true, selectedStyles = TRAIL_STYLES,
             key={`trail-${trail.id || index}`} 
             id={`trailSource-${trail.id || index}`} 
             shape={lineString}
+            onPress={() => {
+              console.log(`Selected trail: ${trail.name}`);
+              onTrailSelect?.(trail);
+            }}
           >
-            <MapboxGL.LineLayer
-              id={`trailLine-${trail.id || index}`}
-              style={{
-                lineColor: difficultyColor,
-                lineWidth: [
-                  'interpolate',
-                  ['linear'],
-                  ['zoom'],
-                  8, 2,
-                  12, 3,
-                  16, 4,
-                  20, 6
-                ],
-                lineOpacity: 0.8,
-                lineCap: 'round',
-                lineJoin: 'round'
-              }}
-              onPress={() => setSelectedTrail(trail)}
-            />
+
+              <MapboxGL.LineLayer
+                id={`trailLine-${trail.id || index}`}
+                style={{
+                  lineColor: difficultyColor,
+                  lineWidth: [
+                    'interpolate',
+                    ['linear'],
+                    ['zoom'],
+                    8, 2,
+                    12, 3,
+                    16, 4,
+                    20, 6
+                  ],
+                  lineOpacity: 0.8,
+                  lineCap: 'round',
+                  lineJoin: 'round'
+                }}
+              > 
+              </MapboxGL.LineLayer>
           </MapboxGL.ShapeSource>
         );
       })}
-      
-      <TrailInfoPopup 
-        trail={selectedTrail} 
-        onClose={() => setSelectedTrail(null)} 
-      />
     </>
   );
 }
