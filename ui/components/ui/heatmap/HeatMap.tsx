@@ -11,9 +11,10 @@ interface HeatMapProps {
   className?: string;
   showTrails?: boolean;
   selectedTrailStyles?: string[];
+  selectedDifficulties?: string[];
 }
 
-export function HeatMap({ rides, className = '', showTrails = false, selectedTrailStyles = TRAIL_STYLES }: HeatMapProps) {
+export function HeatMap({ rides, className = '', showTrails = false, selectedTrailStyles = TRAIL_STYLES, selectedDifficulties = ['easy', 'moderate', 'hard'] }: HeatMapProps) {
   MapboxGL.setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN || '');
   const cameraRef = useRef<MapboxGL.Camera>(null);
 
@@ -145,6 +146,7 @@ export function HeatMap({ rides, className = '', showTrails = false, selectedTra
           <TrailMapOverlay 
             visible={showTrails} 
             selectedStyles={selectedTrailStyles} 
+            selectedDifficulties={selectedDifficulties}
           />
         )}
 

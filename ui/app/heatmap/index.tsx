@@ -14,18 +14,17 @@ import { useAllRidesEverContext } from '@/app/context/allRidesEverContext';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { TopNavigationBar, TopNavigationBarRef } from '@/components/ui/navigationBar/topNavigationBar';
-import { TrailStyleToggle } from '@/components/ui/map/TrailStyleToggle';
+import { TrailFilterPanel } from '@/components/ui/map/TrailFilterPanel';
 import { TRAIL_STYLES } from '@/components/ui/map/TrailMapOverlay';
-import { Button } from '@/components/ui/button';
-import { HStack } from '@/components/ui/hstack';
 
 export default function HeatmapScreen() {
     const { rides, loading, error } = useAllRidesEverContext();
     const [isCollapsed, setIsCollapsed] = useState(false);
-    const [showTrails, setShowTrails] = useState(false);
     const [selectedTrailStyles, setSelectedTrailStyles] = useState<string[]>(TRAIL_STYLES);
-    const [showTrailControls, setShowTrailControls] = useState(false);
+    const [selectedDifficulties, setSelectedDifficulties] = useState<string[]>(['easy', 'moderate', 'hard']);
+    const [isFilterCollapsed, setIsFilterCollapsed] = useState(false);
     const translateX = useSharedValue(0);
+    const filterTranslateX = useSharedValue(350); // Start collapsed to the side
     const topNavRef = useRef<TopNavigationBarRef>(null);
 
     const handleUserInteraction = () => {
@@ -38,6 +37,16 @@ export default function HeatmapScreen() {
                 return prev.filter(s => s !== style);
             } else {
                 return [...prev, style];
+            }
+        });
+    };
+
+    const handleDifficultyToggle = (difficulty: string) => {
+        setSelectedDifficulties(prev => {
+            if (prev.includes(difficulty)) {
+                return prev.filter(d => d !== difficulty);
+            } else {
+                return [...prev, difficulty];
             }
         });
     };
@@ -68,8 +77,39 @@ export default function HeatmapScreen() {
             }
         });
 
+    const filterPanGesture = Gesture.Pan()
+        .onStart(() => {
+            'worklet';
+            runOnJS(handleUserInteraction)();
+        })
+        .onUpdate((event) => {
+            'worklet';
+            const newTranslateX = event.translationX;
+            // For right-to-left drag: positive translation moves left (reveals panel)
+            filterTranslateX.value = Math.max(0, Math.min(350, isFilterCollapsed ? 350 + newTranslateX : newTranslateX));
+        })
+        .onEnd((event) => {
+            'worklet';
+            const shouldExpand = event.translationX < -100 || event.velocityX < -500; // Drag left to expand
+            const shouldCollapse = event.translationX > 100 || event.velocityX > 500; // Drag right to collapse
+
+            if (shouldExpand) {
+                filterTranslateX.value = withSpring(0);
+                runOnJS(setIsFilterCollapsed)(false);
+            } else if (shouldCollapse) {
+                filterTranslateX.value = withSpring(350);
+                runOnJS(setIsFilterCollapsed)(true);
+            } else {
+                filterTranslateX.value = withSpring(isFilterCollapsed ? 350 : 0);
+            }
+        });
+
     const animatedStyle = useAnimatedStyle(() => ({
         transform: [{ translateX: translateX.value }],
+    }));
+
+    const filterAnimatedStyle = useAnimatedStyle(() => ({
+        transform: [{ translateX: filterTranslateX.value }],
     }));
 
     if (loading) {
@@ -97,8 +137,9 @@ export default function HeatmapScreen() {
             <HeatMap 
                 rides={rides} 
                 className="absolute inset-0" 
-                showTrails={showTrails}
+                showTrails={!isFilterCollapsed}
                 selectedTrailStyles={selectedTrailStyles}
+                selectedDifficulties={selectedDifficulties}
             />
             
             {/* Top navigation overlay */}
@@ -106,39 +147,28 @@ export default function HeatmapScreen() {
                 <TopNavigationBar ref={topNavRef} />
             </SafeAreaView>
             
-            {/* Trail toggle controls */}
-            <SafeAreaView className="absolute top-20 right-4 z-20">
-                <HStack space="sm">
-                    <Button 
-                        onPress={() => setShowTrails(!showTrails)}
-                        variant={showTrails ? "solid" : "outline"}
-                        size="sm"
-                        className="bg-background-0/90 backdrop-blur-sm"
-                    >
-                        <Text>🗺️ Trails</Text>
-                    </Button>
-                    {showTrails && (
-                        <Button 
-                            onPress={() => setShowTrailControls(!showTrailControls)}
-                            variant="outline"
-                            size="sm"
-                            className="bg-background-0/90 backdrop-blur-sm"
-                        >
-                            <Text>⚙️</Text>
-                        </Button>
-                    )}
-                </HStack>
-            </SafeAreaView>
             
-            {/* Trail style controls */}
-            {showTrails && showTrailControls && (
-                <View className="absolute top-32 right-4 z-20 max-w-64">
-                    <TrailStyleToggle 
-                        selectedStyles={selectedTrailStyles}
-                        onStyleToggle={handleTrailStyleToggle}
-                    />
-                </View>
-            )}
+            {/* Trail filter panel with drag handle */}
+            <GestureDetector gesture={filterPanGesture}>
+                <Animated.View 
+                    style={filterAnimatedStyle}
+                    className="absolute top-20 left-4 right-4 bottom-20 w-80 z-20"
+                >
+                    {/* Drag handle on the left edge */}
+                    <View className="flex flex-row items-center m-4">
+                        <View className="h-12 w-1 mr-2 bg-white rounded-full" />
+                    
+                        {/* Filter panel content */}
+                        <TrailFilterPanel
+                            selectedStyles={selectedTrailStyles}
+                            selectedDifficulties={selectedDifficulties}
+                            onStyleToggle={handleTrailStyleToggle}
+                            onDifficultyToggle={handleDifficultyToggle}
+                            className="h-full"
+                        />
+                    </View>
+                </Animated.View>
+            </GestureDetector>
             
             {/* Swipeable floating stats overlay */}
             <GestureDetector gesture={panGesture}>

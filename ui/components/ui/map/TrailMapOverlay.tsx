@@ -1,22 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
-import { TrailService } from '@/api/services/trailService';
+import { useTrailsContext } from '@/app/context/trailsContext';
+import { Trail } from '@/api/services/trailService';
+import { TrailInfoPopup } from './TrailInfoPopup';
 
-interface Trail {
-  id: string;
-  created_at: string;
-  name: string;
-  description: string;
-  difficulty: string;
-  style: string;
-  coordinates: number[][] | string; // Can be array or JSON string from database
-  created_by: string;
-}
 
 interface TrailMapOverlayProps {
   visible?: boolean;
   selectedStyles?: string[];
+  selectedDifficulties?: string[];
 }
 
 // Difficulty color mapping
@@ -27,9 +20,6 @@ const DIFFICULTY_COLORS = {
   'hard': '#ef4444',     // Red
   'unknown': '#6b7280'   // Gray
 };
-
-// International Orange color for clear polylines
-const INTERNATIONAL_ORANGE = '#FF4F00';
 
 // Style options for toggle controls
 export const TRAIL_STYLES = [
@@ -42,46 +32,27 @@ export const TRAIL_STYLES = [
   'downhill'
 ];
 
-export function TrailMapOverlay({ visible = true, selectedStyles = TRAIL_STYLES }: TrailMapOverlayProps) {
-  const [trails, setTrails] = useState<Trail[]>([]);
-  const [loading, setLoading] = useState(false);
+export function TrailMapOverlay({ visible = true, selectedStyles = TRAIL_STYLES, selectedDifficulties = ['easy', 'moderate', 'hard'] }: TrailMapOverlayProps) {
+  const { trails, loading } = useTrailsContext();
+  const [selectedTrail, setSelectedTrail] = useState<Trail | null>(null);
 
-  useEffect(() => {
-    if (visible) {
-      loadTrails();
-    }
-  }, [visible]);
-
-  const loadTrails = async () => {
-    console.log("Loading trails...");
-    try {
-      setLoading(true);
-      const response = await TrailService.getTrails({ limit: 1000 });
-      
-      if (response.success) {
-        console.log(`found ${response.trails.length} trails`);
-        console.log(`first five: ${JSON.stringify(response.trails.slice(0, 5), null, 2)}`); 
-        setTrails(response.trails);
-      }
-    } catch (error) {
-      console.error('Error loading trails:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Filter trails by selected styles
+  // Filter trails by selected styles and difficulties
   const filteredTrails = trails.filter(trail => 
-    selectedStyles.includes(trail.style)
+    selectedStyles.includes(trail.style) && 
+    (selectedDifficulties.includes(trail.difficulty) || selectedDifficulties.includes('medium') && trail.difficulty === 'moderate')
   );
 
   const getDifficultyColor = (difficulty: string): string => {
     return DIFFICULTY_COLORS[difficulty as keyof typeof DIFFICULTY_COLORS] || DIFFICULTY_COLORS.unknown;
   };
 
+  console.log(`displaying ${filteredTrails.length} trails`);
+  console.log(`visible is ${visible}, loading is ${loading}`)
+  
   if (!visible || loading) {
     return null;
   }
+
 
   return (
     <>
@@ -139,10 +110,16 @@ export function TrailMapOverlay({ visible = true, selectedStyles = TRAIL_STYLES 
                 lineCap: 'round',
                 lineJoin: 'round'
               }}
+              onPress={() => setSelectedTrail(trail)}
             />
           </MapboxGL.ShapeSource>
         );
       })}
+      
+      <TrailInfoPopup 
+        trail={selectedTrail} 
+        onClose={() => setSelectedTrail(null)} 
+      />
     </>
   );
 }
