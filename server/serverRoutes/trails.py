@@ -425,3 +425,52 @@ def get_trails_in_bounds():
             "message": "Error fetching trails in bounds", 
             "error": str(e)
         }), 500
+    
+
+@trails.route('/detect', methods=['POST'])
+@requireSupabaseAuth
+def detect_trails_for_ride():
+    """
+    Detect trails for a given ride's GPS coordinates
+    Expected JSON body:
+    {
+        "ride_coordinates": [[lng, lat], [lng, lat], ...],
+        "buffer_meters": 5000
+    }
+    """
+
+    data = request.get_json()
+    ride_coordinates = data.get('ride_coordinates') if data else None
+    buffer_meters = data.get('buffer_meters', 5000) if data else 5000
+
+    if not ride_coordinates or not isinstance(ride_coordinates, list) or len(ride_coordinates) < 1:
+        return jsonify({
+            "success": False,
+            "message": "ride_coordinates must be an array of at least 1 [lng, lat] points"
+        }), 400
+    
+    if not isinstance(buffer_meters, int) or buffer_meters <= 0 or buffer_meters > 100000:
+        return jsonify({
+            "success": False,
+            "message": "buffer_meters must be a positive integer up to 100000"
+        }), 400
+    
+    try:
+        detected_trails = TrailDetectionService.detect_trails_for_ride_with_bounds(
+            ride_coordinates=ride_coordinates,
+            buffer_meters=buffer_meters
+        )
+        
+        return jsonify({
+            "success": True,
+            "detected_trails": detected_trails,
+            "count": len(detected_trails),
+            "buffer_meters": buffer_meters
+        }), 200
+    except Exception as e:
+        print(f"Error detecting trails for ride: {e}")
+        return jsonify({
+            "success": False,
+            "message": "Error detecting trails for ride",
+            "error": str(e)
+        }), 500

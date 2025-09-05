@@ -120,11 +120,26 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
         raise Exception(f"Error uploading ride data: {e}")
     
     try:
+        print(f"Attempting to link ride {ride.get('id')} to trails: {trailIds}")
+        
+        # First verify that all trails exist before attempting to link
         for trailId in trailIds:
+            trail_check = supabase.table('trails').select('id').eq('id', trailId).execute()
+            if not trail_check.data:
+                print(f"ERROR: Trail {trailId} does not exist in trails table!")
+                raise Exception(f"Trail {trailId} does not exist in trails table")
+            else:
+                print(f"Confirmed trail {trailId} exists in trails table")
+        
+        # Now attempt to link the ride to trails
+        for trailId in trailIds:
+            print(f"Linking ride {ride.get('id')} to trail {trailId}")
             supabase.table('rides_at_trails').insert({
                 "ride_id": ride.get("id"),
                 "trail_id": trailId
             }).execute()
+            print(f"Successfully linked ride {ride.get('id')} to trail {trailId}")
     except Exception as e:
         logging.error(f"Error linking ride to trails: {e}")
+        print(f"Error linking ride to trails: {e}")
         raise Exception(f"Error linking ride to trails: {e}")

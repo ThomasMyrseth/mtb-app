@@ -9,7 +9,7 @@ class TrailOperations:
     """Database operations for trail management"""
     
     @staticmethod
-    def insert_trails(trails: List[Dict[str, Any]]) -> Dict[str, Any]:
+    def insert_trails(trails: List[Dict[str, Any]], user_id: str) -> Dict[str, Any]:
         """
         Insert multiple trails into the trails table
         
@@ -22,7 +22,10 @@ class TrailOperations:
         try:
             # Prepare trail data for insertion
             trail_data = []
+            inserted_trail_ids = []
+            
             for trail in trails:
+                trail_id = str(uuid.uuid4())
                 trail_record = {
                     'name': trail.get('name', 'unnamed trail'),
                     'description': trail.get('description', ''),
@@ -30,9 +33,11 @@ class TrailOperations:
                     'style': trail.get('style', 'unknown'),
                     'coordinates': trail.get('coordinates', []),  # <-- keep as list for JSONB
                     'osm_id': trail.get('osm_id', ''),
-                    'osm_type': trail.get('osm_type', '')
+                    'osm_type': trail.get('osm_type', ''),
+                    'created_by': user_id
                 }
                 trail_data.append(trail_record)
+                inserted_trail_ids.append(trail_id)
             
             # Insert trails in batches to avoid timeout
             batch_size = 50
@@ -43,25 +48,36 @@ class TrailOperations:
                 batch = trail_data[i:i+batch_size]
                 dataToBeInserted = []
                 
-                for trail in batch:
+                for j, trail in enumerate(batch):
+                    trail_index = i + j
                     #supabase table format
                     t = {
-                        'id': str(uuid.uuid4()),
+                        'id': inserted_trail_ids[trail_index],
                         'created_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
                         'name': trail.get('name', 'unnamed trail'),
                         'description': trail.get('description', ''),
                         'difficulty': trail.get('difficulty', 'unknown'),
                         'style': trail.get('style', 'unknown'),
-                        'coordinates': trail.get('coordinates', '[]'),  # Already JSON string
-                        'created_by': None,
+                        'coordinates': json.dumps(trail.get('coordinates', [])),  # Convert list to JSON string
+                        'created_by': user_id,
                     }
                     dataToBeInserted.append(t)
                 
                 try:
+                    print(f"Attempting to insert batch {i//batch_size + 1} with trail IDs: {[t['id'] for t in dataToBeInserted]}")
                     result = supabase.table('trails').insert(dataToBeInserted).execute()
                     batch_count = len(dataToBeInserted)
                     total_inserted += batch_count
-                    print(f"Inserted batch {i//batch_size + 1}: {batch_count} trails")
+                    print(f"Successfully inserted batch {i//batch_size + 1}: {batch_count} trails")
+                    print(f"Inserted trails with IDs: {[t['id'] for t in dataToBeInserted]}")
+                    
+                    # Verify the trails were actually inserted
+                    for inserted_trail in dataToBeInserted:
+                        check_result = supabase.table('trails').select('id').eq('id', inserted_trail['id']).execute()
+                        if check_result.data:
+                            print(f"Verified trail {inserted_trail['id']} exists in database")
+                        else:
+                            print(f"WARNING: Trail {inserted_trail['id']} not found in database immediately after insertion!")
 
                 except Exception as e:
                     error_msg = f"Error inserting batch {i//batch_size + 1}: {str(e)}"
@@ -73,7 +89,8 @@ class TrailOperations:
                 'success': True,
                 'total_processed': len(trails),
                 'total_inserted': total_inserted,
-                'errors': errors
+                'errors': errors,
+                'trail_ids': inserted_trail_ids
             }
             
         except Exception as e:
@@ -81,7 +98,8 @@ class TrailOperations:
                 'success': False,
                 'error': str(e),
                 'total_processed': len(trails),
-                'total_inserted': 0
+                'total_inserted': 0,
+                'trail_ids': []
             }
     
     @staticmethod
