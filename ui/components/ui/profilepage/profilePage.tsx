@@ -66,7 +66,7 @@ export function Profile(profile: ProfilePageProps) {
                     key={ride.id}
                     title={ride.title}
                     description={ride.description}
-                    imageUrls={ride.imageUrls}
+                    imageUrls={ride.imageUrls || []}
                     profileImageUrl={profile.profileImageUrl}
                     firstname={profile.firstname}
                     lastname={profile.lastname}
@@ -75,6 +75,8 @@ export function Profile(profile: ProfilePageProps) {
                     bestSpeed={20}
                     likes={ride.likes}
                     id={ride.id}
+                    rideData={[]}
+                    trails={ride.trails}
                     />
                 ))
             ) : 

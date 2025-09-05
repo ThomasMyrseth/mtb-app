@@ -57,7 +57,8 @@ export default function Home() {
           speed={10}
           bestSpeed={myLatestPost.ride.top_speed}
           likes={myLatestPost.total_likes}
-          rideData={myLatestPost.ride_data} 
+          rideData={myLatestPost.ride_data}
+          trails={myLatestPost.trails}
         />
       )}
 
@@ -76,6 +77,7 @@ export default function Home() {
             bestSpeed={post.ride.top_speed}
             likes={post.total_likes}
             rideData={post.ride_data}
+            trails={post.trails}
         />
       ))}
         </ScrollView>

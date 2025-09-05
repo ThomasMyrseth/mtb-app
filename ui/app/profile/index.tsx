@@ -72,6 +72,7 @@ export default function ProfilePage() {
               bestSpeed={ride.ride.top_speed}
               likes={ride.total_likes}
               rideData={ride.ride_data}
+              trails={ride.trails}
             />
           ))}
         </View>

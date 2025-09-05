@@ -1,4 +1,5 @@
 
+import { Trail } from "./post";
 
 export type Ride = {
     id: string;
@@ -17,5 +18,6 @@ export type Ride = {
     likes: number;
     imageUrls?: string[];
     is_public: boolean;
+    trails?: Trail[];
 
 }

@@ -7,44 +7,83 @@ import json
 
 trails = Blueprint('trails', __name__, url_prefix='/trails')
 
-@trails.route('/sync-norway', methods=['POST'])
-def sync_norwegian_trails():
+@trails.route('/sync-bounds', methods=['GET', 'POST'])
+def sync_trails_in_bounds():
     """
-    One-time sync to populate database with Norwegian trails from OpenStreetMap
-    This endpoint fetches trails from OSM and inserts them into Supabase
+    Sync trails from OpenStreetMap within specified bounds
+    Expected JSON body:
+    {
+        "bounds": {
+            "south": latitude,
+            "west": longitude, 
+            "north": latitude,
+            "east": longitude
+        }
+    }
+    If no bounds provided, defaults to Oslo area
     """
+    data = request.get_json()
+    bounds = data.get('bounds') if data else None
+    
+    if bounds:
+        # Validate bounds
+        required_keys = ['south', 'west', 'north', 'east']
+        if not all(key in bounds for key in required_keys):
+            return jsonify({
+                "success": False,
+                "message": "bounds must contain south, west, north, east coordinates"
+            }), 400
+            
+        print(f"Starting trail sync for bounds: {bounds}")
+    else:
+        print("Starting trail sync for default area (Oslo)...")
+    
     try:
-        print("Starting Norwegian trail sync from OpenStreetMap...")
-        
-        # Fetch trails from OpenStreetMap
-        osm_trails = OSMService.fetch_trails_in_norway()
-        
+        # Fetch trails from OpenStreetMap with bounds
+        osm_trails = OSMService.fetch_trails_in_bounds(bounds)
+    
         if not osm_trails:
             return jsonify({
                 "success": False,
-                "message": "No trails found from OpenStreetMap"
+                "message": "No trails found from OpenStreetMap in specified area"
             }), 404
-        
-        print(f"Fetched {len(osm_trails)} trails from OSM")
-        
-        # Insert trails into database
-        result = TrailOperations.insert_trails(osm_trails)
-        
-        return jsonify({
-            "success": result['success'],
-            "message": f"Trail sync completed",
-            "total_processed": result['total_processed'],
-            "total_inserted": result['total_inserted'],
-            "errors": result.get('errors', [])
-        }), 200 if result['success'] else 500
-        
     except Exception as e:
-        print(f"Error syncing Norwegian trails: {e}")
+        print(f"Error fetching trails from OSM: {e}")
         return jsonify({
             "success": False,
-            "message": "Error syncing trails from OpenStreetMap",
+            "message": "Error fetching trails from OpenStreetMap",
             "error": str(e)
         }), 500
+    
+    print(f"Fetched {len(osm_trails)} trails from OSM")
+        
+    try:
+        # Insert trails into database
+        result = TrailOperations.insert_trails(osm_trails)
+            
+    except Exception as e:
+        print(f"Error inserting trails: {e}")
+        return jsonify({
+            "success": False,
+            "message": "Error inserting trails into database",
+            "error": str(e)
+        }), 500
+        
+    return jsonify({
+        "success": result['success'],
+        "message": f"Trail sync completed",
+        "total_processed": result['total_processed'],
+        "total_inserted": result['total_inserted'],
+        "bounds_used": bounds or "Oslo (default)",
+        "errors": result.get('errors', [])
+    }), 200 if result['success'] else 500
+
+@trails.route('/sync-norway', methods=['GET', 'POST'])
+def sync_norwegian_trails():
+    """
+    Backwards compatibility endpoint - syncs Oslo trails
+    """
+    return sync_trails_in_bounds()
 
 @trails.route('/', methods=['GET'])
 @requireSupabaseAuth
@@ -259,36 +298,175 @@ def delete_trail(trail_id):
             "error": str(e)
         }), 500
 
+
+@trails.route('/nearby', methods=['GET'])
+@requireSupabaseAuth  
+def get_nearby_trails():
+    """
+    Get trails within a distance from a point
+    Query parameters:
+    - lng: longitude (required)
+    - lat: latitude (required)  
+    - distance: distance in meters (optional, default: 10000)
+    - difficulty: filter by difficulty (optional)
+    - style: filter by style (optional)
+    """
+    try:
+        # Get required coordinates
+        lng = request.args.get('lng', type=float)
+        lat = request.args.get('lat', type=float)
+        
+        if lng is None or lat is None:
+            return jsonify({
+                "success": False,
+                "message": "lng and lat parameters are required"
+            }), 400
+        
+        # Get optional parameters
+        distance = int(request.args.get('distance', 10000))
+        difficulty = request.args.get('difficulty')
+        style = request.args.get('style')
+
+        print(f"Fetching trails near [{lng}, {lat}] within {distance}m, difficulty={difficulty}, style={style}")
+        
+        # Validate distance
+        if distance <= 0 or distance > 100000:  # max 100km
+            return jsonify({
+                "success": False,
+                "message": "distance must be between 1 and 100000 meters"
+            }), 400
+        
+        # Get trails within distance
+        trails_data = TrailOperations.get_trails_within_distance(
+            lng=lng, 
+            lat=lat, 
+            distance_meters=distance,
+            difficulty=difficulty,
+            style=style
+        )
+        
+        return jsonify({
+            "success": True,
+            "trails": trails_data,
+            "count": len(trails_data),
+            "search_center": {"lng": lng, "lat": lat},
+            "search_radius_meters": distance
+        }), 200
+        
+    except Exception as e:
+        print(f"Error fetching nearby trails: {e}")
+        return jsonify({
+            "success": False,
+            "message": "Error fetching nearby trails",
+            "error": str(e)
+        }), 500
+
+@trails.route('/bounds', methods=['GET'])
+@requireSupabaseAuth
+def get_trails_in_bounds():
+    """
+    Get trails within a bounding box (useful for map viewport)
+    Query parameters:
+    - sw_lng: southwest longitude (required)
+    - sw_lat: southwest latitude (required)
+    - ne_lng: northeast longitude (required) 
+    - ne_lat: northeast latitude (required)
+    - difficulty: filter by difficulty (optional)
+    - style: filter by style (optional)
+    """
+    try:
+        # Get required bounding box coordinates
+        sw_lng = request.args.get('sw_lng', type=float)
+        sw_lat = request.args.get('sw_lat', type=float)
+        ne_lng = request.args.get('ne_lng', type=float)
+        ne_lat = request.args.get('ne_lat', type=float)
+        
+        if None in [sw_lng, sw_lat, ne_lng, ne_lat]:
+            return jsonify({
+                "success": False,
+                "message": "sw_lng, sw_lat, ne_lng, and ne_lat parameters are required"
+            }), 400
+        
+        # Validate bounds
+        if sw_lng >= ne_lng or sw_lat >= ne_lat:
+            return jsonify({
+                "success": False,
+                "message": "Invalid bounds: southwest must be less than northeast"
+            }), 400
+        
+        # Get optional filters
+        difficulty = request.args.get('difficulty')
+        style = request.args.get('style')
+        
+        # Get trails in bounds
+        trails_data = TrailOperations.get_trails_in_bounds(
+            sw_lng=sw_lng, 
+            sw_lat=sw_lat,
+            ne_lng=ne_lng,
+            ne_lat=ne_lat, 
+            difficulty=difficulty,
+            style=style
+        )
+        
+        return jsonify({
+            "success": True,
+            "trails": trails_data,
+            "count": len(trails_data),
+            "bounds": {
+                "southwest": {"lng": sw_lng, "lat": sw_lat},
+                "northeast": {"lng": ne_lng, "lat": ne_lat}
+            }
+        }), 200
+        
+    except Exception as e:
+        print(f"Error fetching trails in bounds: {e}")
+        return jsonify({
+            "success": False,
+            "message": "Error fetching trails in bounds", 
+            "error": str(e)
+        }), 500
+    
+
 @trails.route('/detect', methods=['POST'])
 @requireSupabaseAuth
 def detect_trails_for_ride():
     """
-    Detect which trails match ride coordinates
+    Detect trails for a given ride's GPS coordinates
     Expected JSON body:
     {
-        "coordinates": [[lng, lat], [lng, lat], ...] // ride GPS coordinates
+        "ride_coordinates": [[lng, lat], [lng, lat], ...],
+        "buffer_meters": 5000
     }
     """
+
+    data = request.get_json()
+    ride_coordinates = data.get('ride_coordinates') if data else None
+    buffer_meters = data.get('buffer_meters', 5000) if data else 5000
+
+    if not ride_coordinates or not isinstance(ride_coordinates, list) or len(ride_coordinates) < 1:
+        return jsonify({
+            "success": False,
+            "message": "ride_coordinates must be an array of at least 1 [lng, lat] points"
+        }), 400
+    
+    if not isinstance(buffer_meters, int) or buffer_meters <= 0 or buffer_meters > 100000:
+        return jsonify({
+            "success": False,
+            "message": "buffer_meters must be a positive integer up to 100000"
+        }), 400
+    
     try:
-        data = request.get_json()
-        
-        # Validate coordinates
-        coordinates = data.get('coordinates', [])
-        if not coordinates or len(coordinates) < 2:
-            return jsonify({
-                "success": False,
-                "message": "Coordinates must be an array of at least 2 points"
-            }), 400
-        
-        # Detect matching trails
-        trail_matches = TrailDetectionService.detect_trails_for_ride(coordinates)
+        detected_trails = TrailDetectionService.detect_trails_for_ride_with_bounds(
+            ride_coordinates=ride_coordinates,
+            buffer_meters=buffer_meters
+        )
         
         return jsonify({
             "success": True,
-            "matches": trail_matches,
-            "count": len(trail_matches)
+            "detected_trails": detected_trails,
+            "count": len(detected_trails),
+            "buffer_meters": buffer_meters
         }), 200
-        
     except Exception as e:
         print(f"Error detecting trails for ride: {e}")
         return jsonify({

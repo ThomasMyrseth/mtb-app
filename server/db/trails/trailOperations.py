@@ -9,7 +9,7 @@ class TrailOperations:
     """Database operations for trail management"""
     
     @staticmethod
-    def insert_trails(trails: List[Dict[str, Any]]) -> Dict[str, Any]:
+    def insert_trails(trails: List[Dict[str, Any]], user_id: str) -> Dict[str, Any]:
         """
         Insert multiple trails into the trails table
         
@@ -22,17 +22,22 @@ class TrailOperations:
         try:
             # Prepare trail data for insertion
             trail_data = []
+            inserted_trail_ids = []
+            
             for trail in trails:
+                trail_id = str(uuid.uuid4())
                 trail_record = {
                     'name': trail.get('name', 'unnamed trail'),
                     'description': trail.get('description', ''),
                     'difficulty': trail.get('difficulty', 'unknown'),  # Note: using 'difficulty' to match table
                     'style': trail.get('style', 'unknown'),
-                    'coordinates': json.dumps(trail.get('coordinates', [])),  # Convert to JSON string
+                    'coordinates': trail.get('coordinates', []),  # <-- keep as list for JSONB
                     'osm_id': trail.get('osm_id', ''),
-                    'osm_type': trail.get('osm_type', '')
+                    'osm_type': trail.get('osm_type', ''),
+                    'created_by': user_id
                 }
                 trail_data.append(trail_record)
+                inserted_trail_ids.append(trail_id)
             
             # Insert trails in batches to avoid timeout
             batch_size = 50
@@ -43,25 +48,36 @@ class TrailOperations:
                 batch = trail_data[i:i+batch_size]
                 dataToBeInserted = []
                 
-                for trail in batch:
+                for j, trail in enumerate(batch):
+                    trail_index = i + j
                     #supabase table format
                     t = {
-                        'id': str(uuid.uuid4()),
+                        'id': inserted_trail_ids[trail_index],
                         'created_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
                         'name': trail.get('name', 'unnamed trail'),
                         'description': trail.get('description', ''),
                         'difficulty': trail.get('difficulty', 'unknown'),
                         'style': trail.get('style', 'unknown'),
-                        'coordinates': trail.get('coordinates', '[]'),  # Already JSON string
-                        'created_by': None,
+                        'coordinates': json.dumps(trail.get('coordinates', [])),  # Convert list to JSON string
+                        'created_by': user_id,
                     }
                     dataToBeInserted.append(t)
                 
                 try:
+                    print(f"Attempting to insert batch {i//batch_size + 1} with trail IDs: {[t['id'] for t in dataToBeInserted]}")
                     result = supabase.table('trails').insert(dataToBeInserted).execute()
                     batch_count = len(dataToBeInserted)
                     total_inserted += batch_count
-                    print(f"Inserted batch {i//batch_size + 1}: {batch_count} trails")
+                    print(f"Successfully inserted batch {i//batch_size + 1}: {batch_count} trails")
+                    print(f"Inserted trails with IDs: {[t['id'] for t in dataToBeInserted]}")
+                    
+                    # Verify the trails were actually inserted
+                    for inserted_trail in dataToBeInserted:
+                        check_result = supabase.table('trails').select('id').eq('id', inserted_trail['id']).execute()
+                        if check_result.data:
+                            print(f"Verified trail {inserted_trail['id']} exists in database")
+                        else:
+                            print(f"WARNING: Trail {inserted_trail['id']} not found in database immediately after insertion!")
 
                 except Exception as e:
                     error_msg = f"Error inserting batch {i//batch_size + 1}: {str(e)}"
@@ -73,7 +89,8 @@ class TrailOperations:
                 'success': True,
                 'total_processed': len(trails),
                 'total_inserted': total_inserted,
-                'errors': errors
+                'errors': errors,
+                'trail_ids': inserted_trail_ids
             }
             
         except Exception as e:
@@ -81,7 +98,8 @@ class TrailOperations:
                 'success': False,
                 'error': str(e),
                 'total_processed': len(trails),
-                'total_inserted': 0
+                'total_inserted': 0,
+                'trail_ids': []
             }
     
     @staticmethod
@@ -298,3 +316,162 @@ class TrailOperations:
         except Exception as e:
             print(f"Error searching trails: {e}")
             return []
+    
+    @staticmethod
+    def get_trails_within_distance(lng: float, lat: float, distance_meters: int = 10000,
+                                 difficulty: Optional[str] = None, 
+                                 style: Optional[str] = None) -> List[Dict[str, Any]]:
+        """
+        Get trails within a specified distance from a point using PostGIS spatial queries
+        
+        Args:
+            lng: Longitude of the starting point
+            lat: Latitude of the starting point  
+            distance_meters: Search radius in meters (default: 10km)
+            difficulty: Optional difficulty filter
+            style: Optional style filter
+            
+        Returns:
+            List of trails within distance, sorted by proximity
+        """
+        try:
+            # Call the PostGIS function for spatial query
+            result = supabase.rpc('get_trails_within_distance', {
+                'start_lng': lng,
+                'start_lat': lat,
+                'distance_meters': distance_meters
+            }).execute()
+            
+            trails = result.data if result.data else []
+            
+            # Apply additional filters if specified
+            if difficulty or style:
+                filtered_trails = []
+                for trail in trails:
+                    if difficulty and trail.get('difficulty') != difficulty:
+                        continue
+                    if style and trail.get('style') != style:
+                        continue
+                    filtered_trails.append(trail)
+                trails = filtered_trails
+            
+            # Parse coordinates for each trail (already parsed from PostGIS JSONB)
+            for trail in trails:
+                if trail.get('coordinates'):
+                    # PostGIS returns JSONB as parsed objects, not strings
+                    if isinstance(trail['coordinates'], str):
+                        try:
+                            trail['coordinates'] = json.loads(trail['coordinates'])
+                        except json.JSONDecodeError:
+                            trail['coordinates'] = []
+                    # If it's already a list/array, keep it as is
+            
+            return trails
+            
+        except Exception as e:
+            print(f"Error getting trails within distance: {e}")
+            return []
+    
+    @staticmethod
+    def get_trails_in_bounds(sw_lng: float, sw_lat: float, ne_lng: float, ne_lat: float,
+                           difficulty: Optional[str] = None, 
+                           style: Optional[str] = None) -> List[Dict[str, Any]]:
+        """
+        Get trails within a bounding box using PostGIS spatial queries
+        Useful for map viewport queries
+        
+        Args:
+            sw_lng: Southwest longitude
+            sw_lat: Southwest latitude
+            ne_lng: Northeast longitude
+            ne_lat: Northeast latitude
+            difficulty: Optional difficulty filter
+            style: Optional style filter
+            
+        Returns:
+            List of trails within the bounding box
+        """
+        try:
+            # Call the PostGIS function for bounding box query
+            result = supabase.rpc('get_trails_in_bounds', {
+                'sw_lng': sw_lng,
+                'sw_lat': sw_lat,
+                'ne_lng': ne_lng,
+                'ne_lat': ne_lat
+            }).execute()
+            
+            trails = result.data if result.data else []
+            
+            # Apply additional filters if specified
+            if difficulty or style:
+                filtered_trails = []
+                for trail in trails:
+                    if difficulty and trail.get('difficulty') != difficulty:
+                        continue
+                    if style and trail.get('style') != style:
+                        continue
+                    filtered_trails.append(trail)
+                trails = filtered_trails
+            
+            # Parse coordinates for each trail (already parsed from PostGIS JSONB)
+            for trail in trails:
+                if trail.get('coordinates'):
+                    # PostGIS returns JSONB as parsed objects, not strings
+                    if isinstance(trail['coordinates'], str):
+                        try:
+                            trail['coordinates'] = json.loads(trail['coordinates'])
+                        except json.JSONDecodeError:
+                            trail['coordinates'] = []
+                    # If it's already a list/array, keep it as is
+            
+            return trails
+            
+        except Exception as e:
+            print(f"Error getting trails in bounds: {e}")
+            return []
+    
+    @staticmethod
+    def get_trails_for_detection(lng: float, lat: float, search_radius_meters: int = 15000) -> List[Dict[str, Any]]:
+        """
+        Optimized method specifically for trail detection
+        Gets trails within radius with minimal data transfer
+        
+        Args:
+            lng: Starting longitude of the ride
+            lat: Starting latitude of the ride
+            search_radius_meters: Search radius in meters (default: 15km for trail detection)
+            
+        Returns:
+            List of trails within radius, optimized for detection processing
+        """
+        try:
+            # Use spatial query to get only relevant trails
+            result = supabase.rpc('get_trails_within_distance', {
+                'start_lng': lng,
+                'start_lat': lat,
+                'distance_meters': search_radius_meters
+            }).execute()
+            
+            trails = result.data if result.data else []
+            
+            # Parse coordinates for each trail (already parsed from PostGIS JSONB)
+            for trail in trails:
+                if trail.get('coordinates'):
+                    # PostGIS returns JSONB as parsed objects, not strings
+                    if isinstance(trail['coordinates'], str):
+                        try:
+                            trail['coordinates'] = json.loads(trail['coordinates'])
+                        except json.JSONDecodeError:
+                            trail['coordinates'] = []
+                    # If it's already a list/array, keep it as is
+                        
+                # Add distance_from_start for debugging/optimization
+                # The distance is already calculated by the PostGIS function
+            
+            return trails
+            
+        except Exception as e:
+            print(f"Error getting trails for detection: {e}")
+            # Fallback to old method if spatial query fails
+            print("Falling back to non-spatial query...")
+            return TrailOperations.get_all_trails(limit=1000)
