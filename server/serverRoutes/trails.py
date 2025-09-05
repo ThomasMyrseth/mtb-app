@@ -263,10 +263,12 @@ def delete_trail(trail_id):
 @requireSupabaseAuth
 def detect_trails_for_ride():
     """
-    Detect which trails match ride coordinates
+    Detect which trails match ride coordinates using optimized spatial queries
     Expected JSON body:
     {
-        "coordinates": [[lng, lat], [lng, lat], ...] // ride GPS coordinates
+        "coordinates": [[lng, lat], [lng, lat], ...], // ride GPS coordinates
+        "search_radius": 15000, // optional: search radius in meters (default: 15km)
+        "method": "distance" | "bounds" // optional: detection method (default: distance)
     }
     """
     try:
@@ -280,13 +282,43 @@ def detect_trails_for_ride():
                 "message": "Coordinates must be an array of at least 2 points"
             }), 400
         
-        # Detect matching trails
-        trail_matches = TrailDetectionService.detect_trails_for_ride(coordinates)
+        # Get optional parameters
+        search_radius = data.get('search_radius', 15000)  # default 15km
+        method = data.get('method', 'distance')  # default to distance-based detection
+        
+        # Validate search radius
+        if not isinstance(search_radius, int) or search_radius <= 0:
+            return jsonify({
+                "success": False,
+                "message": "search_radius must be a positive integer (meters)"
+            }), 400
+        
+        # Cap search radius for performance
+        max_radius = 50000  # 50km max
+        if search_radius > max_radius:
+            search_radius = max_radius
+            print(f"Search radius capped at {max_radius}m for performance")
+        
+        # Detect matching trails using specified method
+        if method == 'bounds':
+            # Use bounding box method - faster for long rides
+            buffer_meters = min(search_radius, 10000)  # max 10km buffer for bounds
+            trail_matches = TrailDetectionService.detect_trails_for_ride_with_bounds(
+                coordinates, buffer_meters
+            )
+        else:
+            # Use distance-based method - more accurate for circular searches
+            trail_matches = TrailDetectionService.detect_trails_for_ride(
+                coordinates, search_radius
+            )
         
         return jsonify({
             "success": True,
             "matches": trail_matches,
-            "count": len(trail_matches)
+            "count": len(trail_matches),
+            "method_used": method,
+            "search_radius_meters": search_radius,
+            "optimization_enabled": True
         }), 200
         
     except Exception as e:
@@ -294,5 +326,130 @@ def detect_trails_for_ride():
         return jsonify({
             "success": False,
             "message": "Error detecting trails for ride",
+            "error": str(e)
+        }), 500
+
+@trails.route('/nearby', methods=['GET'])
+@requireSupabaseAuth  
+def get_nearby_trails():
+    """
+    Get trails within a distance from a point
+    Query parameters:
+    - lng: longitude (required)
+    - lat: latitude (required)  
+    - distance: distance in meters (optional, default: 10000)
+    - difficulty: filter by difficulty (optional)
+    - style: filter by style (optional)
+    """
+    try:
+        # Get required coordinates
+        lng = request.args.get('lng', type=float)
+        lat = request.args.get('lat', type=float)
+        
+        if lng is None or lat is None:
+            return jsonify({
+                "success": False,
+                "message": "lng and lat parameters are required"
+            }), 400
+        
+        # Get optional parameters
+        distance = int(request.args.get('distance', 10000))
+        difficulty = request.args.get('difficulty')
+        style = request.args.get('style')
+        
+        # Validate distance
+        if distance <= 0 or distance > 100000:  # max 100km
+            return jsonify({
+                "success": False,
+                "message": "distance must be between 1 and 100000 meters"
+            }), 400
+        
+        # Get trails within distance
+        trails_data = TrailOperations.get_trails_within_distance(
+            lng=lng, 
+            lat=lat, 
+            distance_meters=distance,
+            difficulty=difficulty,
+            style=style
+        )
+        
+        return jsonify({
+            "success": True,
+            "trails": trails_data,
+            "count": len(trails_data),
+            "search_center": {"lng": lng, "lat": lat},
+            "search_radius_meters": distance
+        }), 200
+        
+    except Exception as e:
+        print(f"Error fetching nearby trails: {e}")
+        return jsonify({
+            "success": False,
+            "message": "Error fetching nearby trails",
+            "error": str(e)
+        }), 500
+
+@trails.route('/bounds', methods=['GET'])
+@requireSupabaseAuth
+def get_trails_in_bounds():
+    """
+    Get trails within a bounding box (useful for map viewport)
+    Query parameters:
+    - sw_lng: southwest longitude (required)
+    - sw_lat: southwest latitude (required)
+    - ne_lng: northeast longitude (required) 
+    - ne_lat: northeast latitude (required)
+    - difficulty: filter by difficulty (optional)
+    - style: filter by style (optional)
+    """
+    try:
+        # Get required bounding box coordinates
+        sw_lng = request.args.get('sw_lng', type=float)
+        sw_lat = request.args.get('sw_lat', type=float)
+        ne_lng = request.args.get('ne_lng', type=float)
+        ne_lat = request.args.get('ne_lat', type=float)
+        
+        if None in [sw_lng, sw_lat, ne_lng, ne_lat]:
+            return jsonify({
+                "success": False,
+                "message": "sw_lng, sw_lat, ne_lng, and ne_lat parameters are required"
+            }), 400
+        
+        # Validate bounds
+        if sw_lng >= ne_lng or sw_lat >= ne_lat:
+            return jsonify({
+                "success": False,
+                "message": "Invalid bounds: southwest must be less than northeast"
+            }), 400
+        
+        # Get optional filters
+        difficulty = request.args.get('difficulty')
+        style = request.args.get('style')
+        
+        # Get trails in bounds
+        trails_data = TrailOperations.get_trails_in_bounds(
+            sw_lng=sw_lng, 
+            sw_lat=sw_lat,
+            ne_lng=ne_lng,
+            ne_lat=ne_lat, 
+            difficulty=difficulty,
+            style=style
+        )
+        
+        return jsonify({
+            "success": True,
+            "trails": trails_data,
+            "count": len(trails_data),
+            "bounds": {
+                "southwest": {"lng": sw_lng, "lat": sw_lat},
+                "northeast": {"lng": ne_lng, "lat": ne_lat}
+            }
+        }), 200
+        
+    except Exception as e:
+        print(f"Error fetching trails in bounds: {e}")
+        return jsonify({
+            "success": False,
+            "message": "Error fetching trails in bounds", 
             "error": str(e)
         }), 500

@@ -298,3 +298,153 @@ class TrailOperations:
         except Exception as e:
             print(f"Error searching trails: {e}")
             return []
+    
+    @staticmethod
+    def get_trails_within_distance(lng: float, lat: float, distance_meters: int = 10000,
+                                 difficulty: Optional[str] = None, 
+                                 style: Optional[str] = None) -> List[Dict[str, Any]]:
+        """
+        Get trails within a specified distance from a point using PostGIS spatial queries
+        
+        Args:
+            lng: Longitude of the starting point
+            lat: Latitude of the starting point  
+            distance_meters: Search radius in meters (default: 10km)
+            difficulty: Optional difficulty filter
+            style: Optional style filter
+            
+        Returns:
+            List of trails within distance, sorted by proximity
+        """
+        try:
+            # Call the PostGIS function for spatial query
+            result = supabase.rpc('get_trails_within_distance', {
+                'start_lng': lng,
+                'start_lat': lat,
+                'distance_meters': distance_meters
+            }).execute()
+            
+            trails = result.data if result.data else []
+            
+            # Apply additional filters if specified
+            if difficulty or style:
+                filtered_trails = []
+                for trail in trails:
+                    if difficulty and trail.get('difficulty') != difficulty:
+                        continue
+                    if style and trail.get('style') != style:
+                        continue
+                    filtered_trails.append(trail)
+                trails = filtered_trails
+            
+            # Parse coordinates JSON for each trail
+            for trail in trails:
+                if trail.get('coordinates'):
+                    try:
+                        trail['coordinates'] = json.loads(trail['coordinates'])
+                    except json.JSONDecodeError:
+                        trail['coordinates'] = []
+            
+            return trails
+            
+        except Exception as e:
+            print(f"Error getting trails within distance: {e}")
+            return []
+    
+    @staticmethod
+    def get_trails_in_bounds(sw_lng: float, sw_lat: float, ne_lng: float, ne_lat: float,
+                           difficulty: Optional[str] = None, 
+                           style: Optional[str] = None) -> List[Dict[str, Any]]:
+        """
+        Get trails within a bounding box using PostGIS spatial queries
+        Useful for map viewport queries
+        
+        Args:
+            sw_lng: Southwest longitude
+            sw_lat: Southwest latitude
+            ne_lng: Northeast longitude
+            ne_lat: Northeast latitude
+            difficulty: Optional difficulty filter
+            style: Optional style filter
+            
+        Returns:
+            List of trails within the bounding box
+        """
+        try:
+            # Call the PostGIS function for bounding box query
+            result = supabase.rpc('get_trails_in_bounds', {
+                'sw_lng': sw_lng,
+                'sw_lat': sw_lat,
+                'ne_lng': ne_lng,
+                'ne_lat': ne_lat
+            }).execute()
+            
+            trails = result.data if result.data else []
+            
+            # Apply additional filters if specified
+            if difficulty or style:
+                filtered_trails = []
+                for trail in trails:
+                    if difficulty and trail.get('difficulty') != difficulty:
+                        continue
+                    if style and trail.get('style') != style:
+                        continue
+                    filtered_trails.append(trail)
+                trails = filtered_trails
+            
+            # Parse coordinates JSON for each trail
+            for trail in trails:
+                if trail.get('coordinates'):
+                    try:
+                        trail['coordinates'] = json.loads(trail['coordinates'])
+                    except json.JSONDecodeError:
+                        trail['coordinates'] = []
+            
+            return trails
+            
+        except Exception as e:
+            print(f"Error getting trails in bounds: {e}")
+            return []
+    
+    @staticmethod
+    def get_trails_for_detection(lng: float, lat: float, search_radius_meters: int = 15000) -> List[Dict[str, Any]]:
+        """
+        Optimized method specifically for trail detection
+        Gets trails within radius with minimal data transfer
+        
+        Args:
+            lng: Starting longitude of the ride
+            lat: Starting latitude of the ride
+            search_radius_meters: Search radius in meters (default: 15km for trail detection)
+            
+        Returns:
+            List of trails within radius, optimized for detection processing
+        """
+        try:
+            # Use spatial query to get only relevant trails
+            result = supabase.rpc('get_trails_within_distance', {
+                'start_lng': lng,
+                'start_lat': lat,
+                'distance_meters': search_radius_meters
+            }).execute()
+            
+            trails = result.data if result.data else []
+            
+            # Parse coordinates JSON for each trail
+            for trail in trails:
+                if trail.get('coordinates'):
+                    try:
+                        trail['coordinates'] = json.loads(trail['coordinates'])
+                    except json.JSONDecodeError:
+                        trail['coordinates'] = []
+                        
+                # Add distance_from_start for debugging/optimization
+                # The distance is already calculated by the PostGIS function
+            
+            return trails
+            
+        except Exception as e:
+            print(f"Error getting trails for detection: {e}")
+            # Fallback to old method if spatial query fails
+            print("Falling back to non-spatial query...")
+            return TrailOperations.get_all_trails(limit=1000)

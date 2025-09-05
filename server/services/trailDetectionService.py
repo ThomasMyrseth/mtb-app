@@ -13,12 +13,14 @@ class TrailDetectionService:
     MIN_PATH_SIMILARITY = 0.6  # minimum path similarity score (0-1)
     
     @classmethod
-    def detect_trails_for_ride(cls, ride_coordinates: List[List[float]]) -> List[Dict[str, Any]]:
+    def detect_trails_for_ride(cls, ride_coordinates: List[List[float]], 
+                             search_radius_meters: int = 15000) -> List[Dict[str, Any]]:
         """
-        Detect which trails match a ride's GPS coordinates
+        Detect which trails match a ride's GPS coordinates using spatial optimization
         
         Args:
             ride_coordinates: List of [lng, lat] coordinate pairs from the ride
+            search_radius_meters: Radius in meters to search for trails (default: 15km)
             
         Returns:
             List of matching trails with confidence scores
@@ -26,12 +28,96 @@ class TrailDetectionService:
         if not ride_coordinates or len(ride_coordinates) < 2:
             return []
         
-        # Get all trails from database
-        all_trails = TrailOperations.get_all_trails(limit=1000)
+        # Get the starting point of the ride for spatial filtering
+        start_lng, start_lat = ride_coordinates[0]
+        
+        print(f"Detecting trails for ride starting at [{start_lng}, {start_lat}] within {search_radius_meters}m")
+        
+        # Use spatial query to get only relevant trails (MAJOR OPTIMIZATION)
+        candidate_trails = TrailOperations.get_trails_for_detection(
+            lng=start_lng, 
+            lat=start_lat, 
+            search_radius_meters=search_radius_meters
+        )
+        
+        print(f"Found {len(candidate_trails)} candidate trails within {search_radius_meters}m (instead of loading all trails)")
         
         matches = []
         
-        for trail in all_trails:
+        for trail in candidate_trails:
+            trail_coords = trail.get('coordinates', [])
+            if not trail_coords or len(trail_coords) < 2:
+                continue
+            
+            # First check if trail endpoints are near the ride path
+            if not cls._check_trail_endpoints(ride_coordinates, trail_coords):
+                continue
+            
+            # Calculate detailed match score
+            match_result = cls._calculate_trail_match(ride_coordinates, trail_coords)
+            
+            if match_result['confidence'] > 0:
+                match_data = {
+                    'trail': trail,
+                    'confidence': match_result['confidence'],
+                    'match_percentage': match_result['match_percentage'],
+                    'trail_coverage': match_result['trail_coverage'],
+                    'path_similarity': match_result['path_similarity'],
+                    'matched_points': match_result['matched_points']
+                }
+                
+                # Add distance from start if available from spatial query
+                if 'distance_from_start' in trail:
+                    match_data['distance_from_start'] = trail['distance_from_start']
+                
+                matches.append(match_data)
+        
+        # Sort by confidence score (highest first)
+        matches.sort(key=lambda x: x['confidence'], reverse=True)
+        
+        print(f"Trail detection completed: {len(matches)} trails matched with confidence > 0")
+        
+        return matches
+    
+    @classmethod
+    def detect_trails_for_ride_with_bounds(cls, ride_coordinates: List[List[float]], 
+                                         buffer_meters: int = 5000) -> List[Dict[str, Any]]:
+        """
+        Detect trails using bounding box optimization - even faster for long rides
+        
+        Args:
+            ride_coordinates: List of [lng, lat] coordinate pairs from the ride
+            buffer_meters: Buffer around ride bounds in meters (default: 5km)
+            
+        Returns:
+            List of matching trails with confidence scores
+        """
+        if not ride_coordinates or len(ride_coordinates) < 2:
+            return []
+        
+        # Calculate bounding box of the ride
+        lngs = [coord[0] for coord in ride_coordinates]
+        lats = [coord[1] for coord in ride_coordinates]
+        
+        min_lng, max_lng = min(lngs), max(lngs)
+        min_lat, max_lat = min(lats), max(lats)
+        
+        # Add buffer (rough conversion: 1 degree ≈ 111km, buffer in degrees)
+        buffer_deg = buffer_meters / 111000
+        
+        sw_lng, sw_lat = min_lng - buffer_deg, min_lat - buffer_deg
+        ne_lng, ne_lat = max_lng + buffer_deg, max_lat + buffer_deg
+        
+        print(f"Detecting trails for ride bounds: SW[{sw_lng:.4f}, {sw_lat:.4f}] to NE[{ne_lng:.4f}, {ne_lat:.4f}]")
+        
+        # Use bounding box query to get candidate trails
+        candidate_trails = TrailOperations.get_trails_in_bounds(sw_lng, sw_lat, ne_lng, ne_lat)
+        
+        print(f"Found {len(candidate_trails)} candidate trails within bounds (instead of loading all trails)")
+        
+        matches = []
+        
+        for trail in candidate_trails:
             trail_coords = trail.get('coordinates', [])
             if not trail_coords or len(trail_coords) < 2:
                 continue
@@ -55,6 +141,8 @@ class TrailDetectionService:
         
         # Sort by confidence score (highest first)
         matches.sort(key=lambda x: x['confidence'], reverse=True)
+        
+        print(f"Trail detection completed: {len(matches)} trails matched with confidence > 0")
         
         return matches
     

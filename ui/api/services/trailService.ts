@@ -44,6 +44,29 @@ export interface TrailSearchParams {
     style?: 'xc' | 'enduro' | 'dh' | 'hiking' | 'mtb';
 }
 
+export interface LocationBasedSearchParams {
+    lng: number;
+    lat: number;
+    distance?: number; // meters, default 10000
+    difficulty?: 'easy' | 'moderate' | 'hard';
+    style?: 'xc' | 'enduro' | 'dh' | 'hiking' | 'mtb';
+}
+
+export interface BoundsSearchParams {
+    sw_lng: number;
+    sw_lat: number;
+    ne_lng: number;
+    ne_lat: number;
+    difficulty?: 'easy' | 'moderate' | 'hard';
+    style?: 'xc' | 'enduro' | 'dh' | 'hiking' | 'mtb';
+}
+
+export interface TrailDetectionParams {
+    coordinates: number[][];
+    search_radius?: number; // meters, default 15000
+    method?: 'distance' | 'bounds'; // default 'distance'
+}
+
 export class TrailService {
 
     /**
@@ -127,17 +150,81 @@ export class TrailService {
     }
 
     /**
-     * Detect which trails match ride coordinates
+     * Get trails within a distance from a point (OPTIMIZED)
      */
-    static async detectTrailsForRide(coordinates: number[][]): Promise<{
+    static async getNearbyTrails(params: LocationBasedSearchParams): Promise<{
+        success: boolean;
+        trails: Trail[];
+        count: number;
+        search_center: { lng: number; lat: number };
+        search_radius_meters: number;
+    }> {
+        const searchParams = new URLSearchParams();
+        
+        searchParams.append('lng', params.lng.toString());
+        searchParams.append('lat', params.lat.toString());
+        if (params.distance) searchParams.append('distance', params.distance.toString());
+        if (params.difficulty) searchParams.append('difficulty', params.difficulty);
+        if (params.style) searchParams.append('style', params.style);
+
+        const response = await api.get(`trails/nearby?${searchParams.toString()}`);
+        return response.data;
+    }
+
+    /**
+     * Get trails within a bounding box (OPTIMIZED - ideal for map viewport)
+     */
+    static async getTrailsInBounds(params: BoundsSearchParams): Promise<{
+        success: boolean;
+        trails: Trail[];
+        count: number;
+        bounds: {
+            southwest: { lng: number; lat: number };
+            northeast: { lng: number; lat: number };
+        };
+    }> {
+        const searchParams = new URLSearchParams();
+        
+        searchParams.append('sw_lng', params.sw_lng.toString());
+        searchParams.append('sw_lat', params.sw_lat.toString());
+        searchParams.append('ne_lng', params.ne_lng.toString());
+        searchParams.append('ne_lat', params.ne_lat.toString());
+        if (params.difficulty) searchParams.append('difficulty', params.difficulty);
+        if (params.style) searchParams.append('style', params.style);
+
+        const response = await api.get(`trails/bounds?${searchParams.toString()}`);
+        return response.data;
+    }
+
+    /**
+     * Detect which trails match ride coordinates (OPTIMIZED with spatial filtering)
+     */
+    static async detectTrailsForRide(params: TrailDetectionParams): Promise<{
+        success: boolean;
+        matches: TrailMatch[];
+        count: number;
+        method_used: string;
+        search_radius_meters: number;
+        optimization_enabled: boolean;
+    }> {
+        const response = await api.post(`trails/detect`, params);
+        return response.data;
+    }
+
+    /**
+     * Legacy method for backward compatibility
+     */
+    static async detectTrailsForRideSimple(coordinates: number[][]): Promise<{
         success: boolean;
         matches: TrailMatch[];
         count: number;
     }> {
-        const response = await api.post(`trails/detect`, {
-            coordinates
-        });
-        return response.data;
+        const result = await this.detectTrailsForRide({ coordinates });
+        return {
+            success: result.success,
+            matches: result.matches,
+            count: result.count
+        };
     }
 
     /**
@@ -156,9 +243,9 @@ export class TrailService {
     }
 
     /**
-     * Get trail name suggestions for a ride based on coordinates
+     * Get trail name suggestions for a ride based on coordinates (OPTIMIZED)
      */
-    static async getTrailSuggestionsForRide(rideData: any[]): Promise<TrailMatch[]> {
+    static async getTrailSuggestionsForRide(rideData: any[], searchRadius?: number, method?: 'distance' | 'bounds'): Promise<TrailMatch[]> {
         const coordinates = this.convertRideDataToCoordinates(rideData);
         
         if (coordinates.length < 2) {
@@ -166,7 +253,11 @@ export class TrailService {
         }
 
         try {
-            const result = await this.detectTrailsForRide(coordinates);
+            const result = await this.detectTrailsForRide({
+                coordinates,
+                search_radius: searchRadius,
+                method
+            });
             return result.success ? result.matches : [];
         } catch (error) {
             console.error('Error getting trail suggestions:', error);
@@ -175,16 +266,62 @@ export class TrailService {
     }
 
     /**
-     * Get the best trail match for a ride (highest confidence)
+     * Get the best trail match for a ride (highest confidence) (OPTIMIZED)
      */
-    static async getBestTrailMatch(rideData: any[], minConfidence: number = 70): Promise<TrailMatch | null> {
-        const suggestions = await this.getTrailSuggestionsForRide(rideData);
+    static async getBestTrailMatch(rideData: any[], minConfidence: number = 70, searchRadius?: number): Promise<TrailMatch | null> {
+        const suggestions = await this.getTrailSuggestionsForRide(rideData, searchRadius);
         
         if (suggestions.length > 0 && suggestions[0].confidence >= minConfidence) {
             return suggestions[0];
         }
         
         return null;
+    }
+
+    /**
+     * Get nearby trails for map display (OPTIMIZED for map viewport)
+     */
+    static async getTrailsForMapViewport(
+        center: { lng: number; lat: number },
+        distance: number = 10000,
+        filters?: { difficulty?: string; style?: string }
+    ): Promise<Trail[]> {
+        try {
+            const result = await this.getNearbyTrails({
+                lng: center.lng,
+                lat: center.lat,
+                distance,
+                difficulty: filters?.difficulty as any,
+                style: filters?.style as any
+            });
+            return result.success ? result.trails : [];
+        } catch (error) {
+            console.error('Error getting trails for map viewport:', error);
+            return [];
+        }
+    }
+
+    /**
+     * Get trails within map bounds (OPTIMIZED for bounding box queries)
+     */
+    static async getTrailsForMapBounds(
+        bounds: { sw: { lng: number; lat: number }, ne: { lng: number; lat: number } },
+        filters?: { difficulty?: string; style?: string }
+    ): Promise<Trail[]> {
+        try {
+            const result = await this.getTrailsInBounds({
+                sw_lng: bounds.sw.lng,
+                sw_lat: bounds.sw.lat,
+                ne_lng: bounds.ne.lng,
+                ne_lat: bounds.ne.lat,
+                difficulty: filters?.difficulty as any,
+                style: filters?.style as any
+            });
+            return result.success ? result.trails : [];
+        } catch (error) {
+            console.error('Error getting trails for map bounds:', error);
+            return [];
+        }
     }
 
     /**
