@@ -30,6 +30,9 @@ export const BottomNavigationBar = forwardRef<BottomNavigationBarRef>((props, re
           <Pressable className="mx-4" onPress={() => setCurrentPage('record')}>
             <Text className='text-white'>Record</Text>
           </Pressable>
+          <Pressable className="mx-4" onPress={() => setCurrentPage('trails')}>
+            <Text className='text-white'>Trails</Text>
+          </Pressable>
           <Pressable className="mx-4" onPress={() => setCurrentPage('profile')}>
             <Text className='text-white'>Profile</Text>
           </Pressable>

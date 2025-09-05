@@ -16,6 +16,7 @@ import { UserProvider } from '@/app/context/userContext';
 import { FeedProvider } from '@/app/context/feedContext';
 import { RidesProvider } from '@/app/context/ridesContext';
 import { AllRidesEverProvider } from '@/app/context/allRidesEverContext';
+import { TrailsProvider } from '@/app/context/trailsContext';
 import { FollowersProvider } from '@/app/context/followersContext';
 import { PageBufferProvider, PageBuffer } from '@/components/PageBuffer';
 
@@ -54,20 +55,22 @@ export default function Layout() {
         <FeedProvider>
           <RidesProvider>
             <AllRidesEverProvider>
-              <FollowersProvider>
-                <PageBufferProvider initialPage="feed">
-                  <GluestackUIProvider mode="system">
-                    <StatusBar hidden={true} />
-                    <View 
-                      style={{ flex: 1 }}
-                      onTouchStart={handleUserInteraction}
-                    >
-                      <PageBuffer />
-                      <BottomNavigationBar ref={navRef} />
-                    </View>
-                  </GluestackUIProvider>
-                </PageBufferProvider>
-              </FollowersProvider>
+              <TrailsProvider>
+                  <FollowersProvider>
+                  <PageBufferProvider initialPage="feed">
+                    <GluestackUIProvider mode="system">
+                      <StatusBar hidden={true} />
+                      <View 
+                        style={{ flex: 1 }}
+                        onTouchStart={handleUserInteraction}
+                      >
+                        <PageBuffer />
+                        <BottomNavigationBar ref={navRef} />
+                      </View>
+                    </GluestackUIProvider>
+                  </PageBufferProvider>
+                </FollowersProvider>
+              </TrailsProvider>
             </AllRidesEverProvider>
           </RidesProvider>
         </FeedProvider>
