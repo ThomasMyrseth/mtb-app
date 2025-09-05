@@ -11,6 +11,7 @@ import { BlurView } from 'expo-blur';
 import { ScrollView, View, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Heart, LocateIcon } from "lucide-react-native";
 import { RideData } from "@/types/rideData";
+import { Trail } from "@/types/post";
 import { MapBox } from "../map/mapBox";
 import { ElevationChart, SpeedChart } from "../charts";
 import { useState } from "react";
@@ -28,6 +29,7 @@ interface PostProps {
   bestSpeed: number;
   likes?: number;
   rideData: RideData[];
+  trails?: Trail[];
 }
 
 
@@ -41,7 +43,8 @@ export function FeedCard({
     imageUrls,
     location,
     likes = 0,
-    rideData
+    rideData,
+    trails = []
 }: PostProps) {
     const [showSpeed, setShowSpeed] = useState(false);
     const [showElevation, setShowElevation] = useState(false);
@@ -86,6 +89,46 @@ export function FeedCard({
                 <Heading size="3xl">{title}</Heading>
                 <Text className="flex flex-rowtext-sm text-white items-center justify-center"><LocateIcon/>{location}</Text>
                 <Text className="text-sm text-white">{description}</Text>
+
+                {/* Trail Information Section */}
+                {trails && trails.length > 0 && (
+                    <View className="w-full bg-black/30 backdrop-blur-sm rounded-xl p-3 mt-2">
+                        <Text className="text-xs text-white/70 font-medium mb-2">
+                            {trails.length === 1 ? 'Detected Trail' : `Detected Trails (${trails.length})`}
+                        </Text>
+                        {trails.slice(0, 3).map((trail, index) => (
+                            <View key={trail.id} className="mb-2 last:mb-0">
+                                <HStack className="justify-between items-center">
+                                    <VStack className="flex-1">
+                                        <Text className="text-white font-medium text-sm">{trail.name}</Text>
+                                        <HStack className="gap-2 mt-1">
+                                            <View className={`px-2 py-1 rounded-full ${
+                                                trail.difficulty.toLowerCase() === 'easy' ? 'bg-green-500/80' :
+                                                trail.difficulty.toLowerCase() === 'moderate' ? 'bg-yellow-500/80' :
+                                                trail.difficulty.toLowerCase() === 'hard' ? 'bg-red-500/80' :
+                                                'bg-gray-500/80'
+                                            }`}>
+                                                <Text className="text-white text-xs font-medium">
+                                                    {trail.difficulty.charAt(0).toUpperCase() + trail.difficulty.slice(1)}
+                                                </Text>
+                                            </View>
+                                            <View className="px-2 py-1 rounded-full bg-blue-500/80">
+                                                <Text className="text-white text-xs font-medium">
+                                                    {trail.style.toUpperCase()}
+                                                </Text>
+                                            </View>
+                                        </HStack>
+                                    </VStack>
+                                </HStack>
+                            </View>
+                        ))}
+                        {trails.length > 3 && (
+                            <Text className="text-xs text-white/60 mt-1">
+                                +{trails.length - 3} more trails
+                            </Text>
+                        )}
+                    </View>
+                )}
 
                 {imageUrls && imageUrls.length > 0 && <ScrollView 
                     horizontal
