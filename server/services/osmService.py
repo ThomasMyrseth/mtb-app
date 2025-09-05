@@ -18,29 +18,31 @@ class OSMService:
         'north': 60.1,
         'east': 11.0
     }
-
-    # NORWAY_BBOX = {
-    #     'south': 58.0,
-    #     'west': 5.0,
-    #     'north': 71.0,
-    #     'east': 31.0
-    # }
     
     @classmethod
-    def fetch_trails_in_norway(cls) -> List[Dict[str, Any]]:
+    def fetch_trails_in_bounds(cls, bounds: Optional[Dict[str, float]] = None) -> List[Dict[str, Any]]:
         """
-        Fetch mountain bike and hiking trails in Norway from OpenStreetMap
+        Fetch mountain bike and hiking trails in specified bounds from OpenStreetMap
+        
+        Args:
+            bounds: Dict with keys 'south', 'west', 'north', 'east' (lat/lon coordinates)
+                   If None, defaults to Oslo bounds
+        
         Returns list of trails with coordinates and metadata
         """
 
+        # Use provided bounds or default to Oslo
+        bbox = bounds or cls.OSLO_BBOX
+        bbox_string = cls._bbox_string(bbox)
+        
         #gives just dedicated mtb trails
         overpass_query=f"""
             [out:json][timeout:180];
             (
-            relation["route"="mtb"]{cls._bbox_string()};
-            way["highway"="path"]["mtb"="yes"]{cls._bbox_string()};
-            way["mtb:scale"]{cls._bbox_string()};
-            way["highway"="bridleway"]["mtb"~"yes|designated"]{cls._bbox_string()};
+            relation["route"="mtb"]{bbox_string};
+            way["highway"="path"]["mtb"="yes"]{bbox_string};
+            way["mtb:scale"]{bbox_string};
+            way["highway"="bridleway"]["mtb"~"yes|designated"]{bbox_string};
             );
             (._;>;);
             out geom;
@@ -113,10 +115,16 @@ class OSMService:
             return []
     
     @classmethod
-    def _bbox_string(cls) -> str:
+    def _bbox_string(cls, bbox: Optional[Dict[str, float]] = None) -> str:
         """Generate bbox string for Overpass query"""
-        bbox = cls.OSLO_BBOX
+        if bbox is None:
+            bbox = cls.OSLO_BBOX
         return f"({bbox['south']},{bbox['west']},{bbox['north']},{bbox['east']})"
+    
+    @classmethod
+    def fetch_trails_in_norway(cls) -> List[Dict[str, Any]]:
+        """Backwards compatibility method - use Oslo bounds"""
+        return cls.fetch_trails_in_bounds()
     
     @classmethod
     def _process_osm_data(cls, osm_data: Dict) -> List[Dict[str, Any]]:

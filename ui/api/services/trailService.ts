@@ -79,29 +79,30 @@ export class TrailService {
         total_inserted: number;
         errors: string[];
     }> {
-        const response = await api.get(`trails/trails`);
+        const response = await api.post(`trails/sync-norway`);
         return response.data;
     }
 
     /**
-     * Get all trails with optional filtering
+     * Sync trails from OpenStreetMap within specified bounds
      */
-    static async getTrails(params: TrailSearchParams = {}): Promise<{
+    static async syncTrailsInBounds(bounds?: {
+        south: number;
+        west: number; 
+        north: number;
+        east: number;
+    }): Promise<{
         success: boolean;
-        trails: Trail[];
-        count: number;
+        message: string;
+        total_processed: number;
+        total_inserted: number;
+        bounds_used: any;
+        errors: string[];
     }> {
-        const searchParams = new URLSearchParams();
-        
-        if (params.limit) searchParams.append('limit', params.limit.toString());
-        if (params.offset) searchParams.append('offset', params.offset.toString());
-        if (params.search) searchParams.append('search', params.search);
-        if (params.difficulty) searchParams.append('difficulty', params.difficulty);
-        if (params.style) searchParams.append('style', params.style);
-
-        const response = await api.get(`trails/?${searchParams.toString()}`);
+        const response = await api.post(`trails/sync-bounds`, bounds ? { bounds } : {});
         return response.data;
     }
+
 
     /**
      * Get a specific trail by ID
@@ -205,7 +206,6 @@ export class TrailService {
         count: number;
         method_used: string;
         search_radius_meters: number;
-        optimization_enabled: boolean;
     }> {
         const response = await api.post(`trails/detect`, params);
         return response.data;

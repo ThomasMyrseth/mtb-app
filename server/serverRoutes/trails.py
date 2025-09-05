@@ -7,44 +7,84 @@ import json
 
 trails = Blueprint('trails', __name__, url_prefix='/trails')
 
-@trails.route('/sync-norway', methods=['POST'])
-def sync_norwegian_trails():
+@trails.route('/sync-bounds', methods=['GET', 'POST'])
+def sync_trails_in_bounds():
     """
-    One-time sync to populate database with Norwegian trails from OpenStreetMap
-    This endpoint fetches trails from OSM and inserts them into Supabase
+    Sync trails from OpenStreetMap within specified bounds
+    Expected JSON body:
+    {
+        "bounds": {
+            "south": latitude,
+            "west": longitude, 
+            "north": latitude,
+            "east": longitude
+        }
+    }
+    If no bounds provided, defaults to Oslo area
     """
+    # data = request.get_json()
+    # bounds = data.get('bounds') if data else None
+    bounds = None
+    
+    if bounds:
+        # Validate bounds
+        required_keys = ['south', 'west', 'north', 'east']
+        if not all(key in bounds for key in required_keys):
+            return jsonify({
+                "success": False,
+                "message": "bounds must contain south, west, north, east coordinates"
+            }), 400
+            
+        print(f"Starting trail sync for bounds: {bounds}")
+    else:
+        print("Starting trail sync for default area (Oslo)...")
+    
     try:
-        print("Starting Norwegian trail sync from OpenStreetMap...")
-        
-        # Fetch trails from OpenStreetMap
-        osm_trails = OSMService.fetch_trails_in_norway()
-        
+        # Fetch trails from OpenStreetMap with bounds
+        osm_trails = OSMService.fetch_trails_in_bounds(bounds)
+    
         if not osm_trails:
             return jsonify({
                 "success": False,
-                "message": "No trails found from OpenStreetMap"
+                "message": "No trails found from OpenStreetMap in specified area"
             }), 404
-        
-        print(f"Fetched {len(osm_trails)} trails from OSM")
-        
-        # Insert trails into database
-        result = TrailOperations.insert_trails(osm_trails)
-        
-        return jsonify({
-            "success": result['success'],
-            "message": f"Trail sync completed",
-            "total_processed": result['total_processed'],
-            "total_inserted": result['total_inserted'],
-            "errors": result.get('errors', [])
-        }), 200 if result['success'] else 500
-        
     except Exception as e:
-        print(f"Error syncing Norwegian trails: {e}")
+        print(f"Error fetching trails from OSM: {e}")
         return jsonify({
             "success": False,
-            "message": "Error syncing trails from OpenStreetMap",
+            "message": "Error fetching trails from OpenStreetMap",
             "error": str(e)
         }), 500
+    
+    print(f"Fetched {len(osm_trails)} trails from OSM")
+        
+    try:
+        # Insert trails into database
+        result = TrailOperations.insert_trails(osm_trails)
+            
+    except Exception as e:
+        print(f"Error inserting trails: {e}")
+        return jsonify({
+            "success": False,
+            "message": "Error inserting trails into database",
+            "error": str(e)
+        }), 500
+        
+    return jsonify({
+        "success": result['success'],
+        "message": f"Trail sync completed",
+        "total_processed": result['total_processed'],
+        "total_inserted": result['total_inserted'],
+        "bounds_used": bounds or "Oslo (default)",
+        "errors": result.get('errors', [])
+    }), 200 if result['success'] else 500
+
+@trails.route('/sync-norway', methods=['GET', 'POST'])
+def sync_norwegian_trails():
+    """
+    Backwards compatibility endpoint - syncs Oslo trails
+    """
+    return sync_trails_in_bounds()
 
 @trails.route('/', methods=['GET'])
 @requireSupabaseAuth
@@ -356,6 +396,8 @@ def get_nearby_trails():
         distance = int(request.args.get('distance', 10000))
         difficulty = request.args.get('difficulty')
         style = request.args.get('style')
+
+        print(f"Fetching trails near [{lng}, {lat}] within {distance}m, difficulty={difficulty}, style={style}")
         
         # Validate distance
         if distance <= 0 or distance > 100000:  # max 100km

@@ -31,7 +31,7 @@ export const useTrails = (options: UseTrailsOptions = {}) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchInfo, setSearchInfo] = useState<{
-    method: 'location' | 'bounds' | 'traditional';
+    method: 'location' | 'bounds';
     center?: { lng: number; lat: number };
     radius?: number;
     bounds?: { sw: { lng: number; lat: number }; ne: { lng: number; lat: number } };
@@ -40,8 +40,8 @@ export const useTrails = (options: UseTrailsOptions = {}) => {
   const {
     location,
     bounds,
-    limit = 100,
-    offset = 0,
+    limit = 1000,
+    offset = 0, //offset is used for pagination, but we default to 0 for simplicity
     difficulty,
     style,
     search,
@@ -62,11 +62,9 @@ export const useTrails = (options: UseTrailsOptions = {}) => {
     
     try {
       let response: any;
-      let method: 'location' | 'bounds' | 'traditional' = 'traditional';
 
       if (location) {
         // OPTIMIZED: Location-based fetching
-        method = 'location';
         const params: LocationBasedSearchParams = {
           lng: location.lng,
           lat: location.lat,
@@ -75,15 +73,15 @@ export const useTrails = (options: UseTrailsOptions = {}) => {
           style
         };
         response = await TrailService.getNearbyTrails(params);
-        setSearchInfo({
-          method: 'location',
-          center: { lng: location.lng, lat: location.lat },
-          radius: location.distance || 10000
-        });
-        console.log(`Fetched ${response.trails?.length || 0} trails within ${location.distance || 10000}m of [${location.lng}, ${location.lat}]`);
-      } else if (bounds) {
+        // setSearchInfo({
+        //   method: 'location',
+        //   center: { lng: location.lng, lat: location.lat },
+        //   radius: location.distance || 10000 //10km default
+        // });
+
+      } 
+      else if (bounds) {
         // OPTIMIZED: Bounds-based fetching (ideal for maps)
-        method = 'bounds';
         const params: BoundsSearchParams = {
           sw_lng: bounds.sw.lng,
           sw_lat: bounds.sw.lat,
@@ -92,23 +90,20 @@ export const useTrails = (options: UseTrailsOptions = {}) => {
           difficulty,
           style
         };
+
         response = await TrailService.getTrailsInBounds(params);
         setSearchInfo({
           method: 'bounds',
           bounds
         });
-        console.log(`Fetched ${response.trails?.length || 0} trails within map bounds`);
-      } else {
-        // Traditional paginated fetching (fallback)
-        response = await TrailService.getTrails({
-          limit,
-          offset,
-          search,
-          difficulty,
-          style
-        });
-        setSearchInfo({ method: 'traditional' });
-        console.log(`Fetched ${response.trails?.length || 0} trails (traditional pagination, limit: ${limit})`);
+        console.log(`Fetched ${response.trails?.length || 0} trails within map bounds`)
+      }
+      else {
+        console.error('Either location or bounds must be provided to fetch trails.');
+        setError('Either location or bounds must be provided to fetch trails.');
+        setTrails([]);
+        setLoading(false);
+        return;
       }
       
       if (response.success) {

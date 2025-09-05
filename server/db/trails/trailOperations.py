@@ -28,7 +28,7 @@ class TrailOperations:
                     'description': trail.get('description', ''),
                     'difficulty': trail.get('difficulty', 'unknown'),  # Note: using 'difficulty' to match table
                     'style': trail.get('style', 'unknown'),
-                    'coordinates': json.dumps(trail.get('coordinates', [])),  # Convert to JSON string
+                    'coordinates': trail.get('coordinates', []),  # <-- keep as list for JSONB
                     'osm_id': trail.get('osm_id', ''),
                     'osm_type': trail.get('osm_type', '')
                 }

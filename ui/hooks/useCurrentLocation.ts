@@ -20,11 +20,11 @@ interface UseCurrentLocationOptions {
 export function useCurrentLocation(options: UseCurrentLocationOptions = {}) {
   const {
     enableHighAccuracy = true,
-    timeout = 15000, // 15 seconds
-    maximumAge = 10000, // 10 seconds
-    distanceInterval = 1, // 1 meter
-    timeInterval = 1000, // 1 second
-    watchPosition = false, // Whether to watch position changes, no just get the current location once
+    timeout = 15000,
+    maximumAge = 10000,
+    distanceInterval = 1,
+    timeInterval = 1000,
+    watchPosition = false,
   } = options;
 
   const [state, setState] = useState<LocationState>({

@@ -75,7 +75,7 @@ RETURNS TABLE(
     style text,
     coordinates text,
     created_at timestamp with time zone,
-    created_by uuid,
+    created_by text,
     distance_from_start double precision
 ) AS $$
 BEGIN
