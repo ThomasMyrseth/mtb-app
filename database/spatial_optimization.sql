@@ -1,6 +1,10 @@
 -- 1. Enable PostGIS extension (if not already enabled)
 CREATE EXTENSION IF NOT EXISTS postgis;
 
+-- Drop the existing function
+  DROP FUNCTION get_trails_in_bounds(double precision, double 
+  precision, double precision, double precision);
+  
 -- 2. Add geometry column to trails table for efficient spatial queries
 ALTER TABLE trails 
 ADD COLUMN IF NOT EXISTS geom geometry(LineString, 4326);
@@ -115,7 +119,7 @@ RETURNS TABLE(
     style text,
     coordinates jsonb,
     created_at timestamp with time zone,
-    created_by uuid
+    created_by text
 ) AS $$
 BEGIN
     RETURN QUERY

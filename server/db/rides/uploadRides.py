@@ -9,7 +9,7 @@ from db.createClient import supabase
 from time import time
 from werkzeug.datastructures import FileStorage
 
-def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]], uploaded_files: List[FileStorage]) -> None:
+def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]], uploaded_files: List[FileStorage], trailIds :List[str]) -> None:
 
     try:
         # Handle timestamp conversion - your data appears to be ISO strings, not Unix timestamps
@@ -118,3 +118,13 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
     except Exception as e:
         logging.error(f"Error uploading ride data: {e}")
         raise Exception(f"Error uploading ride data: {e}")
+    
+    try:
+        for trailId in trailIds:
+            supabase.table('rides_at_trails').insert({
+                "ride_id": ride.get("id"),
+                "trail_id": trailId
+            }).execute()
+    except Exception as e:
+        logging.error(f"Error linking ride to trails: {e}")
+        raise Exception(f"Error linking ride to trails: {e}")
