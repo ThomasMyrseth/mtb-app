@@ -22,9 +22,8 @@ def sync_trails_in_bounds():
     }
     If no bounds provided, defaults to Oslo area
     """
-    # data = request.get_json()
-    # bounds = data.get('bounds') if data else None
-    bounds = None
+    data = request.get_json()
+    bounds = data.get('bounds') if data else None
     
     if bounds:
         # Validate bounds

@@ -337,13 +337,16 @@ class TrailOperations:
                     filtered_trails.append(trail)
                 trails = filtered_trails
             
-            # Parse coordinates JSON for each trail
+            # Parse coordinates for each trail (already parsed from PostGIS JSONB)
             for trail in trails:
                 if trail.get('coordinates'):
-                    try:
-                        trail['coordinates'] = json.loads(trail['coordinates'])
-                    except json.JSONDecodeError:
-                        trail['coordinates'] = []
+                    # PostGIS returns JSONB as parsed objects, not strings
+                    if isinstance(trail['coordinates'], str):
+                        try:
+                            trail['coordinates'] = json.loads(trail['coordinates'])
+                        except json.JSONDecodeError:
+                            trail['coordinates'] = []
+                    # If it's already a list/array, keep it as is
             
             return trails
             
@@ -392,13 +395,16 @@ class TrailOperations:
                     filtered_trails.append(trail)
                 trails = filtered_trails
             
-            # Parse coordinates JSON for each trail
+            # Parse coordinates for each trail (already parsed from PostGIS JSONB)
             for trail in trails:
                 if trail.get('coordinates'):
-                    try:
-                        trail['coordinates'] = json.loads(trail['coordinates'])
-                    except json.JSONDecodeError:
-                        trail['coordinates'] = []
+                    # PostGIS returns JSONB as parsed objects, not strings
+                    if isinstance(trail['coordinates'], str):
+                        try:
+                            trail['coordinates'] = json.loads(trail['coordinates'])
+                        except json.JSONDecodeError:
+                            trail['coordinates'] = []
+                    # If it's already a list/array, keep it as is
             
             return trails
             
@@ -430,13 +436,16 @@ class TrailOperations:
             
             trails = result.data if result.data else []
             
-            # Parse coordinates JSON for each trail
+            # Parse coordinates for each trail (already parsed from PostGIS JSONB)
             for trail in trails:
                 if trail.get('coordinates'):
-                    try:
-                        trail['coordinates'] = json.loads(trail['coordinates'])
-                    except json.JSONDecodeError:
-                        trail['coordinates'] = []
+                    # PostGIS returns JSONB as parsed objects, not strings
+                    if isinstance(trail['coordinates'], str):
+                        try:
+                            trail['coordinates'] = json.loads(trail['coordinates'])
+                        except json.JSONDecodeError:
+                            trail['coordinates'] = []
+                    # If it's already a list/array, keep it as is
                         
                 # Add distance_from_start for debugging/optimization
                 # The distance is already calculated by the PostGIS function
