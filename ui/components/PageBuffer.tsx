@@ -3,14 +3,14 @@ import { View } from 'react-native';
 
 // Import your page components
 import FeedPage from '@/app/feed/index';
+import FriendsPage from '@/app/friends';
 import ProfilePage from '@/app/profile/index';
 import RecordPage from '@/app/record/index';
 import AuthIndexPage from '@/app/auth/login';
 import HeatmapScreen from '@/app/heatmap';
-import LeaderboardScreen from '@/app/leaderboard';
 import { UserProfile } from '@/components/ui/userProfile';
 
-type PageName = 'feed' | 'profile' | 'record' | 'auth/login' | 'heatmap' | 'leaderboard' | 'userProfile';
+type PageName = 'feed' | 'friends' | 'profile' | 'record' | 'auth/login' | 'heatmap' | 'userProfile';
 
 interface PageParams {
   userId?: string;
@@ -73,6 +73,16 @@ export function PageBuffer() {
         <FeedPage />
       </View>
 
+      {/* Friends Page - Always rendered but hidden/shown based on currentPage */}
+      <View 
+        style={{ 
+          flex: 1,
+          display: currentPage === 'friends' ? 'flex' : 'none'
+        }}
+      >
+        <FriendsPage />
+      </View>
+
       {/* Profile Page - Always rendered but hidden/shown based on currentPage */}
       <View 
         style={{ 
@@ -113,14 +123,6 @@ export function PageBuffer() {
         <HeatmapScreen />
       </View>
 
-      <View
-        style={{ 
-          flex: 1,
-          display: currentPage === 'leaderboard' ? 'flex' : 'none'
-        }}
-      >
-        <LeaderboardScreen />
-      </View>
 
       {/* User Profile Page */}
       <View

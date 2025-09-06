@@ -98,16 +98,16 @@ export const TopNavigationBar = forwardRef<TopNavigationBarRef>((props, ref) => 
 
           <Pressable 
             className="mx-4" 
+            onPress={() => setCurrentPage('friends')}
+          >
+            <Text className='text-white font-semibold'>Friends</Text>
+          </Pressable>
+
+          <Pressable 
+            className="mx-4" 
             onPress={() => setCurrentPage('heatmap')}
           >
             <Text className='text-white font-semibold'>Heatmap</Text>
-          </Pressable>
-
-          <Pressable
-            className="mx-4" 
-            onPress={() => setCurrentPage('leaderboard')}
-          >
-            <Text className='text-white font-semibold'>Leaders</Text>
           </Pressable>
           
         </ScrollView>
