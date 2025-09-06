@@ -73,6 +73,7 @@ export default function ProfilePage() {
               likes={ride.total_likes}
               rideData={ride.ride_data}
               trails={ride.trails}
+              userId={ride.user.id}
             />
           ))}
         </View>

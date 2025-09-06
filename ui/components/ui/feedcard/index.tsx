@@ -14,7 +14,10 @@ import { RideData } from "@/types/rideData";
 import { Trail } from "@/types/post";
 import { MapBox } from "../map/mapBox";
 import { ElevationChart, SpeedChart } from "../charts";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLikeActions } from "@/hooks/data/fetch/useLikeActions";
+import { useUserContext } from "@/app/context/userContext";
+import { usePageBufferContext } from "@/components/PageBuffer";
 
 interface PostProps {
   id: string;
@@ -30,6 +33,7 @@ interface PostProps {
   likes?: number;
   rideData: RideData[];
   trails?: Trail[];
+  userId?: string;
 }
 
 
@@ -44,14 +48,21 @@ export function FeedCard({
     location,
     likes = 0,
     rideData,
-    trails = []
+    trails = [],
+    userId
 }: PostProps) {
     const [showSpeed, setShowSpeed] = useState(false);
     const [showElevation, setShowElevation] = useState(false);
     const [imageLoadingStates, setImageLoadingStates] = useState<{[key: number]: boolean}>({});
     const [imageErrors, setImageErrors] = useState<{[key: number]: boolean}>({});
+    const [isLiked, setIsLiked] = useState(false);
+    const [likeCount, setLikeCount] = useState(likes);
     const [, avgSpeed, maxSpeed] = calculateSpeed(rideData);
     const chartData = processChartData(rideData);
+    
+    const { user } = useUserContext();
+    const { toggleLike, checkLikeStatus, loading: likeLoading } = useLikeActions();
+    const { setCurrentPage } = usePageBufferContext();
 
     const handleImageLoad = (index: number) => {
         setImageLoadingStates(prev => ({ ...prev, [index]: false }));
@@ -66,6 +77,52 @@ export function FeedCard({
         setImageLoadingStates(prev => ({ ...prev, [index]: true }));
     };
 
+    const handleLike = async () => {
+        if (!user || likeLoading) return;
+        
+        // Optimistic update
+        const newLikedState = !isLiked;
+        setIsLiked(newLikedState);
+        setLikeCount(prev => newLikedState ? prev + 1 : prev - 1);
+        
+        try {
+            await toggleLike(id, isLiked);
+        } catch (error) {
+            // Revert optimistic update on error
+            setIsLiked(isLiked);
+            setLikeCount(likes);
+            console.error('Failed to toggle like:', error);
+        }
+    };
+
+    const handleProfilePress = () => {
+        if (!userId) return;
+        
+        if (userId === user?.id) {
+            // Navigate to own profile page
+            setCurrentPage('profile');
+        } else {
+            // Navigate to other user's profile
+            setCurrentPage('userProfile', { userId });
+        }
+    };
+
+    // Check like status on component mount
+    useEffect(() => {
+        const checkStatus = async () => {
+            if (user && id) {
+                try {
+                    const status = await checkLikeStatus(id, user.id);
+                    setIsLiked(status);
+                } catch (error) {
+                    console.error('Failed to check like status:', error);
+                }
+            }
+        };
+        
+        checkStatus();
+    }, [id, user]);
+
     return (
         <BlurView
             intensity={70}
@@ -75,7 +132,11 @@ export function FeedCard({
         >
             <VStack className="items-start gap-2 w-full">
 
-                <View className="flex flex-row items-center gap-4">
+                <TouchableOpacity 
+                    className="flex flex-row items-center gap-4"
+                    onPress={handleProfilePress}
+                    disabled={!userId}
+                >
                     <Avatar size="md">
                         <AvatarFallbackText>
                             {firstname.charAt(0).toUpperCase()}{lastname.charAt(0).toUpperCase()}
@@ -84,7 +145,7 @@ export function FeedCard({
                     </Avatar>
 
                     <Heading className="text-lg font-bold">{firstname} {lastname}</Heading>
-                </View>
+                </TouchableOpacity>
 
                 <Heading size="3xl">{title}</Heading>
                 <Text className="flex flex-rowtext-sm text-white items-center justify-center"><LocateIcon/>{location}</Text>
@@ -306,7 +367,20 @@ export function FeedCard({
 
             <Divider className="my-4" />
 
-            <Text className="flex flex-row items-center justify-center"><Heart/>{likes}</Text>
+            <TouchableOpacity 
+                className="flex flex-row items-center justify-center gap-2 p-2"
+                onPress={handleLike}
+                disabled={likeLoading || !user}
+            >
+                <Heart 
+                    color={isLiked ? "#ef4444" : "white"} 
+                    fill={isLiked ? "#ef4444" : "none"}
+                    size={20}
+                />
+                <Text className="text-white">
+                    {likeLoading ? "..." : likeCount}
+                </Text>
+            </TouchableOpacity>
         </BlurView>
     );
 }

@@ -51,6 +51,140 @@ def getMyRides(user_id: str) -> List[Dict[str, Any]]:
     return posts
 
 
+def getUserPublicRides(target_user_id: str) -> List[Dict[str, Any]]:
+    """
+    Fetch all public rides for a specific user (for viewing their profile).
+    This is different from getMyRides as it gets rides for any user, not just the current logged-in user.
+    
+    Args:
+        target_user_id: The ID of the user whose public rides to fetch
+        
+    Returns:
+        List of Post dictionaries with nested user, ride, and rideData structure
+    """
+    try:
+        # Use the same RPC function but for the target user
+        resp = supabase.rpc('get_my_posts', {'input_user_id': target_user_id, 'number_of_posts': 20, 'post_offset': 0}).execute()
+        posts = resp.data or []
+    except Exception as e:
+        logging.error(f"Error retrieving public rides for user {target_user_id}: {e}")
+        return []
+
+    # Add image URLs to each post (same logic as getMyRides)
+    if posts:
+        # Collect all the ride IDs from the posts
+        user_ride_map = {}  # {"user_id": [ride_id1, ride_id2, ...]}
+        for post in posts:
+            # Extract from nested structure
+            post_user_id = post.get("ride", {}).get("user_id")
+            post_id = post.get("ride", {}).get("id")
+            
+            if post_user_id and post_id:
+                if post_user_id not in user_ride_map:
+                    user_ride_map[post_user_id] = []
+                user_ride_map[post_user_id].append(post_id)
+        
+        # Get all the imageUrls for the rides
+        image_urls_map = getImageUrlsForRides(user_ride_map)  # {user_id: {ride_id: [image_urls]}}
+        
+        # Add imageUrls to each post
+        for post in posts:
+            post_user_id = post.get("ride", {}).get("user_id")
+            post_id = post.get("ride", {}).get("id")
+            if post_user_id and post_id:
+                post["ride"]["imageUrls"] = image_urls_map.get(post_user_id, {}).get(post_id, [])
+
+    return posts
+
+
+def getFriendsPostsForUser(user_id: str, post_offset: int = 0, number_of_posts: int = 100) -> tuple:
+    """
+    Get posts from users that the current user is following (friends feed).
+    
+    Args:
+        user_id: The ID of the requesting user
+        post_offset: Pagination offset
+        number_of_posts: Number of posts to fetch
+        
+    Returns:
+        Tuple of (myLatestPost, friendsPosts)
+    """
+    # Step 1: Get user's latest public ride (same as regular feed)
+    my_latest_post = None
+    try:
+        resp = supabase.rpc('get_my_latest_post', {'user_id': user_id}).execute()
+        my_latest_post = resp.data if resp.data else None
+    except Exception as e:
+        logging.error(f"Error retrieving latest ride for user {user_id}: {e}")
+
+    # Step 2: Get users that current user is following
+    following_user_ids = []
+    try:
+        resp = supabase.table('follows').select('user_being_followed').eq('follower_user_id', user_id).execute()
+        following_data = resp.data or []
+        following_user_ids = [follow['user_being_followed'] for follow in following_data]
+        print(f"User {user_id} is following {len(following_user_ids)} users: {following_user_ids}")
+    except Exception as e:
+        logging.error(f"Error retrieving following list for user {user_id}: {e}")
+
+    # Step 3: Get posts from followed users
+    friends_posts = []
+    if following_user_ids:  # Only query if user is following someone
+        try:
+            # Get posts from all followed users
+            resp = supabase.rpc('get_latest_posts', {
+                'number_of_posts': number_of_posts, 
+                'post_offset': post_offset
+            }).execute()
+            all_posts = resp.data or []
+            
+            # Filter to only include posts from followed users
+            friends_posts = []
+            for post in all_posts:
+                post_user_id = post.get("ride", {}).get("user_id")
+                if post_user_id in following_user_ids:
+                    friends_posts.append(post)
+                    
+            print(f"Retrieved {len(friends_posts)} friends posts from {len(following_user_ids)} followed users")
+        except Exception as e:
+            logging.error(f"Error retrieving friends posts: {e}")
+
+    # Step 4: Add image URLs to posts
+    if friends_posts:
+        # Collect all the userIds from the posts
+        user_ride_map = {}  # {"user_id": [ride_id1, ride_id2, ...]}
+        for post in friends_posts:
+            # Extract from nested structure
+            post_user_id = post.get("ride", {}).get("user_id")
+            post_id = post.get("ride", {}).get("id")
+            
+            if post_user_id and post_id:
+                if post_user_id not in user_ride_map:
+                    user_ride_map[post_user_id] = []
+                user_ride_map[post_user_id].append(post_id)
+        
+        # Get all the imageUrls for the rides
+        image_urls_map = getImageUrlsForRides(user_ride_map)
+        
+        # Add imageUrls to each post
+        for post in friends_posts:
+            post_user_id = post.get("ride", {}).get("user_id")
+            post_id = post.get("ride", {}).get("id")
+            if post_user_id and post_id:
+                post["ride"]["imageUrls"] = image_urls_map.get(post_user_id, {}).get(post_id, [])
+    
+    # Step 5: Add images to user's latest post if it exists
+    if my_latest_post:
+        user_ride_id = my_latest_post.get("ride", {}).get("id")
+        if user_ride_id:
+            # Create the expected dictionary structure
+            user_ride_map = {user_id: [user_ride_id]}  
+            image_urls_map = getImageUrlsForRides(user_ride_map) 
+            my_latest_post["ride"]["imageUrls"] = image_urls_map.get(user_id, {}).get(user_ride_id, []) 
+
+    return my_latest_post, friends_posts
+
+
 def getLatestPostsOnPlatform(user_id: str, post_offset: int = 0, number_of_posts :int = 100) -> tuple:
     """
     Get the latest public posts on the platform, with user's latest post first.

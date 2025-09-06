@@ -12,7 +12,7 @@ def addFollowing(user_id: str, user_to_follow_id: str):
     """
     try:
         # Check if the relationship already exists
-        existing = supabase.table('follows').select('*').eq('follower_user_id', user_id).eq('user_being_followed', user_to_follow_id).execute()
+        existing = supabase.table('follows').select('*').eq('follows_user', user_id).eq('user_being_followed', user_to_follow_id).execute()
         
         if existing.data:
             logging.info(f"Follow relationship already exists: {user_id} already follows {user_to_follow_id}")

@@ -59,6 +59,7 @@ export default function Home() {
           likes={myLatestPost.total_likes}
           rideData={myLatestPost.ride_data}
           trails={myLatestPost.trails}
+          userId={myLatestPost.user.id}
         />
       )}
 
@@ -78,6 +79,7 @@ export default function Home() {
             likes={post.total_likes}
             rideData={post.ride_data}
             trails={post.trails}
+            userId={post.user.id}
         />
       ))}
         </ScrollView>

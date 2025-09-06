@@ -77,6 +77,7 @@ export function Profile(profile: ProfilePageProps) {
                     id={ride.id}
                     rideData={[]}
                     trails={ride.trails}
+                    userId={profile.id}
                     />
                 ))
             ) : 

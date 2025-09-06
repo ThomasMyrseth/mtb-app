@@ -14,6 +14,7 @@ import { RideService } from '@/api/services/rideService';
 // Import context providers
 import { UserProvider } from '@/app/context/userContext';
 import { FeedProvider } from '@/app/context/feedContext';
+import { FriendsFeedProvider } from '@/app/context/friendsFeedContext';
 import { RidesProvider } from '@/app/context/ridesContext';
 import { AllRidesEverProvider } from '@/app/context/allRidesEverContext';
 import { TrailsProvider } from '@/app/context/trailsContext';
@@ -53,26 +54,28 @@ export default function Layout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <UserProvider>
         <FeedProvider>
-          <RidesProvider>
-            <AllRidesEverProvider>
-              <TrailsProvider>
-                  <FollowersProvider>
-                  <PageBufferProvider initialPage="feed">
-                    <GluestackUIProvider mode="system">
-                      <StatusBar hidden={true} />
-                      <View 
-                        style={{ flex: 1 }}
-                        onTouchStart={handleUserInteraction}
-                      >
-                        <PageBuffer />
-                        <BottomNavigationBar ref={navRef} />
-                      </View>
-                    </GluestackUIProvider>
-                  </PageBufferProvider>
-                </FollowersProvider>
-              </TrailsProvider>
-            </AllRidesEverProvider>
-          </RidesProvider>
+          <FriendsFeedProvider>
+            <RidesProvider>
+              <AllRidesEverProvider>
+                <TrailsProvider>
+                    <FollowersProvider>
+                    <PageBufferProvider initialPage="feed">
+                      <GluestackUIProvider mode="system">
+                        <StatusBar hidden={true} />
+                        <View 
+                          style={{ flex: 1 }}
+                          onTouchStart={handleUserInteraction}
+                        >
+                          <PageBuffer />
+                          <BottomNavigationBar ref={navRef} />
+                        </View>
+                      </GluestackUIProvider>
+                    </PageBufferProvider>
+                  </FollowersProvider>
+                </TrailsProvider>
+              </AllRidesEverProvider>
+            </RidesProvider>
+          </FriendsFeedProvider>
         </FeedProvider>
       </UserProvider>
     </GestureHandlerRootView>
