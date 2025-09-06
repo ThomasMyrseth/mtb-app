@@ -51,6 +51,52 @@ def getMyRides(user_id: str) -> List[Dict[str, Any]]:
     return posts
 
 
+def getUserPublicRides(target_user_id: str) -> List[Dict[str, Any]]:
+    """
+    Fetch all public rides for a specific user (for viewing their profile).
+    This is different from getMyRides as it gets rides for any user, not just the current logged-in user.
+    
+    Args:
+        target_user_id: The ID of the user whose public rides to fetch
+        
+    Returns:
+        List of Post dictionaries with nested user, ride, and rideData structure
+    """
+    try:
+        # Use the same RPC function but for the target user
+        resp = supabase.rpc('get_my_posts', {'input_user_id': target_user_id, 'number_of_posts': 20, 'post_offset': 0}).execute()
+        posts = resp.data or []
+    except Exception as e:
+        logging.error(f"Error retrieving public rides for user {target_user_id}: {e}")
+        return []
+
+    # Add image URLs to each post (same logic as getMyRides)
+    if posts:
+        # Collect all the ride IDs from the posts
+        user_ride_map = {}  # {"user_id": [ride_id1, ride_id2, ...]}
+        for post in posts:
+            # Extract from nested structure
+            post_user_id = post.get("ride", {}).get("user_id")
+            post_id = post.get("ride", {}).get("id")
+            
+            if post_user_id and post_id:
+                if post_user_id not in user_ride_map:
+                    user_ride_map[post_user_id] = []
+                user_ride_map[post_user_id].append(post_id)
+        
+        # Get all the imageUrls for the rides
+        image_urls_map = getImageUrlsForRides(user_ride_map)  # {user_id: {ride_id: [image_urls]}}
+        
+        # Add imageUrls to each post
+        for post in posts:
+            post_user_id = post.get("ride", {}).get("user_id")
+            post_id = post.get("ride", {}).get("id")
+            if post_user_id and post_id:
+                post["ride"]["imageUrls"] = image_urls_map.get(post_user_id, {}).get(post_id, [])
+
+    return posts
+
+
 def getLatestPostsOnPlatform(user_id: str, post_offset: int = 0, number_of_posts :int = 100) -> tuple:
     """
     Get the latest public posts on the platform, with user's latest post first.

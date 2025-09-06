@@ -10,6 +10,7 @@ import { Text } from '../text';
 import { Pressable } from '../pressable';
 import { BlurView } from 'expo-blur';
 import { usePageBuffer } from '../../PageBuffer';
+import { Pre } from '@expo/html-elements';
 
 export interface TopNavigationBarRef {
   triggerHideShow: () => void;
@@ -94,26 +95,19 @@ export const TopNavigationBar = forwardRef<TopNavigationBarRef>((props, ref) => 
           >
             <Text className='text-white font-semibold'>Feed</Text>
           </Pressable>
-          
-          {/* <Pressable 
-            className="mx-4" 
-            onPress={() => {router.push('/leaders')}}
-          >
-            <Text className='text-white font-semibold'>Leaders</Text>
-          </Pressable>
-          
-          <Pressable 
-            className="mx-4" 
-            onPress={() => {router.push('/friends')}}
-          >
-            <Text className='text-white font-semibold'>Friends</Text>
-          </Pressable> */}
 
           <Pressable 
             className="mx-4" 
             onPress={() => setCurrentPage('heatmap')}
           >
             <Text className='text-white font-semibold'>Heatmap</Text>
+          </Pressable>
+
+          <Pressable
+            className="mx-4" 
+            onPress={() => setCurrentPage('leaderboard')}
+          >
+            <Text className='text-white font-semibold'>Leaders</Text>
           </Pressable>
           
         </ScrollView>

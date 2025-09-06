@@ -7,12 +7,19 @@ import ProfilePage from '@/app/profile/index';
 import RecordPage from '@/app/record/index';
 import AuthIndexPage from '@/app/auth/login';
 import HeatmapScreen from '@/app/heatmap';
+import LeaderboardScreen from '@/app/leaderboard';
+import { UserProfile } from '@/components/ui/userProfile';
 
-type PageName = 'feed' | 'profile' | 'record' | 'auth/login' | 'heatmap';
+type PageName = 'feed' | 'profile' | 'record' | 'auth/login' | 'heatmap' | 'leaderboard' | 'userProfile';
+
+interface PageParams {
+  userId?: string;
+}
 
 interface PageBufferContextType {
   currentPage: PageName;
-  setCurrentPage: (page: PageName) => void;
+  pageParams?: PageParams;
+  setCurrentPage: (page: PageName, params?: PageParams) => void;
 }
 
 const PageBufferContext = createContext<PageBufferContextType | undefined>(undefined);
@@ -25,6 +32,11 @@ export function usePageBuffer() {
   return context;
 }
 
+// Create a separate hook for easier access
+export function usePageBufferContext() {
+  return usePageBuffer();
+}
+
 interface PageBufferProviderProps {
   children: ReactNode;
   initialPage?: PageName;
@@ -32,16 +44,22 @@ interface PageBufferProviderProps {
 
 export function PageBufferProvider({ children, initialPage = 'feed' }: PageBufferProviderProps) {
   const [currentPage, setCurrentPage] = useState<PageName>(initialPage);
+  const [pageParams, setPageParams] = useState<PageParams | undefined>();
+
+  const handleSetCurrentPage = (page: PageName, params?: PageParams) => {
+    setCurrentPage(page);
+    setPageParams(params);
+  };
 
   return (
-    <PageBufferContext.Provider value={{ currentPage, setCurrentPage }}>
+    <PageBufferContext.Provider value={{ currentPage, pageParams, setCurrentPage: handleSetCurrentPage }}>
       {children}
     </PageBufferContext.Provider>
   );
 }
 
 export function PageBuffer() {
-  const { currentPage } = usePageBuffer();
+  const { currentPage, pageParams } = usePageBuffer();
 
   return (
     <View style={{ flex: 1 }}>
@@ -93,6 +111,25 @@ export function PageBuffer() {
         }}
       >
         <HeatmapScreen />
+      </View>
+
+      <View
+        style={{ 
+          flex: 1,
+          display: currentPage === 'leaderboard' ? 'flex' : 'none'
+        }}
+      >
+        <LeaderboardScreen />
+      </View>
+
+      {/* User Profile Page */}
+      <View
+        style={{ 
+          flex: 1,
+          display: currentPage === 'userProfile' ? 'flex' : 'none'
+        }}
+      >
+        {pageParams?.userId && <UserProfile userId={pageParams.userId} />}
       </View>
     </View>
   );

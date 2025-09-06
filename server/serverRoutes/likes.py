@@ -1,0 +1,39 @@
+from operator import add
+from flask import request, jsonify, Blueprint
+from auth.tokenUtils import requireSupabaseAuth
+
+likes = Blueprint('likes', __name__, url_prefix='/likes')
+
+from db.likes.getLikes import getLikesFor
+@likes.route('/<ride_id>', methods=['GET'])
+@requireSupabaseAuth
+def get_likes(ride_id):
+    try:
+        likes = getLikesFor(ride_id)
+        return jsonify(likes), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+    
+from db.likes.addLikes import addLikeToPost
+from db.likes.removeLikes import removeLikeFromPost
+@likes.route('/', methods=['POST'])
+@requireSupabaseAuth
+def add_like():
+    user_id = request.uid  # Get user_id from the auth decorator
+    ride_id = request.json.get('ride_id')
+    try:
+        res = addLikeToPost(ride_id, user_id)
+        return jsonify(res), 201
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@likes.route('/', methods=['DELETE'])
+@requireSupabaseAuth
+def remove_like():
+    user_id = request.uid  # Get user_id from the auth decorator
+    ride_id = request.json.get('ride_id')
+    try:
+        res = removeLikeFromPost(ride_id, user_id)
+        return jsonify(res), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
