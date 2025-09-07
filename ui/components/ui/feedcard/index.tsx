@@ -7,7 +7,7 @@ import { calculateSpeed } from "./calculateSpeed";
 import { processChartData } from "./processChartData";
 import { Text } from "../text";
 import { Heading } from "../heading";
-import { BlurView } from 'expo-blur';
+import { LiquidGlass } from '../liquid-glass';
 import { ScrollView, View, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Heart, LocateIcon } from "lucide-react-native";
 import { RideData } from "@/types/rideData";
@@ -124,11 +124,10 @@ export function FeedCard({
     }, [id, user]);
 
     return (
-        <BlurView
-            intensity={70}
-            tint="default"
-            blurReductionFactor={6}
-            className="m-4 p-4 rounded-xl overflow-hidden"
+        <LiquidGlass
+            variant="elevated"
+            intensity="medium"
+            className="m-4 p-4"
         >
             <VStack className="items-start gap-2 w-full">
 
@@ -381,6 +380,6 @@ export function FeedCard({
                     {likeLoading ? "..." : likeCount}
                 </Text>
             </TouchableOpacity>
-        </BlurView>
+        </LiquidGlass>
     );
 }
