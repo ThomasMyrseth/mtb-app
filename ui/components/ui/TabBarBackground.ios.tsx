@@ -1,14 +1,12 @@
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
-import { BlurView } from 'expo-blur';
+import { LiquidGlass } from './liquid-glass';
 import { StyleSheet } from 'react-native';
 
 export default function BlurTabBarBackground() {
   return (
-    <BlurView
-      // System chrome material automatically adapts to the system's theme
-      // and matches the native tab bar appearance on iOS.
-      tint="systemChromeMaterial"
-      intensity={100}
+    <LiquidGlass
+      variant="subtle"
+      intensity="light"
       style={StyleSheet.absoluteFill}
     />
   );

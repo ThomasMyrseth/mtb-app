@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Text } from '../text';
 import { Heading } from '../heading';
 import { GroupedRidesRecord } from '@/types/rideData';
-import { BlurView } from 'expo-blur';
+import { LiquidGlass } from '../liquid-glass';
 
 interface RideStatsProps {
   rides: GroupedRidesRecord;
@@ -50,7 +50,7 @@ export function RideStats({ rides, className = '' }: RideStatsProps) {
   }, 0);
 
   return (
-    <BlurView intensity={20} tint="dark" blurReductionFactor={6} className={` rounded-xl p-4 shadow-lg ${className}`}>
+    <LiquidGlass variant="default" intensity="medium" className={`p-4 ${className}`}>
       <Heading size="lg" className="text-white mb-3 font-semibold">Ride Statistics</Heading>
       
       <View className="flex-row justify-between mb-2">
@@ -72,6 +72,6 @@ export function RideStats({ rides, className = '' }: RideStatsProps) {
         <Text className="text-white">Max Altitude:</Text>
         <Text className="text-white font-semibold">{maxAltitude.toFixed(0)} m</Text>
       </View>
-    </BlurView>
+    </LiquidGlass>
   );
 }

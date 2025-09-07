@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Text } from '../text';
 import { Pressable } from '../pressable';
-import { BlurView } from 'expo-blur';
+import { LiquidGlass } from '../liquid-glass';
 import { usePageBuffer } from '../../PageBuffer';
 
 export interface BottomNavigationBarRef {
@@ -17,7 +17,7 @@ export const BottomNavigationBar = forwardRef<BottomNavigationBarRef>((props, re
     <View 
       className='absolute bottom-8 left-0 right-0 h-16 bg-transparent shadow-lg items-center justify-center'
     >
-      <BlurView intensity={20} tint="dark" blurReductionFactor={6} className='m-4 rounded-full overflow-hidden w-2/3 '>
+      <LiquidGlass variant="subtle" intensity="light" className='m-4 rounded-full w-2/3'>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -40,7 +40,7 @@ export const BottomNavigationBar = forwardRef<BottomNavigationBarRef>((props, re
             <Text className='text-white'>Login</Text>
           </Pressable>
         </ScrollView>
-      </BlurView>
+      </LiquidGlass>
     </View>
   );
 });

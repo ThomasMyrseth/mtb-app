@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, TouchableOpacity } from 'react-native';
-import { BlurView } from 'expo-blur';
+import { LiquidGlass } from '../liquid-glass';
 import { HStack } from '../hstack';
 import { VStack } from '../vstack';
 import { Text } from '../text';
@@ -67,7 +67,9 @@ export function TrailFilterPanel({
   };
 
   return (
-    <BlurView 
+    <LiquidGlass
+      variant="elevated"
+      intensity="medium" 
       intensity={20} 
       tint="dark" 
       blurReductionFactor={6} 
@@ -182,6 +184,6 @@ export function TrailFilterPanel({
           </VStack>
         </VStack>
       </VStack>
-    </BlurView>
+    </LiquidGlass>
   );
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, View, TouchableOpacity, Dimensions } from 'react-native';
-import { BlurView } from 'expo-blur';
+import { LiquidGlass } from '../liquid-glass';
 import { Heading } from '../heading';
 import { Text } from '../text';
 import { Button, ButtonText } from '../button';
@@ -76,15 +76,13 @@ export function ConfirmationModal({
           onPress={() => {}} // Prevent modal close when tapping inside
           style={{ maxWidth: Math.min(screenWidth - 40, 400) }}
         >
-          <BlurView
-            intensity={70}
-            tint="default"
-            blurReductionFactor={6}
+          <LiquidGlass
+            variant="elevated"
+            intensity="strong"
             style={{
               borderRadius: 16,
               padding: 24,
               minWidth: 280,
-              overflow: 'hidden',
             }}
           >
             <VStack className="items-center gap-4">
@@ -145,7 +143,7 @@ export function ConfirmationModal({
                 </Button>
               </HStack>
             </VStack>
-          </BlurView>
+          </LiquidGlass>
         </TouchableOpacity>
       </TouchableOpacity>
     </Modal>

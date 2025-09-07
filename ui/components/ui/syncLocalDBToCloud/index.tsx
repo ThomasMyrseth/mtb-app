@@ -8,7 +8,7 @@ import { HStack } from "../hstack";
 import { Heading } from "../heading";
 import { Spinner } from "../spinner";
 import { ConfirmationModal } from "../confirmationModal";
-import { BlurView } from 'expo-blur';
+import { LiquidGlass } from '../liquid-glass';
 import { Cloud, CloudOff, Trash2, CheckCircle, XCircle, X } from "lucide-react-native";
 import api from "@/api/axios/axios-api";
 import mime from "mime";
@@ -69,17 +69,16 @@ export const SyncLocalDBToCloud = () => {
     // Show loading state
     if (loading) {
         return (
-            <BlurView
-                intensity={70}
-                tint="default"
-                blurReductionFactor={6}
-                className="m-4 p-4 rounded-xl overflow-hidden"
+            <LiquidGlass
+                variant="default"
+                intensity="medium"
+                className="m-4 p-4"
             >
                 <HStack className="items-center gap-3">
                     <Spinner size="small" />
                     <Text className="text-gray-600">Checking for unsynced rides...</Text>
                 </HStack>
-            </BlurView>
+            </LiquidGlass>
         );
     }
 
@@ -271,11 +270,10 @@ export const SyncLocalDBToCloud = () => {
 
     return (
         <>
-            <BlurView
-                intensity={70}
-                tint="default"
-                blurReductionFactor={6}
-                className="m-4 p-6 rounded-xl overflow-hidden"
+            <LiquidGlass
+                variant="default"
+                intensity="medium"
+                className="m-4 p-6"
             >
                 <VStack className="gap-4">
                     {/* Header */}
@@ -349,7 +347,7 @@ export const SyncLocalDBToCloud = () => {
                         Sync uploads your rides to the cloud. Delete removes them from your device permanently.
                     </Text>
                 </VStack>
-            </BlurView>
+            </LiquidGlass>
 
             {/* Confirmation Modal */}
             <ConfirmationModal
@@ -451,10 +449,10 @@ const NewTrailModal: React.FC<NewTrailModalProps> = ({
             statusBarTranslucent
         >
             <View className="flex-1 bg-black/50 justify-center items-center p-4">
-                <BlurView
-                    intensity={80}
-                    tint="light"
-                    className="w-full max-w-md rounded-2xl overflow-hidden"
+                <LiquidGlass
+                    variant="elevated"
+                    intensity="strong"
+                    className="w-full max-w-md"
                 >
                     <View className="p-6">
                         {/* Header */}
@@ -570,7 +568,7 @@ const NewTrailModal: React.FC<NewTrailModalProps> = ({
                             </HStack>
                         </VStack>
                     </View>
-                </BlurView>
+                </LiquidGlass>
             </View>
         </Modal>
     );
