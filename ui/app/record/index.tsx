@@ -4,7 +4,7 @@ import { Text } from '@/components/ui/text';
 import * as Location from 'expo-location';
 import { Button } from '@/components/ui/button';
 import { LocationService } from '@/api/services/locationService';
-import { BlurView } from 'expo-blur';
+import { LiquidGlass } from '@/components/ui/liquid-glass';
 import { VStack } from '@/components/ui/vstack';
 import RadialGradient from 'react-native-radial-gradient';
 import { Play, Square, UploadCloudIcon } from 'lucide-react-native';
@@ -176,10 +176,10 @@ export default function RecordPage() {
         statusBarTranslucent={true}
       >
         <View className="flex-1 justify-center items-center">
-          <BlurView
-            intensity={60}
-            tint="light"
-            className=" rounded-3xl overflow-hidden p-8 mx-4 w-full max-w-sm"
+          <LiquidGlass
+            variant="elevated"
+            intensity="strong"
+            className="p-8 mx-4 w-full max-w-sm"
           >
             <VStack className="gap-6">
 
@@ -250,7 +250,7 @@ export default function RecordPage() {
                 </Button>
               </View>
             </VStack>
-          </BlurView>
+          </LiquidGlass>
         </View>
       </Modal>
     </RadialGradient>
@@ -283,13 +283,13 @@ function RideImagePicker({setImages}: {setImages: React.Dispatch<React.SetStateA
 
   return (<View className='flex flex-col'>
     <Text className='text-white'>Pick an image from camera roll</Text>
-    <BlurView intensity={100} tint="light" className="rounded-3xl overflow-hidden p-4">
+    <LiquidGlass variant="default" intensity="strong" className="p-4">
       <Button onPress={pickImage} className='bg-transparent'><UploadCloudIcon className=''/></Button>
       <ScrollView horizontal className='flex flex-row flex-wrap gap-2 m-2 rounded-lg overflow-hidden'>
         {localImages.map((uri, index) => (
           <Image key={index} source={{ uri }} style={{ width: 100, height: 100 }} className='mr-2 rounded-lg' />
         ))}
       </ScrollView>
-    </BlurView>
+    </LiquidGlass>
   </View>);
 }

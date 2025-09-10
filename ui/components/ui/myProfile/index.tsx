@@ -4,7 +4,7 @@ import { Divider } from "../divider";
 import { Avatar, AvatarFallbackText, AvatarImage } from "../avatar";
 import { Text } from "../text";
 import { Heading } from "../heading";
-import { BlurView } from 'expo-blur';
+import { LiquidGlass } from '../liquid-glass';
 import { View } from "react-native";
 import { MapPin, Calendar, Trophy } from "lucide-react-native";
 import { User } from "@/types/user";
@@ -35,11 +35,10 @@ export function MyProfile({
   const streak :number = getDailyStreak(rides)
 
   return (
-    <BlurView
-      intensity={70}
-      tint="default"
-      blurReductionFactor={6}
-      className="m-4 p-6 rounded-xl overflow-hidden"
+    <LiquidGlass
+      variant="default"
+      intensity="medium"
+      className="m-4 p-6"
     >
       <VStack className="items-center gap-4 w-full">
         
@@ -135,7 +134,7 @@ export function MyProfile({
         )}
 
       </VStack>
-    </BlurView>
+    </LiquidGlass>
   );
 }
 

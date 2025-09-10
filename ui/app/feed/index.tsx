@@ -23,7 +23,7 @@ export default function Home() {
   }
 
   return (
-    <DynamicGradient scrollY={scrollY} style={{ flex: 1 }}>
+    <DynamicGradient>
       <View onTouchStart={handleUserInteraction} style={{ flex: 1 }}>
         {/* Top Navigation Bar */}
         <TopNavigationBar ref={topNavRef} />
@@ -36,10 +36,6 @@ export default function Home() {
           }}
           className=''
           removeClippedSubviews={true}
-          maxToRenderPerBatch={3}
-          initialNumToRender={2}
-          windowSize={5}
-          onScroll={animatedScrollHandler}
           scrollEventThrottle={16}
         >
 

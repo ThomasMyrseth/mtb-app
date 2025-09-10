@@ -8,7 +8,7 @@ import Animated, {
 
 import { Text } from '../text';
 import { Pressable } from '../pressable';
-import { BlurView } from 'expo-blur';
+import { LiquidGlass } from '../liquid-glass';
 import { usePageBuffer } from '../../PageBuffer';
 import { Pre } from '@expo/html-elements';
 
@@ -73,11 +73,10 @@ export const TopNavigationBar = forwardRef<TopNavigationBarRef>((props, ref) => 
       style={animatedNavStyle}
       className='absolute top-16 left-0 right-0 h-16 bg-transparent shadow-lg items-center justify-center z-10'
     >
-      <BlurView 
-        intensity={20} 
-        tint="dark" 
-        blurReductionFactor={6} 
-        className='m-4 rounded-full overflow-hidden w-2/3'
+      <LiquidGlass 
+        variant="subtle"
+        intensity="light"
+        className='m-4 rounded-full w-2/3'
       >
         <ScrollView
           horizontal
@@ -111,7 +110,7 @@ export const TopNavigationBar = forwardRef<TopNavigationBarRef>((props, ref) => 
           </Pressable>
           
         </ScrollView>
-      </BlurView>
+      </LiquidGlass>
     </Animated.View>
   );
 });

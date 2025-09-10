@@ -42,10 +42,6 @@ export default function FriendsPage() {
           }}
           className=''
           removeClippedSubviews={true}
-          maxToRenderPerBatch={3}
-          initialNumToRender={2}
-          windowSize={5}
-          onScroll={animatedScrollHandler}
           scrollEventThrottle={16}
         >
 

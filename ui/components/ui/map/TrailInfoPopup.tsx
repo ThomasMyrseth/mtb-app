@@ -5,7 +5,7 @@ import { Text } from '@/components/ui/text';
 import { Heading } from '@/components/ui/heading';
 import { HStack } from '@/components/ui/hstack';
 import { VStack } from '@/components/ui/vstack';
-import { BlurView } from 'expo-blur';
+import { LiquidGlass } from '../liquid-glass';
 
 interface TrailInfoPopupProps {
   trail: Trail | null;
@@ -39,11 +39,10 @@ export function TrailInfoPopup({ trail, onClose }: TrailInfoPopupProps) {
   const styleConfig = STYLE_CONFIG[trail.style as keyof typeof STYLE_CONFIG];
 
   return (
-    <BlurView 
-      intensity={20} 
-      tint="dark" 
-      blurReductionFactor={6} 
-      className="absolute top-44 left-4 right-16 z-50 rounded-xl p-4 shadow-lg"
+    <LiquidGlass 
+      variant="elevated"
+      intensity="medium"
+      className="absolute top-44 left-4 right-16 z-50 p-4"
     >
       <VStack space="md">
         {/* Header with title and close button */}
@@ -95,6 +94,6 @@ export function TrailInfoPopup({ trail, onClose }: TrailInfoPopupProps) {
           </View>
         </VStack>
       </VStack>
-    </BlurView>
+    </LiquidGlass>
   );
 }
