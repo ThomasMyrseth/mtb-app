@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>SchemeUserState</key>
+	<dict>
+		<key>mtb-watch Watch App.xcscheme_^#shared#^_</key>
+		<dict>
+			<key>orderHint</key>
+			<integer>0</integer>
+		</dict>
+		<key>mtb-watch.xcscheme_^#shared#^_</key>
+		<dict>
+			<key>isShown</key>
+			<false/>
+			<key>orderHint</key>
+			<integer>1</integer>
+		</dict>
+	</dict>
+	<key>SuppressBuildableAutocreation</key>
+	<dict>
+		<key>A6BC7BE72E726DAF00256E4A</key>
+		<dict>
+			<key>primary</key>
+			<true/>
+		</dict>
+		<key>A6BC7BF42E726DB100256E4A</key>
+		<dict>
+			<key>primary</key>
+			<true/>
+		</dict>
+		<key>A6BC7BFE2E726DB100256E4A</key>
+		<dict>
+			<key>primary</key>
+			<true/>
+		</dict>
+		<key>A6BC7C0A2E726DB100256E4A</key>
+		<dict>
+			<key>primary</key>
+			<true/>
+		</dict>
+		<key>A6BC7C192E726DB200256E4A</key>
+		<dict>
+			<key>primary</key>
+			<true/>
+		</dict>
+		<key>A6BC7C232E726DB200256E4A</key>
+		<dict>
+			<key>primary</key>
+			<true/>
+		</dict>
+	</dict>
+</dict>
+</plist>
