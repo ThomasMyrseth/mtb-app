@@ -6,27 +6,28 @@ class WorkoutViewModel: ObservableObject {
     @Published private(set) var workout = Workout()
     @Published private var timer: Timer?
     
-    var statusText: String {
-        workout.isActive ? "Active" : "Paused"
-    }
+    // Integration with location recording
+    private let recordingManager = RecordingManager()
     
-    var startButtonText: String {
-        workout.isActive ? "Pause" : "Start"
+    var statusText: String {
+        workout.status
     }
     
     var statusColor: Color {
         workout.isActive ? .green : .orange
     }
     
-    func toggleWorkout() {
-        if workout.isActive {
-            pauseWorkout()
-        } else {
-            startWorkout()
-        }
+    // Expose location recording status
+    var isRecordingLocation: Bool {
+        recordingManager.isRecording
     }
     
-    private func startWorkout() {
+    var recordingStatus: String {
+        recordingManager.recordingStatus
+    }
+
+    
+    func startWorkout() {
         workout.isActive = true
         timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
             Task { @MainActor in
@@ -36,15 +37,16 @@ class WorkoutViewModel: ObservableObject {
         }
     }
     
-    private func pauseWorkout() {
+    func pauseWorkout() {
         workout.isActive = false
         timer?.invalidate()
         timer = nil
     }
     
-    func resetWorkout() {
-        pauseWorkout()
-        workout.duration = 0
-        workout.calories = 0
+
+    func endWorkout() {
+        workout.isActive = false
+        timer?.invalidate()
+        timer=nil
     }
 }
