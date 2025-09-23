@@ -1,0 +1,61 @@
+//
+//  mtb_riderApp.swift
+//  mtb-rider
+//
+//  Created by Thomas Myrseth on 23/09/2025.
+//
+
+import SwiftUI
+import BackgroundTasks
+
+@main
+struct mtb_riderApp: App {
+    @StateObject private var authService = AuthService.shared
+    @StateObject private var locationManager = LocationManager.shared
+    @StateObject private var rideService = RideService.shared
+    @StateObject private var databaseService = DatabaseService.shared
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+                .environmentObject(authService)
+                .environmentObject(locationManager)
+                .environmentObject(rideService)
+                .environmentObject(databaseService)
+                .task {
+                    await initializeApp()
+                }
+        }
+    }
+
+    private func initializeApp() async {
+        // Initialize database
+        do {
+            try await databaseService.initialize()
+            print("✅ App initialized successfully")
+        } catch {
+            print("❌ App initialization failed: \(error)")
+        }
+
+        // Register background tasks
+        registerBackgroundTasks()
+    }
+
+    private func registerBackgroundTasks() {
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: "com.thomasmyrseth.mtb-rider.location-sync", using: nil) { task in
+            handleLocationSyncTask(task: task as! BGAppRefreshTask)
+        }
+    }
+
+    private func handleLocationSyncTask(task: BGAppRefreshTask) {
+        task.expirationHandler = {
+            task.setTaskCompleted(success: false)
+        }
+
+        Task {
+            // Sync any pending location data
+            // This would sync local ride data to server
+            task.setTaskCompleted(success: true)
+        }
+    }
+}

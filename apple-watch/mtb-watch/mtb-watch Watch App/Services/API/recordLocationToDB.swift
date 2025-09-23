@@ -12,7 +12,11 @@ import Combine
 @MainActor
 class RecordingManager: ObservableObject {
     private let db = SQLiteManager()
-    private let locationService = LocationManager()
+    private let locationService: LocationManager
+
+    init(locationManager: LocationManager) {
+        self.locationService = locationManager
+    }
     
     @Published var isRecording = false
     @Published var recordingStatus: String = "Ready"

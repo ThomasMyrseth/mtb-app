@@ -1,0 +1,322 @@
+import SwiftUI
+
+struct FeedCardView: View {
+    let post: Post
+    let onUserTap: (User) -> Void
+    @State private var currentImageIndex = 0
+    @State private var isLiked = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // User Header
+            UserHeaderView(user: post.user, onTap: onUserTap)
+
+            // Image Carousel
+            if !post.ride.images.isEmpty {
+                ImageCarouselView(
+                    imageUrls: post.ride.images,
+                    currentIndex: $currentImageIndex
+                )
+                .frame(height: 300)
+            }
+
+            // Content Section
+            VStack(alignment: .leading, spacing: 12) {
+                // Action Buttons
+                ActionButtonsView(
+                    isLiked: $isLiked,
+                    onLike: { likePost() },
+                    onComment: { },
+                    onShare: { }
+                )
+
+                // Likes Count
+                if post.totalLikes > 0 {
+                    Text(post.formattedLikes)
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                }
+
+                // Ride Info
+                RideInfoView(post: post)
+
+                // Ride Stats
+                RideStatsView(ride: post.ride)
+
+                // Trail Info
+                if !post.trails.isEmpty {
+                    TrailInfoView(trails: post.trails)
+                }
+
+                // Description
+                if let description = post.ride.description, !description.isEmpty {
+                    Text(description)
+                        .font(.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                // Timestamp
+                Text(post.ride.startTime, style: .relative)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 16)
+        }
+        .background(Color(.systemBackground))
+        .cornerRadius(12)
+        .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 2)
+    }
+
+    private func likePost() {
+        // Toggle like state
+        isLiked.toggle()
+
+        // TODO: Call API to like/unlike post
+        Task {
+            // await feedViewModel.likePost(post)
+        }
+    }
+}
+
+struct UserHeaderView: View {
+    let user: User
+    let onTap: (User) -> Void
+
+    var body: some View {
+        HStack {
+            Button(action: { onTap(user) }) {
+                HStack {
+                    AsyncImage(url: URL(string: user.profileImageUrl ?? "")) { image in
+                        image
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                    } placeholder: {
+                        Circle()
+                            .fill(Color.blue.gradient)
+                            .overlay {
+                                Text(user.initials)
+                                    .font(.subheadline)
+                                    .fontWeight(.semibold)
+                                    .foregroundColor(.white)
+                            }
+                    }
+                    .frame(width: 40, height: 40)
+                    .clipShape(Circle())
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(user.fullName)
+                            .font(.headline)
+                            .foregroundColor(.primary)
+
+                        if let location = user.location {
+                            Text(location)
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+
+                    Spacer()
+                }
+            }
+            .buttonStyle(.plain)
+
+            Button(action: {}) {
+                Image(systemName: "ellipsis")
+                    .foregroundColor(.secondary)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+    }
+}
+
+struct ImageCarouselView: View {
+    let imageUrls: [String]
+    @Binding var currentIndex: Int
+
+    var body: some View {
+        TabView(selection: $currentIndex) {
+            ForEach(Array(imageUrls.enumerated()), id: \.offset) { index, imageUrl in
+                AsyncImage(url: URL(string: imageUrl)) { image in
+                    image
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                } placeholder: {
+                    Rectangle()
+                        .fill(Color.gray.opacity(0.3))
+                        .overlay {
+                            ProgressView()
+                        }
+                }
+                .clipped()
+                .tag(index)
+            }
+        }
+        .tabViewStyle(PageTabViewStyle(indexDisplayMode: imageUrls.count > 1 ? .always : .never))
+    }
+}
+
+struct ActionButtonsView: View {
+    @Binding var isLiked: Bool
+    let onLike: () -> Void
+    let onComment: () -> Void
+    let onShare: () -> Void
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Button(action: onLike) {
+                Image(systemName: isLiked ? "heart.fill" : "heart")
+                    .font(.title2)
+                    .foregroundColor(isLiked ? .red : .primary)
+            }
+
+            Button(action: onComment) {
+                Image(systemName: "bubble.right")
+                    .font(.title2)
+                    .foregroundColor(.primary)
+            }
+
+            Button(action: onShare) {
+                Image(systemName: "paperplane")
+                    .font(.title2)
+                    .foregroundColor(.primary)
+            }
+
+            Spacer()
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct RideInfoView: View {
+    let post: Post
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(post.ride.title)
+                .font(.headline)
+                .fontWeight(.bold)
+
+            if !post.trails.isEmpty {
+                Text("on \(post.trailNames)")
+                    .font(.subheadline)
+                    .foregroundColor(.blue)
+            }
+        }
+    }
+}
+
+struct RideStatsView: View {
+    let ride: Ride
+
+    var body: some View {
+        HStack(spacing: 20) {
+            StatView(
+                icon: "location",
+                label: "Distance",
+                value: ride.formattedDistance
+            )
+
+            StatView(
+                icon: "clock",
+                label: "Duration",
+                value: ride.formattedDuration
+            )
+
+            StatView(
+                icon: "speedometer",
+                label: "Avg Speed",
+                value: ride.formattedAverageSpeed
+            )
+
+            Spacer()
+        }
+    }
+}
+
+struct StatView: View {
+    let icon: String
+    let label: String
+    let value: String
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .font(.caption)
+                .foregroundColor(.blue)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(value)
+                    .font(.caption)
+                    .fontWeight(.semibold)
+
+                Text(label)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+        }
+    }
+}
+
+struct TrailInfoView: View {
+    let trails: [Trail]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Trails")
+                .font(.caption)
+                .foregroundColor(.secondary)
+
+            LazyVGrid(columns: [
+                GridItem(.flexible()),
+                GridItem(.flexible())
+            ], spacing: 8) {
+                ForEach(trails.prefix(4)) { trail in
+                    TrailBadge(trail: trail)
+                }
+            }
+        }
+    }
+}
+
+struct TrailBadge: View {
+    let trail: Trail
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(difficultyColor)
+                .frame(width: 8, height: 8)
+
+            Text(trail.name)
+                .font(.caption)
+                .lineLimit(1)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(Color(.secondarySystemBackground))
+        .cornerRadius(8)
+    }
+
+    private var difficultyColor: Color {
+        switch trail.difficultyLevel {
+        case .beginner: return .green
+        case .intermediate: return .blue
+        case .advanced: return .red
+        case .expert: return .black
+        case .unknown: return .gray
+        }
+    }
+}
+
+#Preview {
+    ScrollView {
+        FeedCardView(post: Post.sample) { user in
+            print("User tapped: \(user.fullName)")
+        }
+        .padding()
+    }
+}

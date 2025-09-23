@@ -34,6 +34,36 @@
             endingLineNumber = "30"
             landmarkName = "startWorkout()"
             landmarkType = "7">
+            <Locations>
+               <Location
+                  uuid = "05E61952-788B-4416-AC27-7B52ED8ABB94 - 452864e3b9480ee6"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "mtb_watch_Watch_App.WorkoutViewModel.startWorkout() -&gt; ()"
+                  moduleName = "mtb-watch Watch App.debug.dylib"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/thomasmyrseth1/Documents/AI/mtb/apple-watch/mtb-watch/mtb-watch%20Watch%20App/ViewModels/WorkoutViewModel.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "30"
+                  endingLineNumber = "30">
+               </Location>
+               <Location
+                  uuid = "05E61952-788B-4416-AC27-7B52ED8ABB94 - 982cfd3215609425"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "mtb_watch_Watch_App.WorkoutViewModel.recordingStatus.getter : Swift.String"
+                  moduleName = "mtb-watch Watch App.debug.dylib"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/thomasmyrseth1/Documents/AI/mtb/apple-watch/mtb-watch/mtb-watch%20Watch%20App/ViewModels/WorkoutViewModel.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "30"
+                  endingLineNumber = "30">
+               </Location>
+            </Locations>
          </BreakpointContent>
       </BreakpointProxy>
    </Breakpoints>

@@ -4,11 +4,28 @@ struct SettingsView: View {
     @State private var hapticEnabled = true
     @State private var autoStart = false
     @State private var selectedTheme = 0
-    
-    let locationManagerViewModel = LocationManager()
+
+    @EnvironmentObject var locationManager: LocationManager
     
     let themes = ["Default", "Dark", "Colorful"]
-    
+
+    private var locationStatusText: String {
+        switch locationManager.authorizationStatus {
+        case .notDetermined:
+            return "Not Determined"
+        case .restricted:
+            return "Restricted"
+        case .denied:
+            return "Denied"
+        case .authorizedWhenInUse:
+            return "When In Use"
+        case .authorizedAlways:
+            return "Always"
+        @unknown default:
+            return "Unknown"
+        }
+    }
+
     var body: some View {
         VStack(spacing: 10) {
             Text("Settings")
@@ -41,11 +58,11 @@ struct SettingsView: View {
                         Image(systemName: "location")
                             .foregroundColor(.orange)
                         Button("Enable Location Permissions") {
-                            locationManagerViewModel.requestLocationPermission()
+                            locationManager.requestLocationPermission()
                         }
                         .font(.caption)
                     }
-                    Text("current location status is \(locationManagerViewModel.$authorizationStatus)")
+                    Text("Status: \(locationStatusText)")
                         .lineLimit(nil)  // Allow unlimited lines
                         .multilineTextAlignment(.center)  // or .leading, .trailing
                     Spacer()
@@ -60,4 +77,5 @@ struct SettingsView: View {
 
 #Preview {
     SettingsView()
+        .environmentObject(LocationManager())
 }

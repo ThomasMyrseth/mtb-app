@@ -77,16 +77,6 @@
 			path = "mtb-watch Watch App";
 			sourceTree = "<group>";
 		};
-		A6BC7C1D2E726DB200256E4A /* mtb-watch Watch AppTests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = "mtb-watch Watch AppTests";
-			sourceTree = "<group>";
-		};
-		A6BC7C272E726DB200256E4A /* mtb-watch Watch AppUITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = "mtb-watch Watch AppUITests";
-			sourceTree = "<group>";
-		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -139,8 +129,6 @@
 			isa = PBXGroup;
 			children = (
 				A6BC7C0F2E726DB100256E4A /* mtb-watch Watch App */,
-				A6BC7C1D2E726DB200256E4A /* mtb-watch Watch AppTests */,
-				A6BC7C272E726DB200256E4A /* mtb-watch Watch AppUITests */,
 				A6BC7BE92E726DAF00256E4A /* Products */,
 			);
 			sourceTree = "<group>";
@@ -257,9 +245,6 @@
 			dependencies = (
 				A6BC7C1C2E726DB200256E4A /* PBXTargetDependency */,
 			);
-			fileSystemSynchronizedGroups = (
-				A6BC7C1D2E726DB200256E4A /* mtb-watch Watch AppTests */,
-			);
 			name = "mtb-watch Watch AppTests";
 			packageProductDependencies = (
 			);
@@ -279,9 +264,6 @@
 			);
 			dependencies = (
 				A6BC7C262E726DB200256E4A /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				A6BC7C272E726DB200256E4A /* mtb-watch Watch AppUITests */,
 			);
 			name = "mtb-watch Watch AppUITests";
 			packageProductDependencies = (
