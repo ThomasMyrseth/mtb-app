@@ -50,11 +50,11 @@ struct WorkoutView: View {
                 .cornerRadius(15)
                 .font(.caption)
                 
-                Button("Reset") {
-                    viewModel.resetWorkout()
+                Button("End") {
+                    viewModel.endWorkout()
                 }
                 .frame(width: 50, height: 30)
-                .background(.gray)
+                .background(.red)
                 .foregroundColor(.white)
                 .cornerRadius(15)
                 .font(.caption)

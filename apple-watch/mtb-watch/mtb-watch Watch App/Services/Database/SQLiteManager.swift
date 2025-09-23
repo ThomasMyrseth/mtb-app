@@ -58,7 +58,7 @@ class SQLiteManager: ObservableObject {
                 accuracy REAL,
                 altitude_accuracy REAL,
                 heading REAL,
-                speed REAL,
+                speed REAL
               );
         """
         executeSQL(createTableSQL, errorMessage: "Error creating ride_data table")

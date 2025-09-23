@@ -42,10 +42,29 @@ class RecordingManager: ObservableObject {
     
     func initializeRecording() -> String {
         
-        // Check for permissions
-        if !CLLocationManager.locationServicesEnabled() {
-            locationService.requestAlwaysLocationPermission()
+        // Check if location services are enabled system-wide
+        guard CLLocationManager.locationServicesEnabled() else {
+            recordingStatus = "Location services disabled"
+            errorMessage = "Location services are disabled in Settings"
+            return "Location services are disabled"
+        }
+        
+        // Check current authorization status
+        let authStatus = locationService.authorizationStatus
+        switch authStatus {
+        case .notDetermined:
+            print("📍 Requesting location permissions...")
+            locationService.requestLocationPermission()
             recordingStatus = "Requesting permissions"
+            return "Requesting location permissions"
+        case .denied, .restricted:
+            recordingStatus = "Permission denied"
+            errorMessage = "Location permission denied. Please enable in Settings."
+            return "Location permission denied"
+        case .authorizedWhenInUse, .authorizedAlways:
+            print("📍 Location permission already granted")
+        @unknown default:
+            print("📍 Unknown authorization status")
         }
         
         // Check if we already are tracking
@@ -79,7 +98,6 @@ class RecordingManager: ObservableObject {
     
     private func setupLocationObservation() {
         // Observe location changes and automatically save to database
-        // This uses key-value observation to monitor location updates
         locationService.$location
             .compactMap { $0 } // Filter out nil values
             .sink { [weak self] location in
@@ -87,7 +105,34 @@ class RecordingManager: ObservableObject {
             }
             .store(in: &cancellables)
         
+        // Observe authorization status changes
+        locationService.$authorizationStatus
+            .sink { [weak self] status in
+                self?.handleAuthorizationChange(status)
+            }
+            .store(in: &cancellables)
+        
         print("Location observation setup completed")
+    }
+    
+    private func handleAuthorizationChange(_ status: CLAuthorizationStatus) {
+        switch status {
+        case .notDetermined:
+            recordingStatus = "Waiting for permission"
+        case .denied, .restricted:
+            recordingStatus = "Permission denied"
+            errorMessage = "Location access denied. Please enable in Settings."
+            if isRecording {
+                isRecording = false
+            }
+        case .authorizedWhenInUse, .authorizedAlways:
+            recordingStatus = "Permission granted"
+            errorMessage = nil
+            // If we were waiting for permission and now have it, we could auto-start tracking
+            print("✅ Location permission granted, ready to track")
+        @unknown default:
+            recordingStatus = "Unknown permission status"
+        }
     }
     
     private var cancellables = Set<AnyCancellable>()

@@ -5,6 +5,8 @@ struct SettingsView: View {
     @State private var autoStart = false
     @State private var selectedTheme = 0
     
+    let locationManagerViewModel = LocationManager()
+    
     let themes = ["Default", "Dark", "Colorful"]
     
     var body: some View {
@@ -34,30 +36,23 @@ struct SettingsView: View {
                         .scaleEffect(0.8)
                 }
                 
-                HStack {
-                    Image(systemName: "paintbrush")
-                        .foregroundColor(.purple)
-                    Text("Theme")
-                        .font(.caption)
-                    Spacer()
-                    Picker("Theme", selection: $selectedTheme) {
-                        ForEach(0..<themes.count, id: \.self) { index in
-                            Text(themes[index])
-                                .font(.caption2)
+                VStack {
+                    HStack{
+                        Image(systemName: "location")
+                            .foregroundColor(.orange)
+                        Button("Enable Location Permissions") {
+                            locationManagerViewModel.requestLocationPermission()
                         }
+                        .font(.caption)
                     }
-                    .frame(width: 80)
+                    Text("current location status is \(locationManagerViewModel.$authorizationStatus)")
+                        .lineLimit(nil)  // Allow unlimited lines
+                        .multilineTextAlignment(.center)  // or .leading, .trailing
+                    Spacer()
                 }
+                
             }
             
-            Button("Reset All") {
-                hapticEnabled = true
-                autoStart = false
-                selectedTheme = 0
-            }
-            .font(.caption)
-            .foregroundColor(.red)
-            .padding(.top, 8)
         }
         .padding()
     }
