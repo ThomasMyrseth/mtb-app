@@ -162,7 +162,6 @@ extension BackgroundLocationService: CLLocationManagerDelegate {
 
 extension BackgroundLocationService {
     static func handleBackgroundLocationSync(task: BGAppRefreshTask) {
-        let service = BackgroundLocationService.shared
 
         task.expirationHandler = {
             task.setTaskCompleted(success: false)
@@ -175,9 +174,6 @@ extension BackgroundLocationService {
                 // This would typically upload cached ride data
                 await syncPendingRideData()
                 task.setTaskCompleted(success: true)
-            } catch {
-                print("❌ Background sync failed: \(error)")
-                task.setTaskCompleted(success: false)
             }
         }
     }

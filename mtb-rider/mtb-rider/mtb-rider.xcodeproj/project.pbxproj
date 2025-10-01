@@ -72,9 +72,22 @@
 		A64271682E82BD4E0005C775 /* mtb-rider Watch AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "mtb-rider Watch AppUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A6886E422E8D1406002AAA69 /* Exceptions for "mtb-rider" folder in "mtb-rider" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A642712B2E82BD4B0005C775 /* mtb-rider */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A642712E2E82BD4B0005C775 /* mtb-rider */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A6886E422E8D1406002AAA69 /* Exceptions for "mtb-rider" folder in "mtb-rider" target */,
+			);
 			path = "mtb-rider";
 			sourceTree = "<group>";
 		};
@@ -693,7 +706,10 @@
 				DEVELOPMENT_TEAM = LMVNU4H3BZ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "mtb-rider/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "mtb-rider";
+				INFOPLIST_KEY_LSApplicationCategoryType = "";
+				INFOPLIST_KEY_NSLocationAlwaysUsageDescription = "We need your location to track your rides when your phone is turned of";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -728,7 +744,10 @@
 				DEVELOPMENT_TEAM = LMVNU4H3BZ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "mtb-rider/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "mtb-rider";
+				INFOPLIST_KEY_LSApplicationCategoryType = "";
+				INFOPLIST_KEY_NSLocationAlwaysUsageDescription = "We need your location to track your rides when your phone is turned of";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

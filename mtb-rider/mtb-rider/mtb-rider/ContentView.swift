@@ -15,9 +15,6 @@ struct ContentView: View {
         Group {
             if authService.isAuthenticated {
                 MainTabView()
-                    .onAppear {
-                        locationManager.requestLocationPermission()
-                    }
             } else {
                 AuthenticationView()
             }

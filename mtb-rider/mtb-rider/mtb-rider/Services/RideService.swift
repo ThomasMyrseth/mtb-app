@@ -15,10 +15,10 @@ class RideService: ObservableObject {
     @Published var elapsedTime: TimeInterval = 0
 
     private var timer: Timer?
-    private var lastLocation: CLLocation?
+    @Published var currentLocation: CLLocation?
     private var locationSubscription: AnyCancellable?
     private let databaseService = DatabaseService.shared
-    private let locationManager = LocationManager.shared
+    private let locationManager = NewLocationManager()
 
     private let userDefaults = UserDefaults.standard
     private let currentRideKey = "currentRideId"
@@ -158,10 +158,10 @@ class RideService: ObservableObject {
 
     @MainActor
     private func processLocationUpdate(_ location: CLLocation) async {
-        guard let currentRide = currentRide, isRecording else { return }
+        guard let currentRide = currentRide, isRecording else { return}
 
         // Filter out inaccurate locations
-        guard locationManager.isLocationAccurate(location) else { return }
+        guard locationManager.currentLocation != nil else { return }
 
         let rideDataPoint = RideData(rideId: currentRide.id, location: location)
 
@@ -171,6 +171,7 @@ class RideService: ObservableObject {
 
             // Update ride statistics
             updateRideStatistics(with: location)
+            print("inserted \(location) into database")
 
         } catch {
             print("❌ Failed to save location data: \(error)")
@@ -186,7 +187,7 @@ class RideService: ObservableObject {
         }
 
         // Calculate distance
-        if let lastLocation = lastLocation {
+        if let lastLocation = currentLocation {
             let distance = lastLocation.distance(from: location)
             // Only add distance if it's reasonable (less than 100m between points)
             if distance < 100 {
@@ -194,7 +195,7 @@ class RideService: ObservableObject {
             }
         }
 
-        lastLocation = location
+        currentLocation = location
 
         // Calculate average speed
         if elapsedTime > 0 {
@@ -227,7 +228,7 @@ class RideService: ObservableObject {
         averageSpeed = 0
         maxSpeed = 0
         elapsedTime = 0
-        lastLocation = nil
+        currentLocation = nil
         rideData.removeAll()
     }
 

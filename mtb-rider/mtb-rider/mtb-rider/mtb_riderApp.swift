@@ -11,7 +11,7 @@ import BackgroundTasks
 @main
 struct mtb_riderApp: App {
     @StateObject private var authService = AuthService.shared
-    @StateObject private var locationManager = LocationManager.shared
+    @StateObject private var newLocationManager = NewLocationManager.shared
     @StateObject private var rideService = RideService.shared
     @StateObject private var databaseService = DatabaseService.shared
 
@@ -19,7 +19,7 @@ struct mtb_riderApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(authService)
-                .environmentObject(locationManager)
+                .environmentObject(newLocationManager)
                 .environmentObject(rideService)
                 .environmentObject(databaseService)
                 .task {
