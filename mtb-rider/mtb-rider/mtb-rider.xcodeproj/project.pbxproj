@@ -72,22 +72,9 @@
 		A64271682E82BD4E0005C775 /* mtb-rider Watch AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "mtb-rider Watch AppUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		A6886E422E8D1406002AAA69 /* Exceptions for "mtb-rider" folder in "mtb-rider" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-			);
-			target = A642712B2E82BD4B0005C775 /* mtb-rider */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A642712E2E82BD4B0005C775 /* mtb-rider */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				A6886E422E8D1406002AAA69 /* Exceptions for "mtb-rider" folder in "mtb-rider" target */,
-			);
 			path = "mtb-rider";
 			sourceTree = "<group>";
 		};
