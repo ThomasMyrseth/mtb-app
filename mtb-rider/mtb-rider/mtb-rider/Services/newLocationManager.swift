@@ -15,7 +15,16 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
     @Published var isTracking :Bool = false
     @Published var hasAlwaysPermission : Bool = false
     
+    
     private var locationManager: CLLocationManager?
+    
+    override init() {
+        super.init()
+        locationManager = CLLocationManager()
+        locationManager?.desiredAccuracy = kCLLocationAccuracyBest
+        locationManager?.activityType = .fitness
+        locationManager?.delegate = self
+    }
     
     func startTracking() {
         guard checkIfLocationServiceIsEnabled() else { return }
@@ -34,10 +43,6 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
         let hasLocationService = CLLocationManager.locationServicesEnabled()
         
         if hasLocationService {
-            locationManager = CLLocationManager()
-            locationManager?.desiredAccuracy = kCLLocationAccuracyBest
-            locationManager?.activityType = .fitness
-            locationManager?.delegate = self
             return true
         } else {
             print("Location is disabled on the entire device!")
@@ -86,8 +91,9 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
     
     // MARK: - CLLocationManagerDelegate
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        // Update the permission status
-        hasAlwaysPermission = (manager.authorizationStatus == .authorizedAlways)
+        if (checkIfLocationServiceIsEnabled()) {
+            hasAlwaysPermission = (manager.authorizationStatus == .authorizedAlways)
+        }
     }
     
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {

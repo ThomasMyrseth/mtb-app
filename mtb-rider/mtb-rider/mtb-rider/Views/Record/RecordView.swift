@@ -128,7 +128,7 @@ struct LocationPermissionView: View {
             .cornerRadius(12)
             
             Button("request always") {
-                newLocationManager.requestAlwaysLocation()
+                _ = newLocationManager.requestAlwaysLocation()
             }
         }
     }
