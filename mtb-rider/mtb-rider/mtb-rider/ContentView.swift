@@ -9,7 +9,7 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var authService: AuthService
-    @EnvironmentObject var locationManager: LocationManager
+    @EnvironmentObject var newLocationManager: NewLocationManager
 
     var body: some View {
         Group {
@@ -91,7 +91,7 @@ struct AuthenticationView: View {
 #Preview {
     ContentView()
         .environmentObject(AuthService.shared)
-        .environmentObject(LocationManager.shared)
+        .environmentObject(NewLocationManager.shared)
         .environmentObject(RideService.shared)
         .environmentObject(DatabaseService.shared)
 }

@@ -24,7 +24,6 @@ class RideService: ObservableObject {
     private let currentRideKey = "currentRideId"
 
     private init() {
-        setupLocationSubscription()
         restoreCurrentRideFromStorage()
     }
 
@@ -141,18 +140,6 @@ class RideService: ObservableObject {
     }
 
     // MARK: - Private Methods
-
-    private func setupLocationSubscription() {
-        // Listen for location updates
-        NotificationCenter.default.publisher(for: .locationUpdated)
-            .compactMap { $0.object as? CLLocation }
-            .sink { [weak self] location in
-                Task { @MainActor in
-                    await self?.processLocationUpdate(location)
-                }
-            }
-            .store(in: &cancellables)
-    }
 
     private var cancellables = Set<AnyCancellable>()
 

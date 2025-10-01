@@ -55,7 +55,7 @@ struct HeatmapView: View {
 
     private func centerOnUserLocation() {
         // Center map on user's current location
-        if let location = LocationManager.shared.currentLocation {
+        if let location = NewLocationManager.shared.currentLocation {
             region.center = location.coordinate
         }
     }

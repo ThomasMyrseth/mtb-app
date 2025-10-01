@@ -12,7 +12,7 @@ struct RecordView: View {
         VStack(spacing: 20) {
             LocationPermissionView()
             
-            Text("Current position: lat: \(rideService.currentLocation?.coordinate.latitude.description ?? "Unknown"), long: \(rideService.currentLocation?.coordinate.longitude.description ?? "Unknown")")
+            Text("Current position from LocationManger: lat: \(newLocationManager.currentLocation?.coordinate.latitude.description ?? "Unknown"), long: \(newLocationManager.currentLocation?.coordinate.longitude.description ?? "Unknown")")
             
             // Add your recording UI here when location permission is granted
             if (newLocationManager.hasAlwaysPermission) {
@@ -22,7 +22,7 @@ struct RecordView: View {
             }
             
             //add startRideView
-            if newLocationManager.hasAlwaysPermission {
+            if (newLocationManager.hasAlwaysPermission || newLocationManager.hasWhenInUsePermission) {
                 ManageRideView()
             }
         }
@@ -46,7 +46,7 @@ struct ManageRideView: View {
                     Text("Recording Ride")
                         .font(.title2)
                         .foregroundColor(.green)
-                    Text("Current position: lat: \(rideService.currentLocation?.coordinate.latitude.description ?? "Unknown"), long: \(rideService.currentLocation?.coordinate.longitude.description ?? "Unknown")")
+                    Text("Current position from rideservice: lat: \(rideService.currentLocation?.coordinate.latitude.description ?? "Unknown"), long: \(rideService.currentLocation?.coordinate.longitude.description ?? "Unknown")")
 
                     
                     HStack(spacing: 20) {
@@ -113,14 +113,21 @@ struct ManageRideView: View {
 
 
 struct LocationPermissionView: View {
-    @EnvironmentObject var newLocationManager: NewLocationManager
-
     var body: some View {
         VStack(spacing: 20) {
             // Always show current status using StatCard
             StatCard(
                 title: "Has alwaysLocation Permission",
-                value: newLocationManager.hasAlwaysPermission ? "Always" : "Not always",
+                value: NewLocationManager.shared.hasAlwaysPermission ? "Always" : "Not always",
+                icon: "location.fill"
+            )
+            .padding()
+            .background(Color(.systemGray6))
+            .cornerRadius(12)
+            
+            StatCard(
+                title: "Has when In use permission",
+                value: NewLocationManager.shared.hasWhenInUsePermission ? "yes" : "no",
                 icon: "location.fill"
             )
             .padding()
@@ -128,7 +135,10 @@ struct LocationPermissionView: View {
             .cornerRadius(12)
             
             Button("request always") {
-                _ = newLocationManager.requestAlwaysLocation()
+                NewLocationManager.shared.requestAlwaysLocation()
+            }
+            Button("request when in use") {
+                NewLocationManager.shared.requestWhenInUsePermission()
             }
         }
     }

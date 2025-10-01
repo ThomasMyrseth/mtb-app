@@ -72,9 +72,22 @@
 		A64271682E82BD4E0005C775 /* mtb-rider Watch AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "mtb-rider Watch AppUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A656465E2E8D6E360012DB02 /* Exceptions for "mtb-rider" folder in "mtb-rider" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A642712B2E82BD4B0005C775 /* mtb-rider */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A642712E2E82BD4B0005C775 /* mtb-rider */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A656465E2E8D6E360012DB02 /* Exceptions for "mtb-rider" folder in "mtb-rider" target */,
+			);
 			path = "mtb-rider";
 			sourceTree = "<group>";
 		};
@@ -696,7 +709,10 @@
 				INFOPLIST_FILE = "mtb-rider/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "mtb-rider";
 				INFOPLIST_KEY_LSApplicationCategoryType = "";
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "We need your location to track rides when your phone is turned off";
 				INFOPLIST_KEY_NSLocationAlwaysUsageDescription = "We need your location to track your rides when your phone is turned of";
+				INFOPLIST_KEY_NSLocationUsageDescription = "We need your locaton to track rides";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "We need your location to track your rides";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -734,7 +750,10 @@
 				INFOPLIST_FILE = "mtb-rider/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "mtb-rider";
 				INFOPLIST_KEY_LSApplicationCategoryType = "";
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "We need your location to track rides when your phone is turned off";
 				INFOPLIST_KEY_NSLocationAlwaysUsageDescription = "We need your location to track your rides when your phone is turned of";
+				INFOPLIST_KEY_NSLocationUsageDescription = "We need your locaton to track rides";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "We need your location to track your rides";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
