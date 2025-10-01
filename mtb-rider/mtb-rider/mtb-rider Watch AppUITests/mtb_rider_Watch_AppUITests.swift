@@ -1,13 +1,13 @@
 //
-//  mtb_watch_Watch_AppUITests.swift
-//  mtb-watch Watch AppUITests
+//  mtb_rider_Watch_AppUITests.swift
+//  mtb-rider Watch AppUITests
 //
-//  Created by Thomas Myrseth on 11/09/2025.
+//  Created by Thomas Myrseth on 23/09/2025.
 //
 
 import XCTest
 
-final class mtb_watch_Watch_AppUITests: XCTestCase {
+final class mtb_rider_Watch_AppUITests: XCTestCase {
 
     override func setUpWithError() throws {
         // Put setup code here. This method is called before the invocation of each test method in the class.

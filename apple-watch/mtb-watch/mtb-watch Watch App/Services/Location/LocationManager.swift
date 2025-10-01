@@ -11,7 +11,9 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var authorizationStatus: CLAuthorizationStatus = .notDetermined
     @Published var locationError: String?
     @Published var backgroundLocationEnabled = false
-    
+
+    private var hasRequestedInitialPermission = false
+
     // Current location data
     @Published var latitude: Double = 0.0
     @Published var longitude: Double = 0.0
@@ -157,7 +159,11 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
             switch status {
             case .notDetermined:
                 print("📍 Location permission: Not determined")
-                // Don't call requestLocationPermission here - it causes infinite recursion
+                // Request permission automatically on first check, but allow manual requests too
+                if !hasRequestedInitialPermission {
+                    hasRequestedInitialPermission = true
+                    requestLocationPermission()
+                }
             case .restricted, .denied:
                 locationError = "Location access denied. Please enable location services in Settings."
                 print("❌ Location permission denied")
@@ -168,6 +174,9 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
             case .authorizedWhenInUse:
                 locationError = nil
                 print("✅ Location permission granted (when in use)")
+                // Automatically request "Always" permission after getting "When In Use"
+                print("📍 Requesting 'Always' authorization...")
+                locationManager.requestAlwaysAuthorization()
             case .authorizedAlways:
                 locationError = nil
                 print("✅ Location permission granted (always)")

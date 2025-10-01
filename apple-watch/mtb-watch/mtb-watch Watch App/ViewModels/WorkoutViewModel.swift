@@ -5,9 +5,13 @@ import SwiftUI
 class WorkoutViewModel: ObservableObject {
     @Published private(set) var workout = Workout()
     @Published private var timer: Timer?
-    
+
     // Integration with location recording
-    private let recordingManager = RecordingManager()
+    private let recordingManager: RecordingManager
+
+    init(locationManager: LocationManager) {
+        self.recordingManager = RecordingManager(locationManager: locationManager)
+    }
     
     var statusText: String {
         workout.status

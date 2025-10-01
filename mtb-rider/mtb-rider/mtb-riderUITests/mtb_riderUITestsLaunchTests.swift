@@ -1,13 +1,13 @@
 //
-//  mtb_watch_Watch_AppUITestsLaunchTests.swift
-//  mtb-watch Watch AppUITests
+//  mtb_riderUITestsLaunchTests.swift
+//  mtb-riderUITests
 //
-//  Created by Thomas Myrseth on 11/09/2025.
+//  Created by Thomas Myrseth on 23/09/2025.
 //
 
 import XCTest
 
-final class mtb_watch_Watch_AppUITestsLaunchTests: XCTestCase {
+final class mtb_riderUITestsLaunchTests: XCTestCase {
 
     override class var runsForEachTargetApplicationUIConfiguration: Bool {
         true

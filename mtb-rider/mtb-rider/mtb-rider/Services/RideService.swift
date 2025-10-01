@@ -1,0 +1,338 @@
+import Foundation
+import CoreLocation
+import Combine
+
+class RideService: ObservableObject {
+    static let shared = RideService()
+
+    @Published var currentRide: Ride?
+    @Published var isRecording = false
+    @Published var rideData: [RideData] = []
+    @Published var totalDistance: Double = 0
+    @Published var currentSpeed: Double = 0
+    @Published var averageSpeed: Double = 0
+    @Published var maxSpeed: Double = 0
+    @Published var elapsedTime: TimeInterval = 0
+
+    private var timer: Timer?
+    @Published var currentLocation: CLLocation?
+    private var locationSubscription: AnyCancellable?
+    private let databaseService = DatabaseService.shared
+    private let locationManager = NewLocationManager()
+
+    private let userDefaults = UserDefaults.standard
+    private let currentRideKey = "currentRideId"
+
+    private init() {
+        setupLocationSubscription()
+        restoreCurrentRideFromStorage()
+    }
+
+    // MARK: - Ride Management
+
+    @MainActor
+    func startNewRide(title: String = "My Ride", description: String? = nil) async throws {
+        // End any existing ride first
+        if let existingRide = currentRide {
+            try await endRide(ride: existingRide, isPublic: false)
+        }
+
+        let ride = Ride(
+            title: title,
+            description: description,
+            status: .active
+        )
+
+        try await databaseService.insertRide(ride)
+
+        currentRide = ride
+        isRecording = true
+        rideData.removeAll()
+        resetStats()
+
+        // Save current ride ID to UserDefaults
+        userDefaults.set(ride.id, forKey: currentRideKey)
+
+        // Start location tracking
+        locationManager.startTracking()
+
+        // Start timer for elapsed time updates
+        startTimer()
+
+        print("✅ New ride started: \(ride.id)")
+    }
+
+    @MainActor
+    func pauseRide() async throws {
+        guard var ride = currentRide else { return }
+
+        ride.status = .paused
+        isRecording = false
+
+        try await databaseService.updateRide(ride)
+        currentRide = ride
+
+        locationManager.stopTracking()
+        stopTimer()
+
+        print("✅ Ride paused: \(ride.id)")
+    }
+
+    @MainActor
+    func resumeRide() async throws {
+        guard var ride = currentRide else { return }
+
+        ride.status = .active
+        isRecording = true
+
+        try await databaseService.updateRide(ride)
+        currentRide = ride
+
+        locationManager.startTracking()
+        startTimer()
+
+        print("✅ Ride resumed: \(ride.id)")
+    }
+
+    @MainActor
+    func endRide(ride: Ride, isPublic: Bool, title: String? = nil, description: String? = nil, images: [String] = []) async throws {
+        var updatedRide = ride
+        updatedRide.endTime = Date()
+        updatedRide.status = .completed
+        updatedRide.isPublic = isPublic
+        updatedRide.totalDistance = totalDistance
+        updatedRide.totalDuration = elapsedTime
+        updatedRide.images = images
+
+        if let title = title {
+            updatedRide.title = title
+        }
+        if let description = description {
+            updatedRide.description = description
+        }
+
+        try await databaseService.updateRide(updatedRide)
+
+        currentRide = nil
+        isRecording = false
+        resetStats()
+
+        locationManager.stopTracking()
+        stopTimer()
+
+        // Remove from UserDefaults
+        userDefaults.removeObject(forKey: currentRideKey)
+
+        print("✅ Ride ended: \(ride.id)")
+    }
+
+    // MARK: - Data Retrieval
+
+    func getAllRides() async throws -> [Ride] {
+        return try await databaseService.getAllRides()
+    }
+
+    func getRideData(for rideId: String) async throws -> [RideData] {
+        return try await databaseService.getRideData(for: rideId)
+    }
+
+    func getRide(id: String) async throws -> Ride? {
+        return try await databaseService.getRide(id: id)
+    }
+
+    // MARK: - Private Methods
+
+    private func setupLocationSubscription() {
+        // Listen for location updates
+        NotificationCenter.default.publisher(for: .locationUpdated)
+            .compactMap { $0.object as? CLLocation }
+            .sink { [weak self] location in
+                Task { @MainActor in
+                    await self?.processLocationUpdate(location)
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    private var cancellables = Set<AnyCancellable>()
+
+    @MainActor
+    private func processLocationUpdate(_ location: CLLocation) async {
+        guard let currentRide = currentRide, isRecording else { return}
+
+        // Filter out inaccurate locations
+        guard locationManager.currentLocation != nil else { return }
+
+        let rideDataPoint = RideData(rideId: currentRide.id, location: location)
+
+        do {
+            try await databaseService.insertRideData(rideDataPoint)
+            rideData.append(rideDataPoint)
+
+            // Update ride statistics
+            updateRideStatistics(with: location)
+            print("inserted \(location) into database")
+
+        } catch {
+            print("❌ Failed to save location data: \(error)")
+        }
+    }
+
+    @MainActor
+    private func updateRideStatistics(with location: CLLocation) {
+        // Update current speed
+        if location.speed >= 0 {
+            currentSpeed = location.speed * 3.6 // Convert m/s to km/h
+            maxSpeed = max(maxSpeed, currentSpeed)
+        }
+
+        // Calculate distance
+        if let lastLocation = currentLocation {
+            let distance = lastLocation.distance(from: location)
+            // Only add distance if it's reasonable (less than 100m between points)
+            if distance < 100 {
+                totalDistance += distance
+            }
+        }
+
+        currentLocation = location
+
+        // Calculate average speed
+        if elapsedTime > 0 {
+            averageSpeed = (totalDistance / elapsedTime) * 3.6 // Convert to km/h
+        }
+    }
+
+    private func startTimer() {
+        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
+            Task { @MainActor in
+                self.updateElapsedTime()
+            }
+        }
+    }
+
+    private func stopTimer() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    @MainActor
+    private func updateElapsedTime() {
+        guard let currentRide = currentRide, isRecording else { return }
+        elapsedTime = Date().timeIntervalSince(currentRide.startTime)
+    }
+
+    private func resetStats() {
+        totalDistance = 0
+        currentSpeed = 0
+        averageSpeed = 0
+        maxSpeed = 0
+        elapsedTime = 0
+        currentLocation = nil
+        rideData.removeAll()
+    }
+
+    private func restoreCurrentRideFromStorage() {
+        guard let rideId = userDefaults.string(forKey: currentRideKey) else { return }
+
+        Task {
+            do {
+                if let ride = try await databaseService.getRide(id: rideId),
+                   ride.status == .active {
+                    await MainActor.run {
+                        self.currentRide = ride
+                        self.isRecording = true
+                    }
+
+                    // Restore ride data
+                    let data = try await databaseService.getRideData(for: rideId)
+                    await MainActor.run {
+                        self.rideData = data
+                        self.recalculateStatistics()
+                    }
+
+                    print("✅ Restored current ride from storage: \(rideId)")
+                } else {
+                    // Clean up stale entry
+                    userDefaults.removeObject(forKey: currentRideKey)
+                    print("🧹 Removed stale ride ID from storage")
+                }
+            } catch {
+                print("❌ Failed to restore ride from storage: \(error)")
+                userDefaults.removeObject(forKey: currentRideKey)
+            }
+        }
+    }
+
+    @MainActor
+    private func recalculateStatistics() {
+        guard !rideData.isEmpty else { return }
+
+        var distance: Double = 0
+        var maxSpeedValue: Double = 0
+
+        for i in 1..<rideData.count {
+            let prev = rideData[i-1].location
+            let curr = rideData[i].location
+
+            distance += prev.distance(from: curr)
+
+            if let speed = rideData[i].speed, speed >= 0 {
+                maxSpeedValue = max(maxSpeedValue, speed * 3.6)
+            }
+        }
+
+        totalDistance = distance
+        maxSpeed = maxSpeedValue
+
+        if let startTime = currentRide?.startTime {
+            elapsedTime = Date().timeIntervalSince(startTime)
+            if elapsedTime > 0 {
+                averageSpeed = (totalDistance / elapsedTime) * 3.6
+            }
+        }
+
+        // Update current speed from last location
+        if let lastData = rideData.last, let speed = lastData.speed, speed >= 0 {
+            currentSpeed = speed * 3.6
+        }
+    }
+
+    // MARK: - Utility Methods
+
+    func deleteRide(id: String) async throws {
+        try await databaseService.deleteRide(id: id)
+    }
+
+    func deleteAllRides() async throws {
+        try await databaseService.deleteAllRides()
+        await MainActor.run {
+            if currentRide != nil {
+                currentRide = nil
+                isRecording = false
+                resetStats()
+            }
+        }
+    }
+
+    func formatDistance(_ distance: Double) -> String {
+        let km = distance / 1000
+        return String(format: "%.2f km", km)
+    }
+
+    func formatSpeed(_ speed: Double) -> String {
+        return String(format: "%.1f km/h", speed)
+    }
+
+    func formatTime(_ time: TimeInterval) -> String {
+        let hours = Int(time) / 3600
+        let minutes = Int(time) % 3600 / 60
+        let seconds = Int(time) % 60
+
+        if hours > 0 {
+            return String(format: "%d:%02d:%02d", hours, minutes, seconds)
+        } else {
+            return String(format: "%d:%02d", minutes, seconds)
+        }
+    }
+}
