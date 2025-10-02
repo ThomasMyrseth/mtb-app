@@ -31,6 +31,8 @@ struct ManageRideView: View {
     @State private var errorMessage = ""
     @State private var isPulsing = false
     @State private var colorPulse = false
+    @State private var recordingDotPulsing = false
+    @State private var recordingDotColorPulse = false
     
     var body: some View {
         VStack(spacing: 20) {
@@ -42,46 +44,68 @@ struct ManageRideView: View {
                         Circle()
                             .fill(Color.red)
                             .frame(width: 12, height: 12)
+                            .scaleEffect(recordingDotPulsing ? 1.5 : 1.0)
+                            .opacity(recordingDotColorPulse ? 0.5 : 1.0)
+                            .animation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true), value: recordingDotPulsing)
+                            .animation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true), value: recordingDotColorPulse)
                         Text("Recording Ride")
                             .font(.title2)
                             .fontWeight(.semibold)
                     }
+                    .onAppear {
+                        recordingDotPulsing = true
+                        recordingDotColorPulse = true
+                    }
                     
-                    // Stats table
+                    // Bento Grid Stats
                     VStack(spacing: 16) {
-                        RideStatRow(
+                        // Clock on top - full width
+                        BentoStatCard(
                             icon: "clock.fill",
                             label: "Time",
                             value: formatTime(RideService.shared.elapsedTime),
-                            color: .blue
+                            color: .blue,
+                            isLarge: true
                         )
                         
-                        RideStatRow(
-                            icon: "location.fill",
-                            label: "Distance",
-                            value: String(format: "%.2f km", (rideService.currentRide?.totalDistance ?? 0) / 1000),
-                            color: .orange
-                        )
-                        
-                        RideStatRow(
+                        // Coordinates - full width
+                        BentoStatCard(
                             icon: "mappin.and.ellipse",
                             label: "Current Location",
                             value: formatCoordinates(rideService.currentLocation?.coordinate),
-                            color: .green
+                            color: .green,
+                            isLarge: true
                         )
                         
-                        if let speed = rideService.currentLocation?.speed, speed >= 0 {
-                            RideStatRow(
-                                icon: "speedometer",
-                                label: "Speed",
-                                value: String(format: "%.1f km/h", speed * 3.6),
-                                color: .purple
+                        // Speed and Distance side by side
+                        HStack(spacing: 16) {
+                            BentoStatCard(
+                                icon: "location.fill",
+                                label: "Distance",
+                                value: String(format: "%.2f km", (rideService.totalDistance) / 1000),
+                                color: .orange,
+                                isLarge: false
                             )
+                            
+                            if let speed = rideService.currentLocation?.speed, speed >= 0 {
+                                BentoStatCard(
+                                    icon: "speedometer",
+                                    label: "Speed",
+                                    value: String(format: "%.1f km/h", speed * 3.6),
+                                    color: .purple,
+                                    isLarge: false
+                                )
+                            } else {
+                                BentoStatCard(
+                                    icon: "speedometer",
+                                    label: "Speed",
+                                    value: "-- km/h",
+                                    color: .purple,
+                                    isLarge: false
+                                )
+                            }
                         }
                     }
-                    .padding()
-                    .background(Color(.systemGray6))
-                    .cornerRadius(16)
                     
                     Spacer()
                     
@@ -217,29 +241,46 @@ struct ManageRideView: View {
     }
 }
 
-struct RideStatRow: View {
+struct BentoStatCard: View {
     let icon: String
     let label: String
     let value: String
     let color: Color
+    let isLarge: Bool
     
     var body: some View {
-        HStack {
-            Image(systemName: icon)
-                .foregroundColor(color)
-                .frame(width: 20)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Image(systemName: icon)
+                    .font(.system(size: isLarge ? 28 : 24))
+                    .foregroundColor(color)
+                
+                Spacer()
+            }
             
-            Text(label)
-                .font(.subheadline)
-                .foregroundColor(.primary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(label)
+                    .font(isLarge ? .headline : .subheadline)
+                    .fontWeight(.medium)
+                    .foregroundColor(.secondary)
+                
+                Text(value)
+                    .font(isLarge ? .largeTitle : .title2)
+                    .fontWeight(.bold)
+                    .foregroundColor(.primary)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(isLarge ? 2 : 1)
+            }
             
-            Spacer()
-            
-            Text(value)
-                .font(.subheadline)
-                .fontWeight(.semibold)
-                .foregroundColor(.primary)
+            Spacer(minLength: 0)
         }
+        .padding(isLarge ? 24 : 20)
+        .frame(maxWidth: .infinity, minHeight: isLarge ? 120 : 100)
+        .background(
+            RoundedRectangle(cornerRadius: 20)
+                .fill(Color(.systemGray6))
+                .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
+        )
     }
 }
 
