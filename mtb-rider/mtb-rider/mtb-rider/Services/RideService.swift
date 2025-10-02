@@ -18,19 +18,20 @@ class RideService: ObservableObject {
     @Published var currentLocation: CLLocation?
     private var locationSubscription: AnyCancellable?
     private let databaseService = DatabaseService.shared
-    private let locationManager = NewLocationManager()
+    private let locationManager = NewLocationManager.shared
 
     private let userDefaults = UserDefaults.standard
     private let currentRideKey = "currentRideId"
 
     private init() {
         restoreCurrentRideFromStorage()
+        setupLocationSubscription()
     }
 
     // MARK: - Ride Management
 
     @MainActor
-    func startNewRide(title: String = "My Ride", description: String? = nil) async throws {
+    func startNewRide(title: String = "My Ride", description: String = "Waiting to get sponsored by RedBull") async throws {
         // End any existing ride first
         if let existingRide = currentRide {
             try await endRide(ride: existingRide, isPublic: false)
@@ -143,12 +144,27 @@ class RideService: ObservableObject {
 
     private var cancellables = Set<AnyCancellable>()
 
+    private func setupLocationSubscription() {
+        // Subscribe to location updates from NewLocationManager
+        locationManager.$currentLocation
+            .compactMap { $0 } // Filter out nil values
+            .sink { [weak self] location in
+                Task { @MainActor in
+                    await self?.processLocationUpdate(location)
+                }
+            }
+            .store(in: &cancellables)
+    }
+
     @MainActor
     private func processLocationUpdate(_ location: CLLocation) async {
-        guard let currentRide = currentRide, isRecording else { return}
+        guard let currentRide = currentRide, isRecording else { return }
 
         // Filter out inaccurate locations
-        guard locationManager.currentLocation != nil else { return }
+        guard location.horizontalAccuracy <= 100 else { 
+            print("Location accuracy too low: \(location.horizontalAccuracy)m")
+            return 
+        }
 
         let rideDataPoint = RideData(rideId: currentRide.id, location: location)
 
@@ -156,9 +172,9 @@ class RideService: ObservableObject {
             try await databaseService.insertRideData(rideDataPoint)
             rideData.append(rideDataPoint)
 
-            // Update ride statistics
+            // Update ride statistics (this will also update currentLocation)
             updateRideStatistics(with: location)
-            print("inserted \(location) into database")
+            print("✅ Inserted location \(location.coordinate.latitude), \(location.coordinate.longitude) into database")
 
         } catch {
             print("❌ Failed to save location data: \(error)")
@@ -173,7 +189,7 @@ class RideService: ObservableObject {
             maxSpeed = max(maxSpeed, currentSpeed)
         }
 
-        // Calculate distance
+        // Calculate distance using previous location
         if let lastLocation = currentLocation {
             let distance = lastLocation.distance(from: location)
             // Only add distance if it's reasonable (less than 100m between points)
@@ -182,6 +198,7 @@ class RideService: ObservableObject {
             }
         }
 
+        // Update current location after distance calculation
         currentLocation = location
 
         // Calculate average speed

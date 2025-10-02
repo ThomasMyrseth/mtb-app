@@ -49,25 +49,25 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
         guard let locationManager = locationManager else { return }
         
         switch locationManager.authorizationStatus {
-        case .authorizedAlways, .authorizedWhenInUse:
-            // We have permission, start tracking immediately
-            locationManager.startUpdatingLocation()
-            isTracking = true
-            print("Started location tracking")
-            
-        case .notDetermined:
-            // NEW: Set flag to start tracking once permission is granted
-            pendingStartTracking = true
-            print("Permission not determined - requesting when-in-use first")
-            requestWhenInUsePermission()
-            
-        case .denied, .restricted:
-            print("Cannot start tracking: insufficient location permissions")
-            // NEW: Offer to open settings
-            offerToOpenSettings()
-            
-        @unknown default:
-            print("Unknown authorization status")
+            case .authorizedAlways, .authorizedWhenInUse:
+                // We have permission, start tracking immediately
+                locationManager.startUpdatingLocation()
+                isTracking = true
+                print("Started location tracking")
+                
+            case .notDetermined:
+                // NEW: Set flag to start tracking once permission is granted
+                pendingStartTracking = true
+                print("Permission not determined - requesting when-in-use first")
+                requestWhenInUsePermission()
+                
+            case .denied, .restricted:
+                print("Cannot start tracking: insufficient location permissions")
+                // NEW: Offer to open settings
+                offerToOpenSettings()
+                
+            @unknown default:
+                print("Unknown authorization status")
         }
     }
     
