@@ -12,17 +12,8 @@ struct RecordView: View {
         VStack(spacing: 20) {
             LocationPermissionView()
             
-            Text("Current position from LocationManger: lat: \(newLocationManager.currentLocation?.coordinate.latitude.description ?? "Unknown"), long: \(newLocationManager.currentLocation?.coordinate.longitude.description ?? "Unknown")")
-            
-            // Add your recording UI here when location permission is granted
-            if (newLocationManager.hasAlwaysPermission) {
-                Text("Ready to record your ride!")
-                    .font(.title2)
-                    .foregroundColor(.green)
-            }
-            
             //add startRideView
-            if (newLocationManager.hasAlwaysPermission || newLocationManager.hasWhenInUsePermission) {
+            if (newLocationManager.hasAlwaysPermission) {
                 ManageRideView()
             }
         }
@@ -34,21 +25,67 @@ struct RecordView: View {
 
 struct ManageRideView: View {
     @EnvironmentObject var rideService: RideService
+    @EnvironmentObject var newLocationManager: NewLocationManager
     @State private var isStarting = false
     @State private var showingError = false
     @State private var errorMessage = ""
+    @State private var isPulsing = false
+    @State private var colorPulse = false
     
     var body: some View {
         VStack(spacing: 20) {
             if rideService.isRecording {
-                // Show ride controls when recording
-                VStack(spacing: 16) {
-                    Text("Recording Ride")
-                        .font(.title2)
-                        .foregroundColor(.green)
-                    Text("Current position from rideservice: lat: \(rideService.currentLocation?.coordinate.latitude.description ?? "Unknown"), long: \(rideService.currentLocation?.coordinate.longitude.description ?? "Unknown")")
-
+                // Show recording UI with stats
+                VStack(spacing: 24) {
+                    // Status indicator
+                    HStack {
+                        Circle()
+                            .fill(Color.red)
+                            .frame(width: 12, height: 12)
+                        Text("Recording Ride")
+                            .font(.title2)
+                            .fontWeight(.semibold)
+                    }
                     
+                    // Stats table
+                    VStack(spacing: 16) {
+                        RideStatRow(
+                            icon: "clock.fill",
+                            label: "Time",
+                            value: formatTime(RideService.shared.elapsedTime),
+                            color: .blue
+                        )
+                        
+                        RideStatRow(
+                            icon: "location.fill",
+                            label: "Distance",
+                            value: String(format: "%.2f km", (rideService.currentRide?.totalDistance ?? 0) / 1000),
+                            color: .orange
+                        )
+                        
+                        RideStatRow(
+                            icon: "mappin.and.ellipse",
+                            label: "Current Location",
+                            value: formatCoordinates(rideService.currentLocation?.coordinate),
+                            color: .green
+                        )
+                        
+                        if let speed = rideService.currentLocation?.speed, speed >= 0 {
+                            RideStatRow(
+                                icon: "speedometer",
+                                label: "Speed",
+                                value: String(format: "%.1f km/h", speed * 3.6),
+                                color: .purple
+                            )
+                        }
+                    }
+                    .padding()
+                    .background(Color(.systemGray6))
+                    .cornerRadius(16)
+                    
+                    Spacer()
+                    
+                    // Control buttons
                     HStack(spacing: 20) {
                         Button("Pause") {
                             Task {
@@ -61,8 +98,15 @@ struct ManageRideView: View {
                             }
                         }
                         .disabled(isStarting)
+                        .font(.headline)
+                        .fontWeight(.bold)
+                        .foregroundColor(.black)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(Color.yellow)
+                        .cornerRadius(12)
                         
-                        Button("End Ride") {
+                        Button("End") {
                             Task {
                                 guard let currentRide = rideService.currentRide else { return }
                                 do {
@@ -74,34 +118,127 @@ struct ManageRideView: View {
                             }
                         }
                         .disabled(isStarting)
+                        .font(.headline)
+                        .fontWeight(.bold)
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(Color.red)
+                        .cornerRadius(12)
                     }
+                }
+            } else if newLocationManager.hasAlwaysPermission {
+                // Show big green start button
+                VStack(spacing: 20) {
+                    Spacer()
+                    
+                    Button(action: {
+                        Task {
+                            isStarting = true
+                            do {
+                                try await rideService.startNewRide()
+                            } catch {
+                                errorMessage = error.localizedDescription
+                                showingError = true
+                            }
+                            isStarting = false
+                        }
+                    }) {
+                        VStack(spacing: 12) {
+                            Image(systemName: isStarting ? "hourglass" : "record.circle.fill")
+                                .font(.system(size: 60))
+                                .foregroundColor(.white)
+                            
+                            Text(isStarting ? "Starting..." : "Start ride")
+                                .font(.title)
+                                .fontWeight(.bold)
+                                .foregroundColor(.white)
+                        }
+                        .frame(width: 200, height: 200)
+                        .background(
+                            Circle()
+                                .fill(isStarting ? Color.gray : (colorPulse ? Color.green.opacity(0.7) : Color.green))
+                                .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
+                        )
+                    }
+                    .disabled(isStarting)
+                    .scaleEffect(isStarting ? 0.95 : (isPulsing ? 1.05 : 1.0))
+                    .animation(.easeInOut(duration: 0.1), value: isStarting)
+                    .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: isPulsing)
+                    .animation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true), value: colorPulse)
+                    .onAppear {
+                        if !isStarting {
+                            isPulsing = true
+                            colorPulse = true
+                        }
+                    }
+                    .onChange(of: isStarting) { _, newValue in
+                        isPulsing = !newValue
+                        colorPulse = !newValue
+                    }
+                    
+                    Text("Tap to start recording your ride")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    
+                    Spacer()
                 }
             } else {
-                // Show start button when not recording
-                Button("Start Ride") {
-                    Task {
-                        isStarting = true
-                        do {
-                            try await rideService.startNewRide()
-                        } catch {
-                            errorMessage = error.localizedDescription
-                            showingError = true
-                        }
-                        isStarting = false
-                    }
-                }
-                .disabled(isStarting)
-                .font(.headline)
-                .foregroundColor(.white)
-                .padding()
-                .background(isStarting ? Color.gray : Color.green)
-                .cornerRadius(10)
+                Text("Background location permission required to start recording")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
             }
         }
         .alert("Error", isPresented: $showingError) {
             Button("OK") { }
         } message: {
             Text(errorMessage)
+        }
+    }
+
+    
+    
+    private func formatTime(_ timeInterval: TimeInterval) -> String {
+        let hours = Int(timeInterval) / 3600
+        let minutes = Int(timeInterval.truncatingRemainder(dividingBy: 3600)) / 60
+        let seconds = Int(timeInterval.truncatingRemainder(dividingBy: 60))
+        
+        if hours > 0 {
+            return String(format: "%d:%02d:%02d", hours, minutes, seconds)
+        } else {
+            return String(format: "%d:%02d", minutes, seconds)
+        }
+    }
+    
+    private func formatCoordinates(_ coordinate: CLLocationCoordinate2D?) -> String {
+        guard let coord = coordinate else { return "Unknown" }
+        return String(format: "%.4f, %.4f", coord.latitude, coord.longitude)
+    }
+}
+
+struct RideStatRow: View {
+    let icon: String
+    let label: String
+    let value: String
+    let color: Color
+    
+    var body: some View {
+        HStack {
+            Image(systemName: icon)
+                .foregroundColor(color)
+                .frame(width: 20)
+            
+            Text(label)
+                .font(.subheadline)
+                .foregroundColor(.primary)
+            
+            Spacer()
+            
+            Text(value)
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .foregroundColor(.primary)
         }
     }
 }
@@ -113,33 +250,57 @@ struct ManageRideView: View {
 
 
 struct LocationPermissionView: View {
+    @EnvironmentObject var newLocationManager: NewLocationManager
+    
     var body: some View {
         VStack(spacing: 20) {
-            // Always show current status using StatCard
-            StatCard(
-                title: "Has alwaysLocation Permission",
-                value: NewLocationManager.shared.hasAlwaysPermission ? "Always" : "Not always",
-                icon: "location.fill"
-            )
-            .padding()
-            .background(Color(.systemGray6))
-            .cornerRadius(12)
-            
-            StatCard(
-                title: "Has when In use permission",
-                value: NewLocationManager.shared.hasWhenInUsePermission ? "yes" : "no",
-                icon: "location.fill"
-            )
-            .padding()
-            .background(Color(.systemGray6))
-            .cornerRadius(12)
-            
-            Button("request always") {
-                NewLocationManager.shared.requestAlwaysLocation()
-            }
-            Button("request when in use") {
-                NewLocationManager.shared.requestWhenInUsePermission()
+            if !NewLocationManager.shared.hasAlwaysPermission {
+                // Always permission card
+                StatCard(
+                    title: "Background Location Access Required",
+                    value: "Please grant permission",
+                    icon: "location.fill"
+                )
+                .padding()
+                .background(Color.red)
+                .cornerRadius(12)
+                
+                // When in use permission card (only show if we don't have it yet)
+                if !NewLocationManager.shared.hasWhenInUsePermission {
+                    StatCard(
+                        title: "Location Permission Required",
+                        value: "Grant 'When in Use' first",
+                        icon: "location.fill"
+                    )
+                    .padding()
+                    .background(Color.red)
+                    .cornerRadius(12)
+                    
+                    Button("Request When In Use Permission") {
+                        NewLocationManager.shared.requestWhenInUsePermission()
+                    }
+                    .buttonStyle(.borderedProminent)
+                } else {
+                    // We have when in use, but not always
+                    StatCard(
+                        title: "When In Use Permission Granted",
+                        value: "Now grant 'Always' permission",
+                        icon: "location.fill"
+                    )
+                    .padding()
+                    .background(Color.yellow)
+                    .cornerRadius(12)
+                }
+                
+                // Always permission button (only show after when in use is granted)
+                if NewLocationManager.shared.hasWhenInUsePermission {
+                    Button("Request Always Permission") {
+                        NewLocationManager.shared.requestAlwaysLocation()
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
             }
         }
+        .padding()
     }
 }
