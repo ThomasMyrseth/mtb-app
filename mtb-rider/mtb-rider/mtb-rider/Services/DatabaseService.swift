@@ -110,8 +110,8 @@ class DatabaseService: ObservableObject {
             rideDescription <- ride.description,
             rideTotalDistance <- ride.totalDistance,
             rideTotalDuration <- ride.totalDuration,
-            rideStatus <- ride.status.rawValue,
-            rideSynced <- ride.synced,
+            rideStatus <- ride.status!.rawValue,
+            rideSynced <- ride.synced!,
             rideImages <- imagesString,
             rideIsPublic <- ride.isPublic
         )
@@ -133,8 +133,8 @@ class DatabaseService: ObservableObject {
             rideDescription <- ride.description,
             rideTotalDistance <- ride.totalDistance,
             rideTotalDuration <- ride.totalDuration,
-            rideStatus <- ride.status.rawValue,
-            rideSynced <- ride.synced,
+            rideStatus <- ride.status!.rawValue,
+            rideSynced <- ride.synced!,
             rideImages <- imagesString,
             rideIsPublic <- ride.isPublic
         )
@@ -158,7 +158,6 @@ class DatabaseService: ObservableObject {
                 title: row[rideTitle],
                 description: row[rideDescription],
                 totalDistance: row[rideTotalDistance],
-                totalDuration: row[rideTotalDuration],
                 status: RideStatus(rawValue: row[rideStatus]) ?? .active,
                 synced: row[rideSynced],
                 images: images,
@@ -185,7 +184,6 @@ class DatabaseService: ObservableObject {
                 title: row[rideTitle],
                 description: row[rideDescription],
                 totalDistance: row[rideTotalDistance],
-                totalDuration: row[rideTotalDuration],
                 status: RideStatus(rawValue: row[rideStatus]) ?? .active,
                 synced: row[rideSynced],
                 images: images,
@@ -211,7 +209,6 @@ class DatabaseService: ObservableObject {
                 title: row[rideTitle],
                 description: row[rideDescription],
                 totalDistance: row[rideTotalDistance],
-                totalDuration: row[rideTotalDuration],
                 status: RideStatus(rawValue: row[rideStatus]) ?? .active,
                 synced: row[rideSynced],
                 images: images,

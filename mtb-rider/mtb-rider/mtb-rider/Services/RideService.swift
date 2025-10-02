@@ -117,7 +117,6 @@ class RideService: ObservableObject {
         ride.endTime = Date()
         ride.status = .completed
         ride.totalDistance = totalDistance
-        ride.totalDuration = elapsedTime
 
         try await databaseService.updateRide(ride) //title and description is updated later in the EndRideModal
 

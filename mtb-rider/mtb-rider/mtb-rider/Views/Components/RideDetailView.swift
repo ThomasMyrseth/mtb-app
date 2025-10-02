@@ -52,7 +52,7 @@ struct RideDetailView: View {
 
                             DetailStatCard(
                                 title: "Status",
-                                value: ride.status.rawValue.capitalized,
+                                value: ride.status!.rawValue.capitalized,
                                 icon: "info.circle"
                             )
                         }

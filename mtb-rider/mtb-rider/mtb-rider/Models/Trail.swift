@@ -9,6 +9,38 @@ struct Trail: Codable, Identifiable, Equatable {
     let style: String
     let coordinates: [[Double]]
 
+    enum CodingKeys: String, CodingKey {
+        case id, name, description, difficulty, style, coordinates
+    }
+
+    // Custom decoder to handle coordinates that come as either string or array
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        description = try container.decode(String.self, forKey: .description)
+        difficulty = try container.decode(String.self, forKey: .difficulty)
+        style = try container.decode(String.self, forKey: .style)
+        
+        // Handle coordinates - could be string or array
+        if let coordinatesArray = try? container.decode([[Double]].self, forKey: .coordinates) {
+            coordinates = coordinatesArray
+        } else if let coordinatesString = try? container.decode(String.self, forKey: .coordinates) {
+            // Try to parse the JSON string
+            if let data = coordinatesString.data(using: .utf8),
+               let parsedCoordinates = try? JSONSerialization.jsonObject(with: data) as? [[Double]] {
+                coordinates = parsedCoordinates
+            } else {
+                // Fallback to empty array if parsing fails
+                coordinates = []
+            }
+        } else {
+            // Fallback to empty array if neither format works
+            coordinates = []
+        }
+    }
+
     init(id: String = UUID().uuidString,
          name: String,
          description: String,

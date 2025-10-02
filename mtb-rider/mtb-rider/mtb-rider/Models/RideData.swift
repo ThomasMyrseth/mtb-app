@@ -25,6 +25,41 @@ struct RideData: Codable, Identifiable, Equatable {
         case heading
         case speed
     }
+    
+    // Custom decoder to handle timestamps that come as either strings or doubles
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        
+        id = try container.decode(String.self, forKey: .id)
+        rideId = try container.decode(String.self, forKey: .rideId)
+        latitude = try container.decode(Double.self, forKey: .latitude)
+        longitude = try container.decode(Double.self, forKey: .longitude)
+        altitude = try container.decodeIfPresent(Double.self, forKey: .altitude)
+        accuracy = try container.decodeIfPresent(Double.self, forKey: .accuracy)
+        altitudeAccuracy = try container.decodeIfPresent(Double.self, forKey: .altitudeAccuracy)
+        heading = try container.decodeIfPresent(Double.self, forKey: .heading)
+        speed = try container.decodeIfPresent(Double.self, forKey: .speed)
+        
+        // Handle timestamp - could be string or double
+        if let timestampString = try? container.decode(String.self, forKey: .timestamp) {
+            // Try to parse as ISO8601 date first
+            let formatter = ISO8601DateFormatter()
+            if let date = formatter.date(from: timestampString) {
+                timestamp = date.timeIntervalSince1970
+            } else if let timestampDouble = Double(timestampString) {
+                // If not ISO8601, try parsing as string representation of double
+                timestamp = timestampDouble
+            } else {
+                // Fallback to current time if parsing fails
+                timestamp = Date().timeIntervalSince1970
+            }
+        } else if let timestampDouble = try? container.decode(Double.self, forKey: .timestamp) {
+            timestamp = timestampDouble
+        } else {
+            // Fallback to current time if neither format works
+            timestamp = Date().timeIntervalSince1970
+        }
+    }
 
     init(id: String = UUID().uuidString,
          rideId: String,
