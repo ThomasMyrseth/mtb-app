@@ -160,7 +160,11 @@ struct ManageRideView: View {
                         Task {
                             isStarting = true
                             do {
-                                try await rideService.startNewRide()
+                                if (rideService.currentRide?.status == .paused) {
+                                    try await rideService.resumeRide()
+                                } else {
+                                    try await rideService.startNewRide()
+                                }
                             } catch {
                                 errorMessage = error.localizedDescription
                                 showingError = true
@@ -173,7 +177,7 @@ struct ManageRideView: View {
                                 .font(.system(size: 60))
                                 .foregroundColor(.white)
                             
-                            Text(isStarting ? "Starting..." : "Start ride")
+                            Text(isStarting ? "Starting..." : rideService.currentRide?.status == .paused ? "Recume ride" : "Start ride")
                                 .font(.title)
                                 .fontWeight(.bold)
                                 .foregroundColor(.white)
@@ -185,6 +189,7 @@ struct ManageRideView: View {
                                 .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
                         )
                     }
+                    .id("start-button-\(rideService.currentRide?.status.rawValue ?? "none")")
                     .disabled(isStarting)
                     .scaleEffect(isStarting ? 0.95 : (isPulsing ? 1.05 : 1.0))
                     .animation(.easeInOut(duration: 0.1), value: isStarting)
@@ -200,18 +205,19 @@ struct ManageRideView: View {
                         isPulsing = !newValue
                         colorPulse = !newValue
                     }
+                    .onChange(of: rideService.currentRide?.status) { _, _ in
+                        if !isStarting {
+                            isPulsing = true
+                            colorPulse = true
+                        }
+                    }
                     
-                    Text("Tap to start recording your ride")
+                    Text(rideService.currentRide?.status == .paused ? "Tap to recume your ride" : "Tap to start a new ride")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                     
                     Spacer()
                 }
-            } else {
-                Text("Background location permission required to start recording")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
             }
         }
         .alert("Error", isPresented: $showingError) {

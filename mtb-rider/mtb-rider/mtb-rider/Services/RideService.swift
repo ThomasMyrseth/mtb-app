@@ -15,6 +15,8 @@ class RideService: ObservableObject {
     @Published var elapsedTime: TimeInterval = 0
 
     private var timer: Timer?
+    private var pausedTime: TimeInterval = 0
+    private var pauseStartTime: Date?
     @Published var currentLocation: CLLocation?
     private var locationSubscription: AnyCancellable?
     private let databaseService = DatabaseService.shared
@@ -68,6 +70,9 @@ class RideService: ObservableObject {
 
         ride.status = .paused
         isRecording = false
+        
+        // Record when we paused
+        pauseStartTime = Date()
 
         try await databaseService.updateRide(ride)
         currentRide = ride
@@ -84,6 +89,12 @@ class RideService: ObservableObject {
 
         ride.status = .active
         isRecording = true
+        
+        // Add the paused duration to our total paused time
+        if let pauseStart = pauseStartTime {
+            pausedTime += Date().timeIntervalSince(pauseStart)
+            pauseStartTime = nil
+        }
 
         try await databaseService.updateRide(ride)
         currentRide = ride
@@ -223,7 +234,8 @@ class RideService: ObservableObject {
     @MainActor
     private func updateElapsedTime() {
         guard let currentRide = currentRide, isRecording else { return }
-        elapsedTime = Date().timeIntervalSince(currentRide.startTime)
+        let totalTime = Date().timeIntervalSince(currentRide.startTime)
+        elapsedTime = totalTime - pausedTime
     }
 
     private func resetStats() {
@@ -232,6 +244,8 @@ class RideService: ObservableObject {
         averageSpeed = 0
         maxSpeed = 0
         elapsedTime = 0
+        pausedTime = 0
+        pauseStartTime = nil
         currentLocation = nil
         rideData.removeAll()
     }
@@ -290,7 +304,8 @@ class RideService: ObservableObject {
         maxSpeed = maxSpeedValue
 
         if let startTime = currentRide?.startTime {
-            elapsedTime = Date().timeIntervalSince(startTime)
+            let totalTime = Date().timeIntervalSince(startTime)
+            elapsedTime = totalTime - pausedTime
             if elapsedTime > 0 {
                 averageSpeed = (totalDistance / elapsedTime) * 3.6
             }
