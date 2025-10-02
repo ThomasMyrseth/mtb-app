@@ -3,7 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject var authService: AuthService
     @EnvironmentObject var rideService: RideService
-    @EnvironmentObject var locationManager: LocationManager
+    @EnvironmentObject var newLocationManager: NewLocationManager
     @Environment(\.dismiss) private var dismiss
 
     @State private var showingSignOutAlert = false
@@ -126,99 +126,117 @@ struct SettingsView: View {
     }
 
     private func requestLocationPermission() {
-        locationManager.requestLocationPermission()
+        newLocationManager.requestAlwaysLocation()
     }
 }
 
 struct EditProfileView: View {
-    let user: User
-    @EnvironmentObject var authService: AuthService
-    @Environment(\.dismiss) private var dismiss
-
-    @State private var firstName: String
-    @State private var lastName: String
-    @State private var bio: String
-    @State private var location: String
-    @State private var isLoading = false
-
-    init(user: User) {
-        self.user = user
-        self._firstName = State(initialValue: user.firstname)
-        self._lastName = State(initialValue: user.lastname)
-        self._bio = State(initialValue: user.bio ?? "")
-        self._location = State(initialValue: user.location ?? "")
-    }
-
-    var body: some View {
-        NavigationView {
-            Form {
-                Section("Personal Information") {
-                    TextField("First Name", text: $firstName)
-                    TextField("Last Name", text: $lastName)
-                }
-
-                Section("Profile") {
-                    TextField("Bio", text: $bio, axis: .vertical)
-                        .lineLimit(3...6)
-                    TextField("Location", text: $location)
-                }
-
-                Section("Profile Picture") {
-                    HStack {
-                        AsyncImage(url: URL(string: user.profileImageUrl ?? "")) { image in
-                            image
-                                .resizable()
-                                .aspectRatio(contentMode: .fill)
-                        } placeholder: {
-                            Circle()
-                                .fill(Color.blue.gradient)
-                                .overlay {
-                                    Text(user.initials)
-                                        .font(.title)
-                                        .fontWeight(.bold)
-                                        .foregroundColor(.white)
-                                }
-                        }
-                        .frame(width: 80, height: 80)
-                        .clipShape(Circle())
-
-                        VStack(alignment: .leading) {
-                            Button("Change Photo") {
-                                // Handle photo change
-                            }
-                            .buttonStyle(.bordered)
-
-                            Button("Remove Photo") {
-                                // Handle photo removal
-                            }
-                            .foregroundColor(.red)
-                            .font(.caption)
-                        }
-
-                        Spacer()
+        let user: User
+        @EnvironmentObject var authService: AuthService
+        @Environment(\.dismiss) private var dismiss
+        
+        @State private var firstName: String
+        @State private var lastName: String
+        @State private var bio: String
+        @State private var location: String
+        @State private var isLoading = false
+        
+        init(user: User) {
+            self.user = user
+            self._firstName = State(initialValue: user.firstname)
+            self._lastName = State(initialValue: user.lastname)
+            self._bio = State(initialValue: user.bio ?? "")
+            self._location = State(initialValue: user.location ?? "")
+        }
+        
+        var body: some View {
+            NavigationView {
+                Form {
+                    Section("Personal Information") {
+                        TextField("First Name", text: $firstName)
+                        TextField("Last Name", text: $lastName)
                     }
-                    .padding(.vertical, 8)
+                    
+                    Section("Profile") {
+                        TextField("Bio", text: $bio, axis: .vertical)
+                            .lineLimit(3...6)
+                        TextField("Location", text: $location)
+                    }
+                    
+                    Section("Profile Picture") {
+                        HStack {
+                            AsyncImage(url: URL(string: user.profileImageUrl ?? "")) { image in
+                                image
+                                    .resizable()
+                                    .aspectRatio(contentMode: .fill)
+                            } placeholder: {
+                                Circle()
+                                    .fill(Color.blue.gradient)
+                                    .overlay {
+                                        Text(user.initials)
+                                            .font(.title)
+                                            .fontWeight(.bold)
+                                            .foregroundColor(.white)
+                                    }
+                            }
+                            .frame(width: 80, height: 80)
+                            .clipShape(Circle())
+                            
+                            VStack(alignment: .leading) {
+                                Button("Change Photo") {
+                                    // Handle photo change
+                                }
+                                .buttonStyle(.bordered)
+                                
+                                Button("Remove Photo") {
+                                    // Handle photo removal
+                                }
+                                .foregroundColor(.red)
+                                .font(.caption)
+                            }
+                            
+                            Spacer()
+                        }
+                        .padding(.vertical, 8)
+                    }
+                }
+                .navigationTitle("Edit Profile")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        Button("Cancel") {
+                            dismiss()
+                        }
+                    }
+                    
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Button("Save") {
+                            saveProfile()
+                        }
+                        .disabled(isLoading)
+                    }
                 }
             }
-            .navigationTitle("Edit Profile")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
+        }
+        
+        private func saveProfile() {
+            isLoading = true
+            // TODO: Implement profile saving logic
+            Task {
+                // Add actual save implementation here
+                await MainActor.run {
+                    isLoading = false
+                    dismiss()
                 }
-
             }
         }
     }
 
-   
-}
-
-#Preview {
-    SettingsView()
-        .environmentObject(AuthService.shared)
-        .environmentObject(RideService.shared)
-        .environmentObject(LocationManager.shared)
+struct SettingsView_Previews: PreviewProvider {
+    static var previews: some View {
+        SettingsView()
+            .environmentObject(AuthService.shared)
+            .environmentObject(RideService.shared)
+            .environmentObject(NewLocationManager.shared)
+    }
 }

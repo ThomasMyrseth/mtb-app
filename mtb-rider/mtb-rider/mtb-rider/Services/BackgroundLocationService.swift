@@ -108,12 +108,6 @@ extension BackgroundLocationService: CLLocationManagerDelegate {
             beginBackgroundTask()
         }
 
-        // Post notification for ride tracking
-        NotificationCenter.default.post(
-            name: .locationUpdated,
-            object: location
-        )
-
         // If tracking a ride, save to database
         if RideService.shared.isRecording {
             Task {

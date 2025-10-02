@@ -1,11 +1,17 @@
 import Foundation
 import Combine
+
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
 protocol Uploadable {}
 
 class APIService: ObservableObject {
     static let shared = APIService()
 
-    private let baseURL = "http://10.52.192.158:8080"
+    private let baseURL = "http://10.52.193.136:8080"
     @Published var accessToken: String?
     @Published var refreshToken: String?
 
@@ -104,6 +110,8 @@ class APIService: ObservableObject {
         guard let url = URL(string: "\(baseURL)\(endpoint)") else {
             throw APIError.invalidURL
         }
+        
+        print("🌐 Making multipart request to \(url.absoluteString)")
 
         var request = URLRequest(url: url)
         request.httpMethod = method.rawValue
@@ -129,7 +137,7 @@ class APIService: ObservableObject {
         for fileURL in files {
             let filename = fileURL.lastPathComponent
             let data = try Data(contentsOf: fileURL)
-            let mimeType = "application/octet-stream" // or detect based on file type
+            let mimeType = mimeTypeForFileExtension(fileURL.pathExtension)
 
             body.append("--\(boundary)\r\n".data(using: .utf8)!)
             body.append("Content-Disposition: form-data; name=\"files\"; filename=\"\(filename)\"\r\n".data(using: .utf8)!)
@@ -141,14 +149,57 @@ class APIService: ObservableObject {
         body.append("--\(boundary)--\r\n".data(using: .utf8)!)
         request.httpBody = body
 
-        let (data, response) = try await session.data(for: request)
+        print("📦 Multipart body size: \(body.count) bytes")
 
-        guard let httpResponse = response as? HTTPURLResponse,
-              200..<300 ~= httpResponse.statusCode else {
-            throw APIError.unknownError((response as? HTTPURLResponse)?.statusCode ?? -1)
+        do {
+            let (data, response) = try await session.data(for: request)
+
+            guard let httpResponse = response as? HTTPURLResponse else {
+                throw APIError.invalidResponse
+            }
+
+            print("📡 Response status: \(httpResponse.statusCode)")
+            
+            // Check for new tokens in response headers
+            if let newAccessToken = httpResponse.value(forHTTPHeaderField: "X-New-Access-Token") {
+                await MainActor.run {
+                    self.accessToken = newAccessToken
+                }
+                print("✅ Access token updated from response headers")
+            }
+
+            switch httpResponse.statusCode {
+            case 200...299:
+                let decoder = JSONDecoder()
+                decoder.dateDecodingStrategy = .iso8601
+                
+                // Debug: Print response data as string
+                if let responseString = String(data: data, encoding: .utf8) {
+                    print("📄 Response data: \(responseString)")
+                }
+                
+                return try decoder.decode(responseType, from: data)
+            case 401:
+                await MainActor.run {
+                    self.accessToken = nil
+                }
+                throw APIError.unauthorized
+            case 404:
+                throw APIError.notFound
+            case 500...599:
+                throw APIError.serverError
+            default:
+                if let responseString = String(data: data, encoding: .utf8) {
+                    print("❌ Error response: \(responseString)")
+                }
+                throw APIError.unknownError(httpResponse.statusCode)
+            }
+        } catch let error as APIError {
+            throw error
+        } catch {
+            print("❌ Network error: \(error)")
+            throw APIError.networkError(error)
         }
-
-        return try JSONDecoder().decode(responseType, from: data)
     }
     
     // MARK: - Authentication Methods
@@ -255,26 +306,81 @@ class APIService: ObservableObject {
 
 
     struct RideUpload: Codable {
+        let title :String
+        let description :String
+        let isPublic :Bool
         let ride: Ride
         let rideData: [RideData]
         let newTrail: Trail? // optional, if you need it
     }
 
-    func uploadRide(_ ride: Ride, rideData: [RideData], newTrail: Trail? = nil) async throws -> Post {
-        let endpoint = "/rides/sync"
+    func uploadRide(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrail: Trail? = nil) async throws -> Post {
+        let endpoint = "/ride/sync"
+        
+        print("Will be passing the following data to server: title: \(title) \n description: \(description) \n isPublic: \(isPublic) \n imageUris: \(imageUris) \n ride: \(ride), \n rideData: \(rideData)")
 
-        let payload = RideUpload(ride: ride, rideData: rideData, newTrail: newTrail)
-
+        // Create the payload structure that matches what the server expects
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        let data = try encoder.encode(payload)
 
-        return try await makeRequest(
+        // Create a simpler, flatter structure for the multipart form
+        var formFields: [String: String] = [
+            "title": title,
+            "description": description,
+            "isPublic": String(isPublic)
+        ]
+        
+        // Encode ride as JSON string
+        let rideJsonData = try encoder.encode(ride)
+        formFields["ride"] = String(data: rideJsonData, encoding: .utf8) ?? ""
+        
+        // Encode rideData as JSON string
+        let rideDataJsonData = try encoder.encode(rideData)
+        formFields["rideData"] = String(data: rideDataJsonData, encoding: .utf8) ?? ""
+        
+        // Add newTrail if provided
+        if let newTrail = newTrail {
+            let trailJsonData = try encoder.encode(newTrail)
+            formFields["newTrail"] = String(data: trailJsonData, encoding: .utf8) ?? ""
+        }
+        
+        print("📤 Uploading ride with form fields:")
+        for (key, value) in formFields {
+            let preview = value.count > 100 ? String(value.prefix(100)) + "..." : value
+            print("  \(key): \(preview)")
+        }
+        
+        // Convert image URIs to temporary files with JPEG data
+        var imageFileURLs: [URL] = []
+        
+        for imageUri in imageUris {
+            if let imageData = try await convertImageToJPEG(from: imageUri) {
+                // Create a temporary file for this image
+                let tempURL = FileManager.default.temporaryDirectory
+                    .appendingPathComponent(UUID().uuidString)
+                    .appendingPathExtension("jpg")
+                
+                try imageData.write(to: tempURL)
+                imageFileURLs.append(tempURL)
+            }
+        }
+        
+        print("📷 Uploading \(imageFileURLs.count) image files")
+
+        let result = try await makeMultipartRequest(
             endpoint: endpoint,
             method: .POST,
-            body: data,
+            formFields: formFields,
+            files: imageFileURLs,
             responseType: Post.self
         )
+        
+        // Clean up temporary files
+        for fileURL in imageFileURLs {
+            try? FileManager.default.removeItem(at: fileURL)
+        }
+        
+        return result
     }
 
     func fetchRides(limit: Int = 20, offset: Int = 0) async throws -> [Ride] {
@@ -331,6 +437,81 @@ class APIService: ObservableObject {
         // This would typically use Supabase Storage API
         // For now, return a placeholder URL
         return "https://placeholder-image-url.com/\(fileName)"
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func convertImageToJPEG(from imageUri: String) async throws -> Data? {
+        // Convert string URI to URL
+        let url: URL
+        if imageUri.hasPrefix("file://") {
+            guard let fileURL = URL(string: imageUri) else { return nil }
+            url = fileURL
+        } else {
+            url = URL(fileURLWithPath: imageUri)
+        }
+        
+        // Check if file exists
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            print("Image file not found at path: \(url.path)")
+            return nil
+        }
+        
+        // Load image data
+        let imageData = try Data(contentsOf: url)
+        
+        // Create UIImage from data
+        #if canImport(UIKit)
+        guard let image = UIImage(data: imageData) else {
+            print("Could not create UIImage from data")
+            return nil
+        }
+        
+        // Convert to JPEG with 0.8 compression quality
+        guard let jpegData = image.jpegData(compressionQuality: 0.8) else {
+            print("Could not convert image to JPEG")
+            return nil
+        }
+        
+        return jpegData
+        #else
+        // For macOS, use NSImage
+        guard let image = NSImage(data: imageData) else {
+            print("Could not create NSImage from data")
+            return nil
+        }
+        
+        // Convert NSImage to JPEG
+        guard let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+            print("Could not get CGImage from NSImage")
+            return nil
+        }
+        
+        let bitmapRep = NSBitmapImageRep(cgImage: cgImage)
+        guard let jpegData = bitmapRep.representation(using: .jpeg, properties: [.compressionFactor: 0.8]) else {
+            print("Could not convert image to JPEG")
+            return nil
+        }
+        
+        return jpegData
+        #endif
+    }
+    
+    private func mimeTypeForFileExtension(_ fileExtension: String) -> String {
+        switch fileExtension.lowercased() {
+        case "jpg", "jpeg":
+            return "image/jpeg"
+        case "png":
+            return "image/png"
+        case "gif":
+            return "image/gif"
+        case "heic":
+            return "image/heic"
+        case "webp":
+            return "image/webp"
+        default:
+            return "application/octet-stream"
+        }
     }
 }
 

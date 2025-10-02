@@ -4,6 +4,8 @@ import Combine
 
 class RideService: ObservableObject {
     static let shared = RideService()
+    static let apiService = APIService.shared
+    static let databaseService = DatabaseService.shared
 
     @Published var currentRide: Ride?
     @Published var isRecording = false
@@ -15,26 +17,28 @@ class RideService: ObservableObject {
     @Published var elapsedTime: TimeInterval = 0
 
     private var timer: Timer?
+    private var pausedTime: TimeInterval = 0
+    private var pauseStartTime: Date?
     @Published var currentLocation: CLLocation?
     private var locationSubscription: AnyCancellable?
     private let databaseService = DatabaseService.shared
-    private let locationManager = NewLocationManager()
+    private let locationManager = NewLocationManager.shared
 
     private let userDefaults = UserDefaults.standard
     private let currentRideKey = "currentRideId"
 
     private init() {
-        setupLocationSubscription()
         restoreCurrentRideFromStorage()
+        setupLocationSubscription()
     }
 
     // MARK: - Ride Management
 
     @MainActor
-    func startNewRide(title: String = "My Ride", description: String? = nil) async throws {
+    func startNewRide(title: String = "My Ride", description: String = "Waiting to get sponsored by RedBull") async throws {
         // End any existing ride first
-        if let existingRide = currentRide {
-            try await endRide(ride: existingRide, isPublic: false)
+        if currentRide != nil {
+            try await endRide()
         }
 
         let ride = Ride(
@@ -68,6 +72,9 @@ class RideService: ObservableObject {
 
         ride.status = .paused
         isRecording = false
+        
+        // Record when we paused
+        pauseStartTime = Date()
 
         try await databaseService.updateRide(ride)
         currentRide = ride
@@ -84,6 +91,12 @@ class RideService: ObservableObject {
 
         ride.status = .active
         isRecording = true
+        
+        // Add the paused duration to our total paused time
+        if let pauseStart = pauseStartTime {
+            pausedTime += Date().timeIntervalSince(pauseStart)
+            pauseStartTime = nil
+        }
 
         try await databaseService.updateRide(ride)
         currentRide = ride
@@ -95,37 +108,52 @@ class RideService: ObservableObject {
     }
 
     @MainActor
-    func endRide(ride: Ride, isPublic: Bool, title: String? = nil, description: String? = nil, images: [String] = []) async throws {
-        var updatedRide = ride
-        updatedRide.endTime = Date()
-        updatedRide.status = .completed
-        updatedRide.isPublic = isPublic
-        updatedRide.totalDistance = totalDistance
-        updatedRide.totalDuration = elapsedTime
-        updatedRide.images = images
-
-        if let title = title {
-            updatedRide.title = title
+    func endRide() async throws {
+        
+        guard var ride = self.currentRide else { 
+            throw DatabaseError.notFound("No current ride to end found")
         }
-        if let description = description {
-            updatedRide.description = description
-        }
+        
+        ride.endTime = Date()
+        ride.status = .completed
+        ride.totalDistance = totalDistance
+        ride.totalDuration = elapsedTime
 
-        try await databaseService.updateRide(updatedRide)
+        try await databaseService.updateRide(ride) //title and description is updated later in the EndRideModal
 
-        currentRide = nil
         isRecording = false
         resetStats()
 
+        self.currentRide=ride //update the current ride
+        
         locationManager.stopTracking()
         stopTimer()
 
         // Remove from UserDefaults
         userDefaults.removeObject(forKey: currentRideKey)
-
-        print("✅ Ride ended: \(ride.id)")
     }
-
+    
+    @MainActor
+    func saveAndPublishRide(title: String, description: String, isPublic: Bool, imageUris: [String]) async throws {
+        
+        do {
+            _ = try await APIService.shared.uploadRide(
+                title: title,
+                description: description,
+                isPublic: isPublic,
+                imageUris: imageUris,
+                ride: self.currentRide!,
+                rideData: DatabaseService.shared.getRideData(rideId: self.currentRide!.id),
+                //newTrail: nil
+            )
+            // Handle the response if needed
+            // e.g., print("Ride uploaded successfully: \(response)")
+            self.currentRide=nil
+        } catch {
+            print("Error uploading ride: \(error)")
+            throw error
+        }
+    }
     // MARK: - Data Retrieval
 
     func getAllRides() async throws -> [Ride] {
@@ -133,7 +161,7 @@ class RideService: ObservableObject {
     }
 
     func getRideData(for rideId: String) async throws -> [RideData] {
-        return try await databaseService.getRideData(for: rideId)
+        return try await databaseService.getRideData(rideId: rideId)
     }
 
     func getRide(id: String) async throws -> Ride? {
@@ -142,10 +170,12 @@ class RideService: ObservableObject {
 
     // MARK: - Private Methods
 
+    private var cancellables = Set<AnyCancellable>()
+
     private func setupLocationSubscription() {
-        // Listen for location updates
-        NotificationCenter.default.publisher(for: .locationUpdated)
-            .compactMap { $0.object as? CLLocation }
+        // Subscribe to location updates from NewLocationManager
+        locationManager.$currentLocation
+            .compactMap { $0 } // Filter out nil values
             .sink { [weak self] location in
                 Task { @MainActor in
                     await self?.processLocationUpdate(location)
@@ -154,24 +184,26 @@ class RideService: ObservableObject {
             .store(in: &cancellables)
     }
 
-    private var cancellables = Set<AnyCancellable>()
-
     @MainActor
     private func processLocationUpdate(_ location: CLLocation) async {
-        guard let currentRide = currentRide, isRecording else { return}
+        guard let currentRide = currentRide, isRecording else { return }
 
         // Filter out inaccurate locations
-        guard locationManager.currentLocation != nil else { return }
+        guard location.horizontalAccuracy <= 100 else { 
+            print("Location accuracy too low: \(location.horizontalAccuracy)m")
+            return 
+        }
 
         let rideDataPoint = RideData(rideId: currentRide.id, location: location)
+        print("created rideDataPoint \(rideDataPoint)")
 
         do {
             try await databaseService.insertRideData(rideDataPoint)
             rideData.append(rideDataPoint)
 
-            // Update ride statistics
+            // Update ride statistics (this will will also update currentLocation)
             updateRideStatistics(with: location)
-            print("inserted \(location) into database")
+            print("✅ Inserted location \(location.coordinate.latitude), \(location.coordinate.longitude) into database")
 
         } catch {
             print("❌ Failed to save location data: \(error)")
@@ -186,7 +218,7 @@ class RideService: ObservableObject {
             maxSpeed = max(maxSpeed, currentSpeed)
         }
 
-        // Calculate distance
+        // Calculate distance using previous location
         if let lastLocation = currentLocation {
             let distance = lastLocation.distance(from: location)
             // Only add distance if it's reasonable (less than 100m between points)
@@ -195,6 +227,7 @@ class RideService: ObservableObject {
             }
         }
 
+        // Update current location after distance calculation
         currentLocation = location
 
         // Calculate average speed
@@ -219,7 +252,8 @@ class RideService: ObservableObject {
     @MainActor
     private func updateElapsedTime() {
         guard let currentRide = currentRide, isRecording else { return }
-        elapsedTime = Date().timeIntervalSince(currentRide.startTime)
+        let totalTime = Date().timeIntervalSince(currentRide.startTime)
+        elapsedTime = totalTime - pausedTime
     }
 
     private func resetStats() {
@@ -228,6 +262,8 @@ class RideService: ObservableObject {
         averageSpeed = 0
         maxSpeed = 0
         elapsedTime = 0
+        pausedTime = 0
+        pauseStartTime = nil
         currentLocation = nil
         rideData.removeAll()
     }
@@ -245,7 +281,7 @@ class RideService: ObservableObject {
                     }
 
                     // Restore ride data
-                    let data = try await databaseService.getRideData(for: rideId)
+                    let data = try await databaseService.getRideData(rideId: rideId)
                     await MainActor.run {
                         self.rideData = data
                         self.recalculateStatistics()
@@ -286,7 +322,8 @@ class RideService: ObservableObject {
         maxSpeed = maxSpeedValue
 
         if let startTime = currentRide?.startTime {
-            elapsedTime = Date().timeIntervalSince(startTime)
+            let totalTime = Date().timeIntervalSince(startTime)
+            elapsedTime = totalTime - pausedTime
             if elapsedTime > 0 {
                 averageSpeed = (totalDistance / elapsedTime) * 3.6
             }

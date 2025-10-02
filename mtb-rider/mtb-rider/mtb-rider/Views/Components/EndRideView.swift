@@ -143,17 +143,25 @@ struct EndRideView: View {
 
         Task {
             do {
-                // Convert UIImages to URLs (placeholder - would upload to storage)
-                let imageUrls = loadedImages.enumerated().map { index, _ in
-                    "https://placeholder-storage.com/ride-\(ride.id)-\(index).jpg"
-                }
+                // Convert loaded images to temporary file URIs
+               var imageUris: [String] = []
+               
+               for (_, image) in loadedImages.enumerated() {
+                   if let jpegData = image.jpegData(compressionQuality: 0.8) {
+                       let tempURL = FileManager.default.temporaryDirectory
+                           .appendingPathComponent(UUID().uuidString)
+                           .appendingPathExtension("jpg")
+                       
+                       try jpegData.write(to: tempURL)
+                       imageUris.append(tempURL.path)
+                   }
+               }
 
-                try await rideService.endRide(
-                    ride: ride,
+                try await rideService.saveAndPublishRide(
+                    title: rideTitle.isEmpty ? "My ride" : rideTitle,
+                    description: rideDescription.isEmpty ? "Had an amazing time on the trails" : rideDescription,
                     isPublic: isPublic,
-                    title: rideTitle,
-                    description: rideDescription.isEmpty ? nil : rideDescription,
-                    images: imageUrls
+                    imageUris: imageUris,
                 )
 
                 await MainActor.run {

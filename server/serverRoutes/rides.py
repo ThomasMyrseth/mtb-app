@@ -43,7 +43,6 @@ def getAllRidesRoute():
 from db.rides.uploadRides import uploadRide
 from db.trails.trailOperations import TrailOperations
 import json
-import uuid
 @ride.route('/sync', methods=['POST'])
 @requireSupabaseAuth
 def syncRidesRoute():
@@ -51,39 +50,81 @@ def syncRidesRoute():
     print(f"---SYNC RIDES FOR USER {userId}---")
 
     if not userId:
+        print("missing user id")
         return jsonify({"msg": "Missing userId"}), 400
 
     try:
-        # Extract ride JSON
+        # Extract individual form fields (NEW FORMAT)
+        title = request.form.get("title")
+        description = request.form.get("description")
+        is_public_str = request.form.get("isPublic")
         ride_json_str = request.form.get("ride")
-        if not ride_json_str:
-            return jsonify({"msg": "Missing ride data"}), 400
+        ride_data_json_str = request.form.get("rideData")
+        new_trail_json_str = request.form.get("newTrail")
         
-        # Parse the JSON string
-        full_ride = json.loads(ride_json_str)
-        ride = full_ride.get("ride")
-        ride_data = full_ride.get("rideData")
-        newTrail = full_ride.get("newTrail", None)
+        print(f"📋 Form fields received:")
+        print(f"  title: {title}")
+        print(f"  description: {description}")
+        print(f"  isPublic: {is_public_str}")
+        print(f"  ride: {ride_json_str[:100] if ride_json_str else None}...")
+        print(f"  rideData: {ride_data_json_str[:100] if ride_data_json_str else None}...")
+        print(f"  newTrail: {new_trail_json_str[:100] if new_trail_json_str else None}...")
+
+        # Validate required fields
+        if not ride_json_str:
+            print("❌ Missing ride data")
+            return jsonify({"msg": "Missing ride data"}), 400
+            
+        if not ride_data_json_str:
+            print("❌ Missing ride data")
+            return jsonify({"msg": "Missing ride data"}), 400
+
+        # Parse JSON strings
+        try:
+            ride = json.loads(ride_json_str)
+            ride_data = json.loads(ride_data_json_str)
+            newTrail = json.loads(new_trail_json_str) if new_trail_json_str else None
+            is_public = is_public_str.lower() == 'true' if is_public_str else False
+        except json.JSONDecodeError as e:
+            print(f"❌ JSON parsing error: {e}")
+            return jsonify({"msg": "Invalid JSON data", "error": str(e)}), 400
 
         # Extract files
         uploaded_files = request.files.getlist("files")  # list of FileStorage objects
+        print(f"📁 Received {len(uploaded_files)} files")
 
-        #get the trails the user has been riding on
-        print(f"received ride data {ride_data[:5] if len(ride_data) > 5 else ride_data}")
+        # Get the trails the user has been riding on
+        print(f"📊 Received ride data: {len(ride_data)} points")
+        if len(ride_data) > 0:
+            print(f"   Sample points: {ride_data[:3] if len(ride_data) >= 3 else ride_data}")
+        
         coordinates = []
         for rd in ride_data:
             lng = rd.get("longitude")
             lat = rd.get("latitude")
-            coordinates.append([lng, lat])
+            if lng is not None and lat is not None:
+                coordinates.append([lng, lat])
 
-        if not newTrail: #this is an old trail without user spesified trails
+        print(f"🗺️  Extracted {len(coordinates)} valid coordinates")
+
+        if not newTrail:  # this is an old trail without user specified trails
             trails = TrailDetectionService.detect_trails_for_ride_with_bounds(coordinates, buffer_meters=5000)
-            print(f"Detected trails for ride: {trails}")
-            uploadRide(userId, ride, ride_data, uploaded_files, [trail.get("id") for trail in trails])
-            return jsonify({"msg": "Ride synced successfully"}), 200
+            print(f"🔍 Detected trails for ride: {trails}")
+            
+            # Upload ride with the parsed data
+            result = uploadRide(userId, ride, ride_data, uploaded_files, [trail.get("id") for trail in trails])
+            
+            # Return a proper Post response (you might need to adjust this based on your uploadRide return value)
+            return jsonify({
+                "ride": ride,
+                "rideData": ride_data,
+                "trails": trails,
+                "totalLikes": 0,
+                "user": {"id": userId}  # You might want to fetch the full user object
+            }), 200
         
-        else: #user has specified a new trail
-            print(f"User specified new trail {newTrail}")
+        else:  # user has specified a new trail
+            print(f"🆕 User specified new trail {newTrail}")
             # Create the trail first
             result = TrailOperations.insert_trails([newTrail], userId)
             
@@ -95,7 +136,7 @@ def syncRidesRoute():
             if not trail_ids:
                 return jsonify({"msg": "No trail IDs returned from trail creation"}), 500
             
-            print(f"Created trail with ID: {trail_ids[0]}")
+            print(f"✅ Created trail with ID: {trail_ids[0]}")
             
             # Add a small delay to ensure database transaction is committed
             import time
@@ -104,13 +145,25 @@ def syncRidesRoute():
             # Double-check that the trail exists before uploading ride
             trail_verification = TrailOperations.get_trail_by_id(trail_ids[0])
             if not trail_verification:
-                print(f"ERROR: Trail {trail_ids[0]} was not found after insertion!")
+                print(f"❌ ERROR: Trail {trail_ids[0]} was not found after insertion!")
                 return jsonify({"msg": f"Trail {trail_ids[0]} was not properly created"}), 500
             else:
-                print(f"Trail verification successful for ID: {trail_ids[0]}")
+                print(f"✅ Trail verification successful for ID: {trail_ids[0]}")
             
-            uploadRide(userId, ride, ride_data, uploaded_files, trail_ids)
-            return jsonify({"msg": "Ride with new trail synced successfully"}), 200
+            # Upload ride with the parsed data
+            result = uploadRide(userId, ride, ride_data, uploaded_files, trail_ids)
+            
+            # Return a proper Post response
+            return jsonify({
+                "ride": ride,
+                "rideData": ride_data,
+                "trails": [trail_verification],  # Include the newly created trail
+                "totalLikes": 0,
+                "user": {"id": userId}  # You might want to fetch the full user object
+            }), 200
+            
     except Exception as e:
-        print(f"Error syncing rides: {e}")
+        print(f"💥 Error syncing rides: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({"msg": "Error syncing rides", "error": str(e)}), 500
