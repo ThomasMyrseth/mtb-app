@@ -4,6 +4,8 @@ import Combine
 
 class RideService: ObservableObject {
     static let shared = RideService()
+    static let apiService = APIService.shared
+    static let databaseService = DatabaseService.shared
 
     @Published var currentRide: Ride?
     @Published var isRecording = false
@@ -35,8 +37,8 @@ class RideService: ObservableObject {
     @MainActor
     func startNewRide(title: String = "My Ride", description: String = "Waiting to get sponsored by RedBull") async throws {
         // End any existing ride first
-        if let existingRide = currentRide {
-            try await endRide(ride: existingRide, isPublic: false)
+        if currentRide != nil {
+            try await endRide()
         }
 
         let ride = Ride(
@@ -106,37 +108,52 @@ class RideService: ObservableObject {
     }
 
     @MainActor
-    func endRide(ride: Ride, isPublic: Bool, title: String? = nil, description: String? = nil, images: [String] = []) async throws {
-        var updatedRide = ride
-        updatedRide.endTime = Date()
-        updatedRide.status = .completed
-        updatedRide.isPublic = isPublic
-        updatedRide.totalDistance = totalDistance
-        updatedRide.totalDuration = elapsedTime
-        updatedRide.images = images
-
-        if let title = title {
-            updatedRide.title = title
+    func endRide() async throws {
+        
+        guard var ride = self.currentRide else { 
+            throw DatabaseError.notFound("No current ride to end found")
         }
-        if let description = description {
-            updatedRide.description = description
-        }
+        
+        ride.endTime = Date()
+        ride.status = .completed
+        ride.totalDistance = totalDistance
+        ride.totalDuration = elapsedTime
 
-        try await databaseService.updateRide(updatedRide)
+        try await databaseService.updateRide(ride) //title and description is updated later in the EndRideModal
 
-        currentRide = nil
         isRecording = false
         resetStats()
 
+        self.currentRide=ride //update the current ride
+        
         locationManager.stopTracking()
         stopTimer()
 
         // Remove from UserDefaults
         userDefaults.removeObject(forKey: currentRideKey)
-
-        print("✅ Ride ended: \(ride.id)")
     }
-
+    
+    @MainActor
+    func saveAndPublishRide(title: String, description: String, isPublic: Bool, imageUris: [String]) async throws {
+        
+        do {
+            _ = try await APIService.shared.uploadRide(
+                title: title,
+                description: description,
+                isPublic: isPublic,
+                imageUris: imageUris,
+                ride: self.currentRide!,
+                rideData: DatabaseService.shared.getRideData(rideId: self.currentRide!.id),
+                //newTrail: nil
+            )
+            // Handle the response if needed
+            // e.g., print("Ride uploaded successfully: \(response)")
+            self.currentRide=nil
+        } catch {
+            print("Error uploading ride: \(error)")
+            throw error
+        }
+    }
     // MARK: - Data Retrieval
 
     func getAllRides() async throws -> [Ride] {
@@ -144,7 +161,7 @@ class RideService: ObservableObject {
     }
 
     func getRideData(for rideId: String) async throws -> [RideData] {
-        return try await databaseService.getRideData(for: rideId)
+        return try await databaseService.getRideData(rideId: rideId)
     }
 
     func getRide(id: String) async throws -> Ride? {
@@ -178,12 +195,13 @@ class RideService: ObservableObject {
         }
 
         let rideDataPoint = RideData(rideId: currentRide.id, location: location)
+        print("created rideDataPoint \(rideDataPoint)")
 
         do {
             try await databaseService.insertRideData(rideDataPoint)
             rideData.append(rideDataPoint)
 
-            // Update ride statistics (this will also update currentLocation)
+            // Update ride statistics (this will will also update currentLocation)
             updateRideStatistics(with: location)
             print("✅ Inserted location \(location.coordinate.latitude), \(location.coordinate.longitude) into database")
 
@@ -263,7 +281,7 @@ class RideService: ObservableObject {
                     }
 
                     // Restore ride data
-                    let data = try await databaseService.getRideData(for: rideId)
+                    let data = try await databaseService.getRideData(rideId: rideId)
                     await MainActor.run {
                         self.rideData = data
                         self.recalculateStatistics()

@@ -126,7 +126,7 @@ struct SettingsView: View {
     }
 
     private func requestLocationPermission() {
-        _ = newLocationManager.requestAlwaysLocation()
+        newLocationManager.requestAlwaysLocation()
     }
 }
 

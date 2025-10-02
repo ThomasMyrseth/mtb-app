@@ -255,10 +255,15 @@ class DatabaseService: ObservableObject {
             dataSpeed <- rideDataPoint.speed
         )
 
-        try db.run(insert)
+        do {
+            try db.run(insert)
+        } catch {
+            print("Error inserting ridedatapoint into local database: \(error)")
+            throw error
+        }
     }
 
-    func getRideData(for rideId: String) async throws -> [RideData] {
+    func getRideData(rideId: String) async throws -> [RideData] {
         guard let db = db else { throw DatabaseError.notInitialized }
 
         var result: [RideData] = []
@@ -313,6 +318,7 @@ enum DatabaseError: Error, LocalizedError {
     case insertFailed
     case updateFailed
     case deleteFailed
+    case notFound(String)
 
     var errorDescription: String? {
         switch self {
@@ -324,6 +330,8 @@ enum DatabaseError: Error, LocalizedError {
             return "Failed to update data"
         case .deleteFailed:
             return "Failed to delete data"
+        case .notFound(let message):
+            return "Not found: \(message)"
         }
     }
 }

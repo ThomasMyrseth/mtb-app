@@ -33,6 +33,7 @@ struct ManageRideView: View {
     @State private var colorPulse = false
     @State private var recordingDotPulsing = false
     @State private var recordingDotColorPulse = false
+    @State private var showingEndRideModal = false
     
     var body: some View {
         VStack(spacing: 20) {
@@ -132,10 +133,11 @@ struct ManageRideView: View {
                         
                         Button("End") {
                             Task {
-                                guard let currentRide = rideService.currentRide else { return }
                                 do {
-                                    try await rideService.endRide(ride: currentRide, isPublic: false)
+                                    try await rideService.endRide() //stop GPS tracking
+                                    showingEndRideModal = true
                                 } catch {
+                                    print("Error ending ride: \(error)")
                                     errorMessage = error.localizedDescription
                                     showingError = true
                                 }
@@ -177,7 +179,7 @@ struct ManageRideView: View {
                                 .font(.system(size: 60))
                                 .foregroundColor(.white)
                             
-                            Text(isStarting ? "Starting..." : rideService.currentRide?.status == .paused ? "Recume ride" : "Start ride")
+                            Text(isStarting ? "Starting..." : rideService.currentRide?.status == .paused ? "Resume ride" : "Start ride")
                                 .font(.title)
                                 .fontWeight(.bold)
                                 .foregroundColor(.white)
@@ -212,7 +214,7 @@ struct ManageRideView: View {
                         }
                     }
                     
-                    Text(rideService.currentRide?.status == .paused ? "Tap to recume your ride" : "Tap to start a new ride")
+                    Text(rideService.currentRide?.status == .paused ? "Tap to resume your ride" : "Tap to start a new ride")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                     
@@ -224,6 +226,11 @@ struct ManageRideView: View {
             Button("OK") { }
         } message: {
             Text(errorMessage)
+        }
+        .sheet(isPresented: $showingEndRideModal) {
+            EndRideModal(onComplete: {
+                showingEndRideModal = false
+            })
         }
     }
 
@@ -350,4 +357,152 @@ struct LocationPermissionView: View {
         }
         .padding()
     }
+}
+
+
+
+
+import SwiftUI
+
+struct EndRideModal: View {
+    @EnvironmentObject var rideService: RideService
+    @EnvironmentObject var newLocationManager: NewLocationManager
+    @State private var isLoading: Bool = false
+    @State private var title: String = "Crazy send"
+    @State private var description: String = "I know you are watching Redbull"
+    @State private var isPublic: Bool = false
+    @State private var imageUris: [String] = []
+    @State private var endRideModalError: String = ""
+    @State private var showImagePicker: Bool = false
+    @State private var errorMessage: String = ""
+    
+    let onComplete: () -> Void
+    
+    init(onComplete: @escaping () -> Void) {
+        self.onComplete = onComplete
+    }
+    
+    var body: some View {
+        VStack(spacing: 16) {
+            // Title input section
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Name your ride")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                TextField("Enter title", text: $title)
+                    .textFieldStyle(RoundedBorderTextFieldStyle())
+            }
+            .padding()
+            .background(Color(.systemGray6))
+            .cornerRadius(8)
+            
+            // Description input section
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Give it a caption")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                TextField("Enter description", text: $description)
+                    .textFieldStyle(RoundedBorderTextFieldStyle())
+            }
+            .padding()
+            .background(Color(.systemGray6))
+            .cornerRadius(8)
+            
+            // Public post toggle
+            Toggle("Make this a public post", isOn: $isPublic)
+                .padding(.horizontal)
+            
+            // Image picker button
+            Button(action: {
+                showImagePicker = true
+            }) {
+                HStack {
+                    Image(systemName: "photo.on.rectangle.angled")
+                    Text("Add Photos (max 5)")
+                }
+                .frame(maxWidth: .infinity)
+                .padding()
+                .background(Color.blue)
+                .foregroundColor(.white)
+                .cornerRadius(8)
+            }
+            .padding(.horizontal)
+            .sheet(isPresented: $showImagePicker) {
+                // Replace with your actual image picker implementation
+                // Example: ImagePicker(imageUris: $imageUris, limit: 5)
+                Text("Image Picker Placeholder")
+            }
+            
+            // Display error if any
+            if !endRideModalError.isEmpty {
+                Text(endRideModalError)
+                    .font(.caption)
+                    .foregroundColor(.red)
+                    .padding(.horizontal)
+            }
+            
+            // Image grid
+            if !imageUris.isEmpty {
+                ScrollView {
+                    LazyVGrid(columns: [
+                        GridItem(.flexible()),
+                        GridItem(.flexible()),
+                        GridItem(.flexible())
+                    ], spacing: 8) {
+                        ForEach(imageUris, id: \.self) { imageUri in
+                            if let url = URL(string: imageUri) {
+                                AsyncImage(url: url) { image in
+                                    image
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fill)
+                                } placeholder: {
+                                    ProgressView()
+                                }
+                                .frame(height: 100)
+                                .clipped()
+                                .cornerRadius(8)
+                            }
+                        }
+                    }
+                    .padding(.horizontal)
+                }
+            }
+            
+            Spacer()
+            
+
+            Button(isLoading ? "Saving..." : "Save") {
+                Task {
+                    isLoading = true
+                    do {
+                        try await rideService.saveAndPublishRide(
+                            title: title,
+                            description: description,
+                            isPublic: isPublic,
+                            imageUris: imageUris
+                        )
+                        // Success - dismiss the modal
+                        onComplete()
+                    } catch {
+                        errorMessage = error.localizedDescription
+                    }
+                    isLoading = false
+                }
+            }
+            .disabled(isLoading)
+            
+            if !errorMessage.isEmpty {
+                Text(errorMessage)
+                    .font(.headline)
+                    .fontWeight(.bold)
+                    .foregroundColor(.red)
+            }
+        }
+        .padding(.vertical)
+    }
+}
+
+// Preview
+#Preview {
+    EndRideModal(onComplete: {})
 }
