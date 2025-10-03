@@ -41,7 +41,7 @@ struct Ride: Codable, Identifiable, Equatable {
         
         // Handle images - could be null, string, or array
         if let imagesArray = try? container.decodeIfPresent([String].self, forKey: .images) {
-            images = imagesArray ?? []
+            images = imagesArray
         } else if let imagesString = try? container.decodeIfPresent(String.self, forKey: .images),
                   let data = imagesString.data(using: .utf8),
                   let parsedImages = try? JSONSerialization.jsonObject(with: data) as? [String] {

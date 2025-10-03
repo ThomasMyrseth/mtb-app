@@ -62,6 +62,10 @@ struct FeedCardView: View {
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
+            
+            //graphs
+            RideChart(rideData: post.rideData)
+            
         }
         .background(Color(.systemBackground))
         .cornerRadius(12)

@@ -85,6 +85,9 @@ def syncRidesRoute():
             ride_data = json.loads(ride_data_json_str)
             newTrail = json.loads(new_trail_json_str) if new_trail_json_str else None
             is_public = is_public_str.lower() == 'true' if is_public_str else False
+            ride["is_public"] = is_public
+            ride["title"] = title
+            ride["description"] = description
         except json.JSONDecodeError as e:
             print(f"❌ JSON parsing error: {e}")
             return jsonify({"msg": "Invalid JSON data", "error": str(e)}), 400
