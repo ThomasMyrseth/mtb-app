@@ -109,17 +109,74 @@ class AuthService: ObservableObject {
         // If we have a token, try to fetch current user
         if apiService.isAuthenticated {
             Task {
-                do {
-                    let user = try await apiService.getCurrentUser()
-                    await MainActor.run {
-                        self.currentUser = user
-                        self.isAuthenticated = true
-                    }
-                } catch {
-                    print("❌ Failed to fetch current user: \(error)")
-                    // Token might be invalid, clear it
-                    apiService.logout()
-                }
+                await validateAndRestoreUser()
+            }
+        } else {
+            print("ℹ️ No tokens found, user needs to authenticate")
+        }
+    }
+
+    private func validateAndRestoreUser() async {
+        isLoading = true
+        defer {
+            Task { @MainActor in
+                self.isLoading = false
+            }
+        }
+
+        do {
+            // Try to fetch current user with existing token
+            let user = try await apiService.getCurrentUser()
+            await MainActor.run {
+                self.currentUser = user
+                self.isAuthenticated = true
+            }
+            print("✅ Successfully restored user session")
+        } catch APIError.unauthorized {
+            print("⚠️ Access token expired, attempting refresh...")
+            await attemptTokenRefresh()
+        } catch {
+            print("❌ Failed to fetch current user: \(error)")
+            // Clear invalid tokens
+            await MainActor.run {
+                self.apiService.logout()
+                self.currentUser = nil
+                self.isAuthenticated = false
+            }
+        }
+    }
+
+    private func attemptTokenRefresh() async {
+        // Check if we have a refresh token
+        guard apiService.refreshToken != nil else {
+            print("❌ No refresh token available, user needs to re-authenticate")
+            await MainActor.run {
+                self.apiService.logout()
+                self.currentUser = nil
+                self.isAuthenticated = false
+            }
+            return
+        }
+
+        do {
+            // Try to refresh the token using the explicit refresh endpoint
+            _ = try await apiService.refreshAccessToken()
+            print("✅ Successfully refreshed access token")
+
+            // Now try to get current user with the new token
+            let user = try await apiService.getCurrentUser()
+            await MainActor.run {
+                self.currentUser = user
+                self.isAuthenticated = true
+            }
+            print("✅ Successfully restored user session after token refresh")
+        } catch {
+            print("❌ Token refresh failed: \(error)")
+            // Clear all tokens and require re-authentication
+            await MainActor.run {
+                self.apiService.logout()
+                self.currentUser = nil
+                self.isAuthenticated = false
             }
         }
     }
