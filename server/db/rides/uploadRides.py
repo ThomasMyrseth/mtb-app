@@ -110,6 +110,13 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
             "altitude_accuracy": rd.get("altitude_accuracy"),
             "heading": rd.get("heading"),
             "speed": rd.get("speed"),
+            "true_heading": rd.get("true_heading"),
+            "heading_accuracy": rd.get("heading_accuracy"),
+            "acceleration_x": rd.get("acceleration_x"),
+            "acceleration_y": rd.get("acceleration_y"),
+            "acceleration_z": rd.get("acceleration_z"),
+            "horizontal_accuracy": rd.get("horizontal_accuracy"),
+            "vertical_accuracy": rd.get("vertical_accuracy"),
         })
     
     try:
