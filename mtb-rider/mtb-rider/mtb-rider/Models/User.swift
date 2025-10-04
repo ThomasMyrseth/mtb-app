@@ -54,9 +54,26 @@ struct User: Codable, Identifiable, Equatable {
         self.bio = try container.decodeIfPresent(String.self, forKey: .bio)
         self.location = try container.decodeIfPresent(String.self, forKey: .location)
     }
-    
-    
-    
+
+    init(id: UUID = UUID(),
+         createdAt: Date = Date(),
+         email: String,
+         firstname: String,
+         lastname: String,
+         nationality: String? = nil,
+         profileImageUrl: String? = nil,
+         bio: String? = nil,
+         location: String? = nil) {
+        self.id = id
+        self.createdAt = createdAt
+        self.email = email
+        self.firstname = firstname
+        self.lastname = lastname
+        self.nationality = nationality
+        self.profileImageUrl = profileImageUrl
+        self.bio = bio
+        self.location = location
+    }
 
     var fullName: String {
         "\(firstname) \(lastname)"
@@ -67,4 +84,15 @@ struct User: Codable, Identifiable, Equatable {
         let lastInitial = lastname.first?.uppercased() ?? ""
         return "\(firstInitial)\(lastInitial)"
     }
+
+    static let sample = User(
+        createdAt: Calendar.current.date(from: DateComponents(year: 2023, month: 8, day: 15, hour: 10, minute: 30))!,
+        email: "alex.rider@example.com",
+        firstname: "Alex",
+        lastname: "Rider",
+        nationality: "USA",
+        profileImageUrl: "https://example.com/profile/alex-rider.jpg",
+        bio: "Mountain biking enthusiast who loves exploring new trails and pushing limits on technical terrain.",
+        location: "San Francisco, CA"
+    )
 }

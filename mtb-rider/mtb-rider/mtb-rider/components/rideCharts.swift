@@ -33,7 +33,7 @@ struct RideChart: View {
         
     var body: some View {
         let startTime = rideData
-            .map { Date(timeIntervalSince1970: $0.timestamp) }
+            .map { $0.timestamp }
             .min() ?? Date()
 
         Chart {
@@ -65,22 +65,26 @@ struct RideChart: View {
 
 
 func convertRideIntoChartData(rideData: [RideData]) -> ([SpeedDataPoint], [AltitudeDataPoint]) {
-    
-    let speedPoints = rideData.map { rd in
-        SpeedDataPoint(
-            id: rd.id,
-            time: Date(timeIntervalSince1970: rd.timestamp),
-            speed: rd.speed ?? -1
+
+    let speedPoints: [SpeedDataPoint] = rideData.compactMap { rd in
+        // Filter out invalid speed data (-1 is used as sentinel for missing data)
+        guard rd.speed >= 0 else { return nil }
+        return SpeedDataPoint(
+            id: rd.id.uuidString,
+            time: rd.timestamp,
+            speed: rd.speed
         )
     }
-    
-    let altitudePoints = rideData.map { rd in
-        AltitudeDataPoint(
-            id: rd.id,
-            time: Date(timeIntervalSince1970: rd.timestamp),
-            altitude: rd.altitude ?? -1
+
+    let altitudePoints: [AltitudeDataPoint] = rideData.compactMap { rd in
+        // Filter out invalid altitude data (-1 is used as sentinel for missing data)
+        guard rd.altitude != -1 else { return nil }
+        return AltitudeDataPoint(
+            id: rd.id.uuidString,
+            time: rd.timestamp,
+            altitude: rd.altitude
         )
     }
-    
+
     return (speedPoints, altitudePoints)
 }

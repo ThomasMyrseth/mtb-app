@@ -281,7 +281,7 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
         guard let location = currentLocation else { return nil }
 
         return RideData(
-            rideId: rideId,
+            rideId: UUID(uuidString: rideId) ?? UUID(),
             location: location,
             heading: currentHeading,
             acceleration: currentAcceleration

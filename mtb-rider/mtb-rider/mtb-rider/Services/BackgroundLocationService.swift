@@ -112,7 +112,7 @@ extension BackgroundLocationService: CLLocationManagerDelegate {
         if RideService.shared.isRecording {
             Task {
                 if let currentRide = RideService.shared.currentRide {
-                    let rideData = RideData(rideId: currentRide.id, location: location)
+                    let rideData = RideData(rideId: UUID(uuidString: currentRide.id) ?? UUID(), location: location)
                     do {
                         try await DatabaseService.shared.insertRideData(rideData)
                     } catch {

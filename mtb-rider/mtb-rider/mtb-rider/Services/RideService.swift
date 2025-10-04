@@ -195,7 +195,7 @@ class RideService: ObservableObject {
             return 
         }
 
-        let rideDataPoint = RideData(rideId: currentRide.id, location: location)
+        let rideDataPoint = RideData(rideId: UUID(uuidString: currentRide.id) ?? UUID(), location: location)
         print("created rideDataPoint \(rideDataPoint)")
 
         do {
@@ -314,8 +314,8 @@ class RideService: ObservableObject {
 
             distance += prev.distance(from: curr)
 
-            if let speed = rideData[i].speed, speed >= 0 {
-                maxSpeedValue = max(maxSpeedValue, speed * 3.6)
+            if rideData[i].speed >= 0 {
+                maxSpeedValue = max(maxSpeedValue, rideData[i].speed * 3.6)
             }
         }
 
@@ -331,8 +331,8 @@ class RideService: ObservableObject {
         }
 
         // Update current speed from last location
-        if let lastData = rideData.last, let speed = lastData.speed, speed >= 0 {
-            currentSpeed = speed * 3.6
+        if let lastData = rideData.last, lastData.speed >= 0 {
+            currentSpeed = lastData.speed * 3.6
         }
     }
 
