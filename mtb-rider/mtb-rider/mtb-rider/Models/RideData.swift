@@ -2,12 +2,14 @@ import Foundation
 import CoreLocation
 
 struct RideData: Codable, Identifiable, Equatable {
-    let id: String
-    let rideId: String
-    let timestamp: TimeInterval
+    let id: UUID
+    let rideId: UUID
+    let createdAt :Date
+    let altitude :Double
     let latitude: Double
     let longitude: Double
-    let altitude: Double?
+    let timestamp: Date
+    
     let accuracy: Double?
     let altitudeAccuracy: Double?
     let heading: Double?

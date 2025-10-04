@@ -2,57 +2,66 @@ import Foundation
 import CoreLocation
 
 struct Trail: Codable, Identifiable, Equatable {
-    let id: String
-    let name: String
+    let id: UUID
+    let createdAt :Date
+    let createdBy :UUID
     let description: String
     let difficulty: String
+    let distanceFromStart: Double
+    let name :String
     let style: String
     let coordinates: [[Double]]
 
     enum CodingKeys: String, CodingKey {
-        case id, name, description, difficulty, style, coordinates
+        case id
+        case createdAt = "created_at"
+        case createdBy = "created_by"
+        case description
+        case difficulty
+        case distanceFromStart = "distance_from_start"
+        case name
+        case style
+        case coordinates
     }
 
     // Custom decoder to handle coordinates that come as either string or array
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         
-        id = try container.decode(String.self, forKey: .id)
-        name = try container.decode(String.self, forKey: .name)
-        description = try container.decode(String.self, forKey: .description)
-        difficulty = try container.decode(String.self, forKey: .difficulty)
-        style = try container.decode(String.self, forKey: .style)
-        
-        // Handle coordinates - could be string or array
-        if let coordinatesArray = try? container.decode([[Double]].self, forKey: .coordinates) {
-            coordinates = coordinatesArray
-        } else if let coordinatesString = try? container.decode(String.self, forKey: .coordinates) {
-            // Try to parse the JSON string
-            if let data = coordinatesString.data(using: .utf8),
-               let parsedCoordinates = try? JSONSerialization.jsonObject(with: data) as? [[Double]] {
-                coordinates = parsedCoordinates
-            } else {
-                // Fallback to empty array if parsing fails
-                coordinates = []
-            }
-        } else {
-            // Fallback to empty array if neither format works
-            coordinates = []
+        // ID
+        let idString = try container.decode(String.self, forKey: .id)
+        guard let uuid = UUID(uuidString: idString) else {
+            throw DecodingError.dataCorruptedError(forKey: .id,
+                                                   in: container,
+                                                   debugDescription: "Invalid UUID string.")
         }
-    }
-
-    init(id: String = UUID().uuidString,
-         name: String,
-         description: String,
-         difficulty: String,
-         style: String,
-         coordinates: [[Double]] = []) {
-        self.id = id
-        self.name = name
-        self.description = description
-        self.difficulty = difficulty
-        self.style = style
-        self.coordinates = coordinates
+        self.id = uuid
+        
+        // createdAt
+        let createdAtString = try container.decode(String.self, forKey: .createdAt)
+        guard let createdAtDate = ISO8601DateFormatter().date(from: createdAtString) else {
+            throw DecodingError.dataCorruptedError(forKey: .createdAt,
+                                                   in: container,
+                                                   debugDescription: "Invalid ISO8601 date string.")
+        }
+        self.createdAt = createdAtDate
+        
+        // createdBy
+        let createdByString = try container.decode(String.self, forKey: .createdBy)
+        guard let createdByUUID = UUID(uuidString: createdByString) else {
+            throw DecodingError.dataCorruptedError(forKey: .createdBy,
+                                                   in: container,
+                                                   debugDescription: "Invalid UUID string for createdBy")
+        }
+        self.createdBy = createdByUUID
+        
+        // Remaining properties
+        self.description = try container.decode(String.self, forKey: .description)
+        self.difficulty = try container.decode(String.self, forKey: .difficulty)
+        self.style = try container.decode(String.self, forKey: .style)
+        self.distanceFromStart = try container.decode(Double.self, forKey: .distanceFromStart)
+        self.name = try container.decode(String.self, forKey: .name)
+        self.coordinates = try container.decode([[Double]].self, forKey: .coordinates)
     }
 }
 
@@ -71,14 +80,6 @@ extension Trail {
             return CLLocationCoordinate2D(latitude: coord[1], longitude: coord[0])
         }
     }
-
-    static let sample = Trail(
-        name: "Mountain Loop Trail",
-        description: "A challenging trail with stunning mountain views",
-        difficulty: "intermediate",
-        style: "cross_country",
-        coordinates: [[-122.4194, 37.7749], [-122.4094, 37.7849]]
-    )
 }
 
 enum TrailDifficulty: String, CaseIterable {
