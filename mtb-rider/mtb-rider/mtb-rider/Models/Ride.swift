@@ -2,7 +2,7 @@ import Foundation
 
 struct Ride: Codable, Identifiable, Equatable {
     let id: String
-    let startTime: Date
+    let startTime: Date?
     var endTime: Date?
     var title: String
     var description: String?
@@ -11,6 +11,7 @@ struct Ride: Codable, Identifiable, Equatable {
     var synced: Bool?
     var images: [String]
     var isPublic: Bool
+    var topSpeed :Double?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -23,6 +24,7 @@ struct Ride: Codable, Identifiable, Equatable {
         case synced
         case images
         case isPublic = "is_public"
+        case topSpeed = "top_speed"
     }
 
     // Custom decoder to handle null images
@@ -30,7 +32,7 @@ struct Ride: Codable, Identifiable, Equatable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         
         id = try container.decode(String.self, forKey: .id)
-        startTime = try container.decode(Date.self, forKey: .startTime)
+        startTime = try container.decodeIfPresent(Date.self, forKey: .startTime)
         endTime = try container.decodeIfPresent(Date.self, forKey: .endTime)
         title = try container.decode(String.self, forKey: .title)
         description = try container.decodeIfPresent(String.self, forKey: .description)
@@ -38,6 +40,7 @@ struct Ride: Codable, Identifiable, Equatable {
         status = try container.decodeIfPresent(RideStatus.self, forKey: .status)
         synced = try container.decodeIfPresent(Bool.self, forKey: .synced)
         isPublic = try container.decode(Bool.self, forKey: .isPublic)
+        topSpeed = try container.decode(Double.self, forKey: .topSpeed)
         
         // Handle images - could be null, string, or array
         if let imagesArray = try? container.decodeIfPresent([String].self, forKey: .images) {
@@ -52,15 +55,16 @@ struct Ride: Codable, Identifiable, Equatable {
     }
 
     init(id: String = UUID().uuidString,
-         startTime: Date = Date(),
-         endTime: Date? = nil,
-         title: String = "My Ride",
-         description: String? = nil,
-         totalDistance: Double = 0,
-         status: RideStatus = .active,
-         synced: Bool = false,
-         images: [String] = [],
-         isPublic: Bool = false) {
+            startTime: Date? = Date(),
+            endTime: Date? = nil,
+            title: String = "My Ride",
+            description: String? = nil,
+            totalDistance: Double = 0,
+            status: RideStatus = .active,
+            synced: Bool = false,
+            images: [String] = [],
+            isPublic: Bool = false,
+            topSpeed : Double = -1){
         self.id = id
         self.startTime = startTime
         self.endTime = endTime
@@ -71,6 +75,7 @@ struct Ride: Codable, Identifiable, Equatable {
         self.synced = synced
         self.images = images
         self.isPublic = isPublic
+        self.topSpeed = topSpeed
     }
 }
 
@@ -91,7 +96,7 @@ extension Ride {
     }
 
     var totalDuration: TimeInterval {
-        guard let endTime = endTime else { return 0 }
+        guard let startTime = startTime, let endTime = endTime else { return 0 }
         return endTime.timeIntervalSince(startTime)
     }
     

@@ -104,7 +104,7 @@ class DatabaseService: ObservableObject {
 
         let insert = rides.insert(
             rideId <- ride.id,
-            rideStartTime <- ISO8601DateFormatter().string(from: ride.startTime),
+            rideStartTime <- ISO8601DateFormatter().string(from: ride.startTime ?? Date()),
             rideEndTime <- ride.endTime.map { ISO8601DateFormatter().string(from: $0) },
             rideTitle <- ride.title,
             rideDescription <- ride.description,

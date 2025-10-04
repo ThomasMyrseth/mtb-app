@@ -55,17 +55,11 @@ def syncRidesRoute():
 
     try:
         # Extract individual form fields (NEW FORMAT)
-        title = request.form.get("title")
-        description = request.form.get("description")
-        is_public_str = request.form.get("isPublic")
         ride_json_str = request.form.get("ride")
         ride_data_json_str = request.form.get("rideData")
         new_trail_json_str = request.form.get("newTrail")
         
         print(f"📋 Form fields received:")
-        print(f"  title: {title}")
-        print(f"  description: {description}")
-        print(f"  isPublic: {is_public_str}")
         print(f"  ride: {ride_json_str[:100] if ride_json_str else None}...")
         print(f"  rideData: {ride_data_json_str[:100] if ride_data_json_str else None}...")
         print(f"  newTrail: {new_trail_json_str[:100] if new_trail_json_str else None}...")
@@ -84,10 +78,6 @@ def syncRidesRoute():
             ride = json.loads(ride_json_str)
             ride_data = json.loads(ride_data_json_str)
             newTrail = json.loads(new_trail_json_str) if new_trail_json_str else None
-            is_public = is_public_str.lower() == 'true' if is_public_str else False
-            ride["is_public"] = is_public
-            ride["title"] = title
-            ride["description"] = description
         except json.JSONDecodeError as e:
             print(f"❌ JSON parsing error: {e}")
             return jsonify({"msg": "Invalid JSON data", "error": str(e)}), 400

@@ -143,6 +143,8 @@ class RideService: ObservableObject {
                 imageUris: imageUris,
                 ride: self.currentRide!,
                 rideData: DatabaseService.shared.getRideData(rideId: self.currentRide!.id),
+                totalDistance: self.totalDistance,
+                topSpeed: self.maxSpeed
                 //newTrail: nil
             )
             // Handle the response if needed
@@ -251,7 +253,7 @@ class RideService: ObservableObject {
     @MainActor
     private func updateElapsedTime() {
         guard let currentRide = currentRide, isRecording else { return }
-        let totalTime = Date().timeIntervalSince(currentRide.startTime)
+        let totalTime = Date().timeIntervalSince(currentRide.startTime ?? Date())
         elapsedTime = totalTime - pausedTime
     }
 

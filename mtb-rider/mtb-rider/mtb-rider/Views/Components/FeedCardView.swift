@@ -56,7 +56,7 @@ struct FeedCardView: View {
                 }
 
                 // Timestamp
-                Text(post.ride.startTime, style: .relative)
+                Text(post.ride.startTime ?? Date(), style: .relative)
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
