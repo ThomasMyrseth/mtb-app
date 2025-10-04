@@ -1,3 +1,4 @@
+from operator import ge
 from turtle import up
 from flask import request, jsonify, Blueprint
 from flask import request, jsonify
@@ -42,6 +43,8 @@ def getAllRidesRoute():
 
 from db.rides.uploadRides import uploadRide
 from db.trails.trailOperations import TrailOperations
+from datetime import datetime
+from db.user.getUser import getUser
 import json
 @ride.route('/sync', methods=['POST'])
 @requireSupabaseAuth
@@ -110,9 +113,9 @@ def syncRidesRoute():
             # Return a proper Post response (you might need to adjust this based on your uploadRide return value)
             return jsonify({
                 "ride": ride,
-                "rideData": ride_data,
+                "ride_data": ride_data,
                 "trails": trails,
-                "totalLikes": 0,
+                "total_likes": 0,
                 "user": {"id": userId}  # You might want to fetch the full user object
             }), 200
         
@@ -147,12 +150,23 @@ def syncRidesRoute():
             result = uploadRide(userId, ride, ride_data, uploaded_files, trail_ids)
             
             # Return a proper Post response
+            user = getUser(userId)
             return jsonify({
                 "ride": ride,
-                "rideData": ride_data,
+                "ride_data": ride_data,
                 "trails": [trail_verification],  # Include the newly created trail
-                "totalLikes": 0,
-                "user": {"id": userId}  # You might want to fetch the full user object
+                "total_likes": 0,
+                "user": {
+                    "id": userId,
+                    "created_at": datetime.now().isoformat() + "Z",
+                    "firstname": user.get("firstname", "Unknown"),
+                    "lastname": user.get("lastname", "Unknown"),
+                    "email": user.get("email", "Unknown"),
+                    "nationality": user.get("nationality", "Unknown"),
+                    "profile_image_url": user.get("profile_image_url", "Unknown"),
+                    "bio": user.get("bio", "Unknown"),
+                    "location": None
+                }
             }), 200
             
     except Exception as e:
