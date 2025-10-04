@@ -230,7 +230,7 @@ struct RideRowView: View {
                         .font(.headline)
                         .foregroundColor(.primary)
 
-                    Text(ride.startTime, style: .date)
+                    Text(ride.startTime ?? Date(), style: .date)
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }

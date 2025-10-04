@@ -191,7 +191,7 @@ struct ManageRideView: View {
                                 .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
                         )
                     }
-                    .id("start-button-\(rideService.currentRide?.status.rawValue ?? "none")")
+                    .id("start-button-\(rideService.currentRide?.status!.rawValue ?? "none")")
                     .disabled(isStarting)
                     .scaleEffect(isStarting ? 0.95 : (isPulsing ? 1.05 : 1.0))
                     .animation(.easeInOut(duration: 0.1), value: isStarting)

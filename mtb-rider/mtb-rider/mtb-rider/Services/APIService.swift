@@ -11,7 +11,7 @@ protocol Uploadable {}
 class APIService: ObservableObject {
     static let shared = APIService()
 
-    private let baseURL = "http://10.52.193.136:8080"
+    private let baseURL = "http://10.52.193.51:8080"
     @Published var accessToken: String?
     @Published var refreshToken: String?
 
@@ -314,7 +314,7 @@ class APIService: ObservableObject {
         let newTrail: Trail? // optional, if you need it
     }
 
-    func uploadRide(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrail: Trail? = nil) async throws -> Post {
+    func uploadRide(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrail: Trail? = nil, totalDistance : Double, topSpeed :Double) async throws -> Post {
         let endpoint = "/ride/sync"
         
         print("Will be passing the following data to server: title: \(title) \n description: \(description) \n isPublic: \(isPublic) \n imageUris: \(imageUris) \n ride: \(ride), \n rideData: \(rideData)")
@@ -322,18 +322,20 @@ class APIService: ObservableObject {
         // Create the payload structure that matches what the server expects
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-
-        // Create a simpler, flatter structure for the multipart form
-        var formFields: [String: String] = [
-            "title": title,
-            "description": description,
-            "isPublic": String(isPublic)
-        ]
+        
+        //add descriptive data to Ride directly
+        var ride = ride
+        ride.title = title
+        ride.description = description
+        ride.isPublic = isPublic
+        ride.totalDistance = totalDistance
+        ride.topSpeed = topSpeed
         
         // Encode ride as JSON string
         let rideJsonData = try encoder.encode(ride)
+        var formFields: [String: String] = [:]
         formFields["ride"] = String(data: rideJsonData, encoding: .utf8) ?? ""
-        
+
         // Encode rideData as JSON string
         let rideDataJsonData = try encoder.encode(rideData)
         formFields["rideData"] = String(data: rideDataJsonData, encoding: .utf8) ?? ""

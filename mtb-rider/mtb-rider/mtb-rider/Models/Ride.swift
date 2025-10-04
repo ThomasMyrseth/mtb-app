@@ -2,53 +2,80 @@ import Foundation
 
 struct Ride: Codable, Identifiable, Equatable {
     let id: String
-    let startTime: Date
+    let startTime: Date?
     var endTime: Date?
     var title: String
     var description: String?
     var totalDistance: Double
-    var totalDuration: TimeInterval
-    var status: RideStatus
-    var synced: Bool
+    var status: RideStatus?
+    var synced: Bool?
     var images: [String]
     var isPublic: Bool
+    var topSpeed :Double?
 
     enum CodingKeys: String, CodingKey {
         case id
-        case startTime = "start_time"
-        case endTime = "end_time"
+        case startTime = "started_at"
+        case endTime = "ended_at"
         case title
         case description
-        case totalDistance = "total_distance"
-        case totalDuration = "total_duration"
+        case totalDistance = "distance"
         case status
         case synced
         case images
         case isPublic = "is_public"
+        case topSpeed = "top_speed"
+    }
+
+    // Custom decoder to handle null images
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        
+        id = try container.decode(String.self, forKey: .id)
+        startTime = try container.decodeIfPresent(Date.self, forKey: .startTime)
+        endTime = try container.decodeIfPresent(Date.self, forKey: .endTime)
+        title = try container.decode(String.self, forKey: .title)
+        description = try container.decodeIfPresent(String.self, forKey: .description)
+        totalDistance = try container.decode(Double.self, forKey: .totalDistance)
+        status = try container.decodeIfPresent(RideStatus.self, forKey: .status)
+        synced = try container.decodeIfPresent(Bool.self, forKey: .synced)
+        isPublic = try container.decode(Bool.self, forKey: .isPublic)
+        topSpeed = try container.decode(Double.self, forKey: .topSpeed)
+        
+        // Handle images - could be null, string, or array
+        if let imagesArray = try? container.decodeIfPresent([String].self, forKey: .images) {
+            images = imagesArray
+        } else if let imagesString = try? container.decodeIfPresent(String.self, forKey: .images),
+                  let data = imagesString.data(using: .utf8),
+                  let parsedImages = try? JSONSerialization.jsonObject(with: data) as? [String] {
+            images = parsedImages
+        } else {
+            images = []
+        }
     }
 
     init(id: String = UUID().uuidString,
-         startTime: Date = Date(),
-         endTime: Date? = nil,
-         title: String = "My Ride",
-         description: String? = nil,
-         totalDistance: Double = 0,
-         totalDuration: TimeInterval = 0,
-         status: RideStatus = .active,
-         synced: Bool = false,
-         images: [String] = [],
-         isPublic: Bool = false) {
+            startTime: Date? = Date(),
+            endTime: Date? = nil,
+            title: String = "My Ride",
+            description: String? = nil,
+            totalDistance: Double = 0,
+            status: RideStatus = .active,
+            synced: Bool = false,
+            images: [String] = [],
+            isPublic: Bool = false,
+            topSpeed : Double = -1){
         self.id = id
         self.startTime = startTime
         self.endTime = endTime
         self.title = title
         self.description = description
         self.totalDistance = totalDistance
-        self.totalDuration = totalDuration
         self.status = status
         self.synced = synced
         self.images = images
         self.isPublic = isPublic
+        self.topSpeed = topSpeed
     }
 }
 
@@ -68,6 +95,11 @@ extension Ride {
         return formatter.string(from: distance)
     }
 
+    var totalDuration: TimeInterval {
+        guard let startTime = startTime, let endTime = endTime else { return 0 }
+        return endTime.timeIntervalSince(startTime)
+    }
+    
     var formattedDuration: String {
         let hours = Int(totalDuration) / 3600
         let minutes = Int(totalDuration) % 3600 / 60
@@ -90,10 +122,12 @@ extension Ride {
     }
 
     static let sample = Ride(
+        startTime: Calendar.current.date(from: DateComponents(year: 2023, month: 10, day: 1, hour: 7, minute: 30))!,
+        endTime: Calendar.current.date(from: DateComponents(year: 2023, month: 10, day: 1, hour: 9, minute: 45))!,
+
         title: "Morning Trail Ride",
         description: "Beautiful ride through the forest trails",
         totalDistance: 15420,
-        totalDuration: 3600,
         status: .completed,
         isPublic: true
     )

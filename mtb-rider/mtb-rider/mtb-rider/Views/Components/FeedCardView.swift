@@ -56,12 +56,16 @@ struct FeedCardView: View {
                 }
 
                 // Timestamp
-                Text(post.ride.startTime, style: .relative)
+                Text(post.ride.startTime ?? Date(), style: .relative)
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
+            
+            //graphs
+            RideChart(rideData: post.rideData)
+            
         }
         .background(Color(.systemBackground))
         .cornerRadius(12)

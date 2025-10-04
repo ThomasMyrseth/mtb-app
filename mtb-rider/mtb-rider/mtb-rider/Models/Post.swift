@@ -16,6 +16,17 @@ struct Post: Codable, Identifiable, Equatable {
         case user
     }
 
+    // Custom decoder to handle optional trails
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        
+        ride = try container.decode(Ride.self, forKey: .ride)
+        rideData = try container.decode([RideData].self, forKey: .rideData)
+        trails = try container.decodeIfPresent([Trail].self, forKey: .trails) ?? []
+        totalLikes = try container.decode(Int.self, forKey: .totalLikes)
+        user = try container.decode(User.self, forKey: .user)
+    }
+
     init(id: String = UUID().uuidString,
          ride: Ride,
          rideData: [RideData] = [],
