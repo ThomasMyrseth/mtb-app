@@ -1,0 +1,1 @@
+- only work on the flask app in @server/ and the Swift app in @mtb-rider/mtb-rider/

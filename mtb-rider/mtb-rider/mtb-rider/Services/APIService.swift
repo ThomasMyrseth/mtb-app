@@ -17,8 +17,11 @@ class APIService: ObservableObject {
 
     private let session = URLSession.shared
     private var cancellables = Set<AnyCancellable>()
+    private let keychainManager = KeychainManager.shared
 
-    private init() {}
+    private init() {
+        restoreTokensFromKeychain()
+    }
 
     // MARK: - Authentication State
 
@@ -68,6 +71,10 @@ class APIService: ObservableObject {
             if let newAccessToken = httpResponse.value(forHTTPHeaderField: "X-New-Access-Token") {
                 await MainActor.run {
                     self.accessToken = newAccessToken
+                    if let newRefreshToken = httpResponse.value(forHTTPHeaderField: "X-New-Refresh-Token") {
+                        self.refreshToken = newRefreshToken
+                    }
+                    self.saveTokensToKeychain()
                 }
                 print("✅ Access token updated from response headers")
             }
@@ -81,6 +88,8 @@ class APIService: ObservableObject {
                 // Clear token on 401 - user needs to re-authenticate
                 await MainActor.run {
                     self.accessToken = nil
+                    self.refreshToken = nil
+                    self.keychainManager.clearAllTokens()
                 }
                 throw APIError.unauthorized
             case 404:
@@ -164,6 +173,10 @@ class APIService: ObservableObject {
             if let newAccessToken = httpResponse.value(forHTTPHeaderField: "X-New-Access-Token") {
                 await MainActor.run {
                     self.accessToken = newAccessToken
+                    if let newRefreshToken = httpResponse.value(forHTTPHeaderField: "X-New-Refresh-Token") {
+                        self.refreshToken = newRefreshToken
+                    }
+                    self.saveTokensToKeychain()
                 }
                 print("✅ Access token updated from response headers")
             }
@@ -223,6 +236,7 @@ class APIService: ObservableObject {
         await MainActor.run {
             self.accessToken = response.access_token
             self.refreshToken = response.refresh_token
+            self.saveTokensToKeychain()
         }
 
         return response
@@ -252,6 +266,8 @@ class APIService: ObservableObject {
         // Store the access token
         await MainActor.run {
             self.accessToken = response.access_token
+            self.refreshToken = response.refresh_token
+            self.saveTokensToKeychain()
         }
 
         return response
@@ -259,6 +275,88 @@ class APIService: ObservableObject {
 
     func logout() {
         accessToken = nil
+        refreshToken = nil
+        keychainManager.clearAllTokens()
+        print("✅ User logged out, tokens cleared from memory and Keychain")
+    }
+
+    // MARK: - Token Persistence Methods
+
+    private func restoreTokensFromKeychain() {
+        accessToken = keychainManager.getAccessToken()
+        refreshToken = keychainManager.getRefreshToken()
+
+        if accessToken != nil {
+            print("✅ Restored access token from Keychain")
+        }
+        if refreshToken != nil {
+            print("✅ Restored refresh token from Keychain")
+        }
+    }
+
+    private func saveTokensToKeychain() {
+        if let accessToken = accessToken {
+            keychainManager.saveAccessToken(accessToken)
+        }
+        if let refreshToken = refreshToken {
+            keychainManager.saveRefreshToken(refreshToken)
+        }
+    }
+
+    func refreshAccessToken() async throws -> LoginResponse {
+        guard let refreshToken = refreshToken else {
+            throw APIError.unauthorized
+        }
+
+        // Make a custom request for refresh since it requires special header handling
+        guard let url = URL(string: "\(baseURL)/auth/refresh") else {
+            throw APIError.invalidURL
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(refreshToken, forHTTPHeaderField: "X-Refresh-Token")
+
+        do {
+            let (data, response) = try await session.data(for: request)
+
+            guard let httpResponse = response as? HTTPURLResponse else {
+                throw APIError.invalidResponse
+            }
+
+            switch httpResponse.statusCode {
+            case 200...299:
+                let decoder = JSONDecoder()
+                decoder.dateDecodingStrategy = .iso8601
+                let refreshResponse = try decoder.decode(LoginResponse.self, from: data)
+
+                // Store the new tokens
+                await MainActor.run {
+                    self.accessToken = refreshResponse.access_token
+                    if let newRefreshToken = refreshResponse.refresh_token {
+                        self.refreshToken = newRefreshToken
+                    }
+                    self.saveTokensToKeychain()
+                }
+
+                return refreshResponse
+            case 401:
+                // Clear tokens on refresh failure
+                await MainActor.run {
+                    self.accessToken = nil
+                    self.refreshToken = nil
+                    self.keychainManager.clearAllTokens()
+                }
+                throw APIError.unauthorized
+            default:
+                throw APIError.unknownError(httpResponse.statusCode)
+            }
+        } catch let error as APIError {
+            throw error
+        } catch {
+            throw APIError.networkError(error)
+        }
     }
 
     func getCurrentUser() async throws -> User {
