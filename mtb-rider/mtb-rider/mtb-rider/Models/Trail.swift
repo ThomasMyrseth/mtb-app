@@ -63,6 +63,27 @@ struct Trail: Codable, Identifiable, Equatable {
         self.name = try container.decode(String.self, forKey: .name)
         self.coordinates = try container.decode([[Double]].self, forKey: .coordinates)
     }
+
+    // Regular initializer for creating trails
+    init(id: UUID = UUID(),
+         createdAt: Date = Date(),
+         createdBy: UUID,
+         description: String,
+         difficulty: String,
+         distanceFromStart: Double,
+         name: String,
+         style: String,
+         coordinates: [[Double]]) {
+        self.id = id
+        self.createdAt = createdAt
+        self.createdBy = createdBy
+        self.description = description
+        self.difficulty = difficulty
+        self.distanceFromStart = distanceFromStart
+        self.name = name
+        self.style = style
+        self.coordinates = coordinates
+    }
 }
 
 extension Trail {
@@ -80,6 +101,23 @@ extension Trail {
             return CLLocationCoordinate2D(latitude: coord[1], longitude: coord[0])
         }
     }
+
+    static let sample = Trail(
+        createdBy: UUID(),
+        description: "A scenic mountain bike trail with moderate climbs and fast descents through forest terrain.",
+        difficulty: "intermediate",
+        distanceFromStart: 0.0,
+        name: "Pine Ridge Trail",
+        style: "trail",
+        coordinates: [
+            [-122.4194, 37.7749], // longitude, latitude (SF area)
+            [-122.4184, 37.7759],
+            [-122.4174, 37.7769],
+            [-122.4164, 37.7779],
+            [-122.4154, 37.7789],
+            [-122.4144, 37.7799]
+        ]
+    )
 }
 
 enum TrailDifficulty: String, CaseIterable {
