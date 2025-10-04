@@ -8,31 +8,38 @@
 import MapKit
 import SwiftUI
 import Combine
+import CoreMotion
 
 class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     static let shared = NewLocationManager()
     @Published var currentLocation: CLLocation?
+    @Published var currentHeading: CLHeading?
+    @Published var currentAcceleration: CMAcceleration?
     @Published var isTracking: Bool = false
     @Published var hasAlwaysPermission: Bool = false
     @Published var hasWhenInUsePermission: Bool = false
-    @Published var authorizationStatus: CLAuthorizationStatus = .notDetermined // NEW: Track current status
-    
+    @Published var authorizationStatus: CLAuthorizationStatus = .notDetermined
+
     private var locationManager: CLLocationManager?
-    private var pendingStartTracking = false // NEW: Track if we're waiting to start tracking after permission grant
+    private var motionManager: CMMotionManager?
+    private var pendingStartTracking = false
     
     override init() {
         super.init()
         setupLocationManager()
     }
     
-    // NEW: Separate setup function for better organization
     private func setupLocationManager() {
         locationManager = CLLocationManager()
         locationManager?.desiredAccuracy = kCLLocationAccuracyBest
         locationManager?.activityType = .fitness
         locationManager?.delegate = self
-        
-        // NEW: Initialize authorization status
+
+        // Setup motion manager
+        motionManager = CMMotionManager()
+        motionManager?.accelerometerUpdateInterval = 0.1 // 10Hz updates
+
+        // Initialize authorization status
         if let manager = locationManager {
             authorizationStatus = manager.authorizationStatus
             updatePermissionFlags()
@@ -52,8 +59,10 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
             case .authorizedAlways, .authorizedWhenInUse:
                 // We have permission, start tracking immediately
                 locationManager.startUpdatingLocation()
+                locationManager.startUpdatingHeading()
+                startMotionUpdates()
                 isTracking = true
-                print("Started location tracking")
+                print("Started location, heading, and motion tracking")
                 
             case .notDetermined:
                 // NEW: Set flag to start tracking once permission is granted
@@ -73,9 +82,11 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
     
     func stopTracking() {
         locationManager?.stopUpdatingLocation()
+        locationManager?.stopUpdatingHeading()
+        stopMotionUpdates()
         isTracking = false
-        pendingStartTracking = false // NEW: Reset pending flag
-        print("Stopped location tracking")
+        pendingStartTracking = false
+        print("Stopped location, heading, and motion tracking")
     }
     
     private func checkIfLocationServiceIsEnabled() -> Bool {
@@ -175,9 +186,11 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
                 // NEW: Start tracking if we were waiting for permission
                 if pendingStartTracking {
                     manager.startUpdatingLocation()
+                    manager.startUpdatingHeading()
+                    startMotionUpdates()
                     isTracking = true
                     pendingStartTracking = false
-                    print("Auto-started tracking after permission grant")
+                    print("Auto-started location, heading, and motion tracking after permission grant")
                 }
                 
             case .denied, .restricted:
@@ -224,5 +237,54 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
                 print("Core Location error: \(clError.code.rawValue)")
             }
         }
+    }
+
+    // MARK: - Heading Updates
+    func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
+        // Only update if heading is valid
+        if newHeading.headingAccuracy < 0 {
+            return // Invalid heading
+        }
+        currentHeading = newHeading
+        print("New heading: true=\(newHeading.trueHeading)°, accuracy=\(newHeading.headingAccuracy)°")
+    }
+
+    // MARK: - Motion Updates
+    private func startMotionUpdates() {
+        guard let motionManager = motionManager,
+              motionManager.isDeviceMotionAvailable else {
+            print("Device motion not available")
+            return
+        }
+
+        motionManager.startDeviceMotionUpdates(to: .main) { [weak self] (motion, error) in
+            if let error = error {
+                print("Motion update error: \(error)")
+                return
+            }
+
+            if let motion = motion {
+                self?.currentAcceleration = motion.userAcceleration
+            }
+        }
+        print("Started motion updates")
+    }
+
+    private func stopMotionUpdates() {
+        motionManager?.stopDeviceMotionUpdates()
+        currentAcceleration = nil
+        print("Stopped motion updates")
+    }
+
+    // MARK: - Combined Data Access
+    func getCurrentRideData(for rideId: String) -> RideData? {
+        guard let location = currentLocation else { return nil }
+
+        return RideData(
+            rideId: rideId,
+            location: location,
+            heading: currentHeading,
+            acceleration: currentAcceleration
+        )
     }
 }

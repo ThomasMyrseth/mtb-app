@@ -1,5 +1,6 @@
 import Foundation
 import CoreLocation
+import CoreMotion
 
 struct RideData: Codable, Identifiable, Equatable {
     let id: UUID
@@ -14,6 +15,13 @@ struct RideData: Codable, Identifiable, Equatable {
     let altitudeAccuracy: Double?
     let heading: Double?
     let speed: Double?
+    let trueHeading: Double?
+    let headingAccuracy: Double?
+    let accelerationX: Double?
+    let accelerationY: Double?
+    let accelerationZ: Double?
+    let horizontalAccuracy: Double?
+    let verticalAccuracy: Double?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -26,6 +34,13 @@ struct RideData: Codable, Identifiable, Equatable {
         case altitudeAccuracy = "altitude_accuracy"
         case heading
         case speed
+        case trueHeading = "true_heading"
+        case headingAccuracy = "heading_accuracy"
+        case accelerationX = "acceleration_x"
+        case accelerationY = "acceleration_y"
+        case accelerationZ = "acceleration_z"
+        case horizontalAccuracy = "horizontal_accuracy"
+        case verticalAccuracy = "vertical_accuracy"
     }
     
     // Custom decoder to handle timestamps that come as either strings or doubles
@@ -41,6 +56,13 @@ struct RideData: Codable, Identifiable, Equatable {
         altitudeAccuracy = try container.decodeIfPresent(Double.self, forKey: .altitudeAccuracy)
         heading = try container.decodeIfPresent(Double.self, forKey: .heading)
         speed = try container.decodeIfPresent(Double.self, forKey: .speed)
+        trueHeading = try container.decodeIfPresent(Double.self, forKey: .trueHeading)
+        headingAccuracy = try container.decodeIfPresent(Double.self, forKey: .headingAccuracy)
+        accelerationX = try container.decodeIfPresent(Double.self, forKey: .accelerationX)
+        accelerationY = try container.decodeIfPresent(Double.self, forKey: .accelerationY)
+        accelerationZ = try container.decodeIfPresent(Double.self, forKey: .accelerationZ)
+        horizontalAccuracy = try container.decodeIfPresent(Double.self, forKey: .horizontalAccuracy)
+        verticalAccuracy = try container.decodeIfPresent(Double.self, forKey: .verticalAccuracy)
         
         // Handle timestamp - could be string or double
         if let timestampString = try? container.decode(String.self, forKey: .timestamp) {
@@ -72,7 +94,14 @@ struct RideData: Codable, Identifiable, Equatable {
          accuracy: Double? = nil,
          altitudeAccuracy: Double? = nil,
          heading: Double? = nil,
-         speed: Double? = nil) {
+         speed: Double? = nil,
+         trueHeading: Double? = nil,
+         headingAccuracy: Double? = nil,
+         accelerationX: Double? = nil,
+         accelerationY: Double? = nil,
+         accelerationZ: Double? = nil,
+         horizontalAccuracy: Double? = nil,
+         verticalAccuracy: Double? = nil) {
         self.id = id
         self.rideId = rideId
         self.timestamp = timestamp
@@ -83,9 +112,16 @@ struct RideData: Codable, Identifiable, Equatable {
         self.altitudeAccuracy = altitudeAccuracy
         self.heading = heading
         self.speed = speed
+        self.trueHeading = trueHeading
+        self.headingAccuracy = headingAccuracy
+        self.accelerationX = accelerationX
+        self.accelerationY = accelerationY
+        self.accelerationZ = accelerationZ
+        self.horizontalAccuracy = horizontalAccuracy
+        self.verticalAccuracy = verticalAccuracy
     }
 
-    init(rideId: String, location: CLLocation) {
+    init(rideId: String, location: CLLocation, heading: CLHeading? = nil, acceleration: CMAcceleration? = nil) {
         self.init(
             rideId: rideId,
             timestamp: location.timestamp.timeIntervalSince1970,
@@ -95,7 +131,14 @@ struct RideData: Codable, Identifiable, Equatable {
             accuracy: location.horizontalAccuracy,
             altitudeAccuracy: location.verticalAccuracy,
             heading: location.course >= 0 ? location.course : nil,
-            speed: location.speed >= 0 ? location.speed : nil
+            speed: location.speed >= 0 ? location.speed : nil,
+            trueHeading: heading?.trueHeading >= 0 ? heading?.trueHeading : nil,
+            headingAccuracy: heading?.headingAccuracy >= 0 ? heading?.headingAccuracy : nil,
+            accelerationX: acceleration?.x,
+            accelerationY: acceleration?.y,
+            accelerationZ: acceleration?.z,
+            horizontalAccuracy: location.horizontalAccuracy,
+            verticalAccuracy: location.verticalAccuracy
         )
     }
 }
@@ -140,7 +183,14 @@ extension RideData {
         accuracy: 5.0,
         altitudeAccuracy: 10.0,
         heading: 45.0,
-        speed: 5.5
+        speed: 5.5,
+        trueHeading: 47.0,
+        headingAccuracy: 8.0,
+        accelerationX: 0.1,
+        accelerationY: -0.2,
+        accelerationZ: 0.05,
+        horizontalAccuracy: 5.0,
+        verticalAccuracy: 10.0
     )
 }
 
