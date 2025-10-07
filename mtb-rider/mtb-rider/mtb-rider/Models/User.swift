@@ -1,11 +1,11 @@
 import Foundation
 
 struct User: Codable, Identifiable, Equatable {
-    let id: String
+    let id: UUID
     let createdAt: Date
+    let email: String
     let firstname: String
     let lastname: String
-    let email: String
     let nationality: String?
     let profileImageUrl: String?
     let bio: String?
@@ -22,6 +22,58 @@ struct User: Codable, Identifiable, Equatable {
         case bio
         case location
     }
+    
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        
+        // ID
+        let idString = try container.decode(String.self, forKey: .id)
+        guard let uuid = UUID(uuidString: idString) else {
+            throw DecodingError.dataCorruptedError(forKey: .id,
+                                                   in: container,
+                                                   debugDescription: "Invalid UUID string.")
+        }
+        self.id = uuid
+        
+        
+        // createdAt
+        let createdAtString = try container.decode(String.self, forKey: .createdAt)
+        guard let createdAtDate = ISO8601DateFormatter().date(from: createdAtString) else {
+            throw DecodingError.dataCorruptedError(forKey: .createdAt,
+                                                   in: container,
+                                                   debugDescription: "Invalid ISO8601 date string.")
+        }
+        self.createdAt = createdAtDate
+        
+        
+        self.firstname = try container.decode(String.self, forKey: .firstname)
+        self.lastname = try container.decode(String.self, forKey: .lastname)
+        self.email = try container.decode(String.self, forKey: .email)
+        self.nationality = try container.decodeIfPresent(String.self, forKey: .nationality)
+        self.profileImageUrl = try container.decodeIfPresent(String.self, forKey: .profileImageUrl)
+        self.bio = try container.decodeIfPresent(String.self, forKey: .bio)
+        self.location = try container.decodeIfPresent(String.self, forKey: .location)
+    }
+
+    init(id: UUID = UUID(),
+         createdAt: Date = Date(),
+         email: String,
+         firstname: String,
+         lastname: String,
+         nationality: String? = nil,
+         profileImageUrl: String? = nil,
+         bio: String? = nil,
+         location: String? = nil) {
+        self.id = id
+        self.createdAt = createdAt
+        self.email = email
+        self.firstname = firstname
+        self.lastname = lastname
+        self.nationality = nationality
+        self.profileImageUrl = profileImageUrl
+        self.bio = bio
+        self.location = location
+    }
 
     var fullName: String {
         "\(firstname) \(lastname)"
@@ -32,18 +84,15 @@ struct User: Codable, Identifiable, Equatable {
         let lastInitial = lastname.first?.uppercased() ?? ""
         return "\(firstInitial)\(lastInitial)"
     }
-}
 
-extension User {
     static let sample = User(
-        id: UUID().uuidString,
-        createdAt: Date(),
-        firstname: "John",
-        lastname: "Doe",
-        email: "john.doe@example.com",
-        nationality: "US",
-        profileImageUrl: nil,
-        bio: "Mountain biking enthusiast",
+        createdAt: Calendar.current.date(from: DateComponents(year: 2023, month: 8, day: 15, hour: 10, minute: 30))!,
+        email: "alex.rider@example.com",
+        firstname: "Alex",
+        lastname: "Rider",
+        nationality: "USA",
+        profileImageUrl: "https://example.com/profile/alex-rider.jpg",
+        bio: "Mountain biking enthusiast who loves exploring new trails and pushing limits on technical terrain.",
         location: "San Francisco, CA"
     )
 }

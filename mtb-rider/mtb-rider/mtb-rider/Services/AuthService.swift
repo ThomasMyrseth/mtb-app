@@ -183,7 +183,7 @@ class AuthService: ObservableObject {
 
     // MARK: - Utility Methods
 
-    func getCurrentUserId() -> String? {
+    func getCurrentUserId() -> UUID? {
         return currentUser?.id
     }
 

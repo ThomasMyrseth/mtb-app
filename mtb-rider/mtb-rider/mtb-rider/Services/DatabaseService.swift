@@ -36,6 +36,13 @@ class DatabaseService: ObservableObject {
     private let dataAltitudeAccuracy = Expression<Double?>("altitude_accuracy")
     private let dataHeading = Expression<Double?>("heading")
     private let dataSpeed = Expression<Double?>("speed")
+    private let dataTrueHeading = Expression<Double?>("true_heading")
+    private let dataHeadingAccuracy = Expression<Double?>("heading_accuracy")
+    private let dataAccelerationX = Expression<Double?>("acceleration_x")
+    private let dataAccelerationY = Expression<Double?>("acceleration_y")
+    private let dataAccelerationZ = Expression<Double?>("acceleration_z")
+    private let dataHorizontalAccuracy = Expression<Double?>("horizontal_accuracy")
+    private let dataVerticalAccuracy = Expression<Double?>("vertical_accuracy")
 
     private init() {}
 
@@ -88,6 +95,13 @@ class DatabaseService: ObservableObject {
             table.column(dataAltitudeAccuracy)
             table.column(dataHeading)
             table.column(dataSpeed)
+            table.column(dataTrueHeading)
+            table.column(dataHeadingAccuracy)
+            table.column(dataAccelerationX)
+            table.column(dataAccelerationY)
+            table.column(dataAccelerationZ)
+            table.column(dataHorizontalAccuracy)
+            table.column(dataVerticalAccuracy)
             table.foreignKey(dataRideId, references: rides, rideId, delete: .cascade)
         })
 
@@ -240,16 +254,23 @@ class DatabaseService: ObservableObject {
         guard let db = db else { throw DatabaseError.notInitialized }
 
         let insert = rideData.insert(
-            dataId <- rideDataPoint.id,
-            dataRideId <- rideDataPoint.rideId,
-            dataTimestamp <- rideDataPoint.timestamp,
+            dataId <- rideDataPoint.id.uuidString,
+            dataRideId <- rideDataPoint.rideId.uuidString,
+            dataTimestamp <- rideDataPoint.timestamp.timeIntervalSince1970,
             dataLatitude <- rideDataPoint.latitude,
             dataLongitude <- rideDataPoint.longitude,
             dataAltitude <- rideDataPoint.altitude,
             dataAccuracy <- rideDataPoint.accuracy,
             dataAltitudeAccuracy <- rideDataPoint.altitudeAccuracy,
             dataHeading <- rideDataPoint.heading,
-            dataSpeed <- rideDataPoint.speed
+            dataSpeed <- rideDataPoint.speed,
+            dataTrueHeading <- rideDataPoint.trueHeading,
+            dataHeadingAccuracy <- rideDataPoint.headingAccuracy,
+            dataAccelerationX <- rideDataPoint.accelerationX,
+            dataAccelerationY <- rideDataPoint.accelerationY,
+            dataAccelerationZ <- rideDataPoint.accelerationZ,
+            dataHorizontalAccuracy <- rideDataPoint.horizontalAccuracy,
+            dataVerticalAccuracy <- rideDataPoint.verticalAccuracy
         )
 
         do {
@@ -268,16 +289,23 @@ class DatabaseService: ObservableObject {
 
         for row in try db.prepare(query) {
             let rideDataPoint = RideData(
-                id: row[dataId],
-                rideId: row[dataRideId],
-                timestamp: row[dataTimestamp],
+                id: UUID(uuidString: row[dataId]) ?? UUID(),
+                rideId: UUID(uuidString: row[dataRideId]) ?? UUID(),
+                timestamp: Date(timeIntervalSince1970: row[dataTimestamp]),
                 latitude: row[dataLatitude],
                 longitude: row[dataLongitude],
-                altitude: row[dataAltitude],
-                accuracy: row[dataAccuracy],
-                altitudeAccuracy: row[dataAltitudeAccuracy],
-                heading: row[dataHeading],
-                speed: row[dataSpeed]
+                altitude: row[dataAltitude] ?? -1,
+                accuracy: row[dataAccuracy] ?? -1,
+                altitudeAccuracy: row[dataAltitudeAccuracy] ?? -1,
+                heading: row[dataHeading] ?? -1,
+                speed: row[dataSpeed] ?? -1,
+                trueHeading: row[dataTrueHeading] ?? -1,
+                headingAccuracy: row[dataHeadingAccuracy] ?? -1,
+                accelerationX: row[dataAccelerationX] ?? -1,
+                accelerationY: row[dataAccelerationY] ?? -1,
+                accelerationZ: row[dataAccelerationZ] ?? -1,
+                horizontalAccuracy: row[dataHorizontalAccuracy] ?? -1,
+                verticalAccuracy: row[dataVerticalAccuracy] ?? -1
             )
             result.append(rideDataPoint)
         }
