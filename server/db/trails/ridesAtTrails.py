@@ -101,31 +101,31 @@ class RidesAtTrailsOperations:
             return []
     
     @staticmethod
-    def get_rides_for_trail(trail_id: str) -> List[Dict[str, Any]]:
+    def get_rides_for_trails(trail_ids: List[str]) -> List[Dict[str, Any]]:
         """
-        Get all rides that are associated with a trail
-        
+        Get all rides that are associated with multiple trails
+
         Args:
-            trail_id: ID of the trail
-            
+            trail_ids: List of trail IDs
+
         Returns:
             List of ride records
         """
         try:
             result = supabase.table('rides_at_trails') \
                 .select('ride_id, rides(*)') \
-                .eq('trail_id', trail_id) \
+                .in_('trail_id', trail_ids) \
                 .execute()
-            
+
             rides = []
             for record in result.data:
                 if record.get('rides'):
                     rides.append(record['rides'])
-            
+
             return rides
-            
+
         except Exception as e:
-            print(f"Error getting rides for trail {trail_id}: {e}")
+            print(f"Error getting rides for trails {trail_ids}: {e}")
             return []
     
     @staticmethod

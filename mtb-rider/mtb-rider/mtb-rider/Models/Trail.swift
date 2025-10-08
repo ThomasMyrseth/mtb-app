@@ -11,6 +11,8 @@ struct Trail: Codable, Identifiable, Equatable {
     let name: String
     let style: String
     let coordinates: [[Double]]
+    let riddenBy: [UUID]
+    let ridesAtTrail: [RideAtTrail]?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -22,6 +24,8 @@ struct Trail: Codable, Identifiable, Equatable {
         case name
         case style
         case coordinates
+        case riddenBy = "ridden_by"
+        case ridesAtTrail = "rides_at_trail"
     }
 
     // Custom decoder to handle coordinates that come as either string or array
@@ -71,6 +75,8 @@ struct Trail: Codable, Identifiable, Equatable {
         self.style = try container.decode(String.self, forKey: .style)
         self.distanceFromStart = try container.decodeIfPresent(Double.self, forKey: .distanceFromStart) ?? 0.0
         self.name = try container.decode(String.self, forKey: .name)
+        self.riddenBy = try container.decodeIfPresent([UUID].self, forKey: .riddenBy) ?? []
+        self.ridesAtTrail = try container.decodeIfPresent([RideAtTrail].self, forKey: .ridesAtTrail)
         // Handle coordinates that can be either string or array
         if let coordinatesString = try? container.decode(String.self, forKey: .coordinates) {
             // Try to parse JSON string into coordinate array
@@ -99,7 +105,9 @@ struct Trail: Codable, Identifiable, Equatable {
          distanceFromStart: Double,
          name: String,
          style: String,
-         coordinates: [[Double]]) {
+         coordinates: [[Double]],
+         riddenBy: [UUID] = [],
+         ridesAtTrail: [RideAtTrail]? = nil) {
         self.id = id
         self.createdAt = createdAt
         self.createdBy = createdBy
@@ -109,6 +117,8 @@ struct Trail: Codable, Identifiable, Equatable {
         self.name = name
         self.style = style
         self.coordinates = coordinates
+        self.riddenBy = riddenBy
+        self.ridesAtTrail = ridesAtTrail
     }
 }
 
