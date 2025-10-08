@@ -26,14 +26,7 @@ class MapService: ObservableObject {
         }
         return try await APIService.shared.fetchNearbyTrails(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude, radius: 1000)
     }
-    
-    func getNearbyRides() async throws -> [Ride] {
-        guard let location = getMyLocation() else {
-            throw LocationError.locationNotAvailable
-        }
-        
-        APIService.shared.
-    }
+
 }
 
 enum LocationError: Error {
