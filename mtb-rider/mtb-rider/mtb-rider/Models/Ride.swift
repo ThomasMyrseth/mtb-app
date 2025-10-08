@@ -11,7 +11,7 @@ struct Ride: Codable, Identifiable, Equatable {
     var synced: Bool?
     var images: [String]
     var isPublic: Bool
-    var topSpeed :Double?
+    var topSpeed: Double?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -64,7 +64,7 @@ struct Ride: Codable, Identifiable, Equatable {
             synced: Bool = false,
             images: [String] = [],
             isPublic: Bool = false,
-            topSpeed : Double = -1){
+            topSpeed: Double = -1) {
         self.id = id
         self.startTime = startTime
         self.endTime = endTime

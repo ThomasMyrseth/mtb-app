@@ -26,24 +26,31 @@ struct User: Codable, Identifiable, Equatable {
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         
-        // ID
-        let idString = try container.decode(String.self, forKey: .id)
-        guard let uuid = UUID(uuidString: idString) else {
-            throw DecodingError.dataCorruptedError(forKey: .id,
-                                                   in: container,
-                                                   debugDescription: "Invalid UUID string.")
+        // ID - handle both string and UUID formats
+        if let idString = try? container.decode(String.self, forKey: .id) {
+            guard let uuid = UUID(uuidString: idString) else {
+                throw DecodingError.dataCorruptedError(forKey: .id,
+                                                       in: container,
+                                                       debugDescription: "Invalid UUID string: '\(idString)'")
+            }
+            self.id = uuid
+        } else {
+            self.id = try container.decode(UUID.self, forKey: .id)
         }
-        self.id = uuid
         
         
-        // createdAt
-        let createdAtString = try container.decode(String.self, forKey: .createdAt)
-        guard let createdAtDate = ISO8601DateFormatter().date(from: createdAtString) else {
-            throw DecodingError.dataCorruptedError(forKey: .createdAt,
-                                                   in: container,
-                                                   debugDescription: "Invalid ISO8601 date string.")
+        // createdAt (optional in JSON)
+        if let createdAtString = try container.decodeIfPresent(String.self, forKey: .createdAt) {
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            self.createdAt = formatter.date(from: createdAtString)
+                ?? ISO8601DateFormatter().date(from: createdAtString)
+                ?? Date() // fallback to now
+        } else if let createdAtDate = try container.decodeIfPresent(Date.self, forKey: .createdAt) {
+            self.createdAt = createdAtDate
+        } else {
+            self.createdAt = Date()
         }
-        self.createdAt = createdAtDate
         
         
         self.firstname = try container.decode(String.self, forKey: .firstname)

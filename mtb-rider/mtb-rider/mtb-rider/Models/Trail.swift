@@ -3,12 +3,12 @@ import CoreLocation
 
 struct Trail: Codable, Identifiable, Equatable {
     let id: UUID
-    let createdAt :Date
-    let createdBy :UUID
+    let createdAt: Date
+    let createdBy: UUID
     let description: String
     let difficulty: String
     let distanceFromStart: Double
-    let name :String
+    let name: String
     let style: String
     let coordinates: [[Double]]
 
@@ -28,46 +28,72 @@ struct Trail: Codable, Identifiable, Equatable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         
-        // ID
-        let idString = try container.decode(String.self, forKey: .id)
-        guard let uuid = UUID(uuidString: idString) else {
-            throw DecodingError.dataCorruptedError(forKey: .id,
-                                                   in: container,
-                                                   debugDescription: "Invalid UUID string.")
+        // ID - handle both string and UUID formats
+        if let idString = try? container.decode(String.self, forKey: .id) {
+            guard let uuid = UUID(uuidString: idString) else {
+                throw DecodingError.dataCorruptedError(forKey: .id,
+                                                       in: container,
+                                                       debugDescription: "Invalid UUID string: '\(idString)'")
+            }
+            self.id = uuid
+        } else {
+            self.id = try container.decode(UUID.self, forKey: .id)
         }
-        self.id = uuid
         
-        // createdAt
-        let createdAtString = try container.decode(String.self, forKey: .createdAt)
-        guard let createdAtDate = ISO8601DateFormatter().date(from: createdAtString) else {
-            throw DecodingError.dataCorruptedError(forKey: .createdAt,
-                                                   in: container,
-                                                   debugDescription: "Invalid ISO8601 date string.")
+        // createdAt (optional in JSON)
+        if let createdAtString = try container.decodeIfPresent(String.self, forKey: .createdAt) {
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            self.createdAt = formatter.date(from: createdAtString)
+                ?? ISO8601DateFormatter().date(from: createdAtString)
+                ?? Date() // fallback to now
+        } else {
+            self.createdAt = Date()
         }
-        self.createdAt = createdAtDate
         
-        // createdBy
-        let createdByString = try container.decode(String.self, forKey: .createdBy)
-        guard let createdByUUID = UUID(uuidString: createdByString) else {
-            throw DecodingError.dataCorruptedError(forKey: .createdBy,
-                                                   in: container,
-                                                   debugDescription: "Invalid UUID string for createdBy")
+        // createdBy (optional in JSON) - handle both string and UUID formats
+        if let createdByString = try container.decodeIfPresent(String.self, forKey: .createdBy) {
+            if let createdByUUID = UUID(uuidString: createdByString) {
+                self.createdBy = createdByUUID
+            } else {
+                // If string is not a valid UUID, use a default UUID
+                self.createdBy = UUID()
+            }
+        } else if let createdByUUID = try container.decodeIfPresent(UUID.self, forKey: .createdBy) {
+            self.createdBy = createdByUUID
+        } else {
+            self.createdBy = UUID()
         }
-        self.createdBy = createdByUUID
         
         // Remaining properties
         self.description = try container.decode(String.self, forKey: .description)
         self.difficulty = try container.decode(String.self, forKey: .difficulty)
         self.style = try container.decode(String.self, forKey: .style)
-        self.distanceFromStart = try container.decode(Double.self, forKey: .distanceFromStart)
+        self.distanceFromStart = try container.decodeIfPresent(Double.self, forKey: .distanceFromStart) ?? 0.0
         self.name = try container.decode(String.self, forKey: .name)
-        self.coordinates = try container.decode([[Double]].self, forKey: .coordinates)
+        // Handle coordinates that can be either string or array
+        if let coordinatesString = try? container.decode(String.self, forKey: .coordinates) {
+            // Try to parse JSON string into coordinate array
+            if let data = coordinatesString.data(using: .utf8) {
+                do {
+                    self.coordinates = try JSONDecoder().decode([[Double]].self, from: data)
+                } catch {
+                    // If parsing fails, create empty coordinates
+                    self.coordinates = []
+                }
+            } else {
+                self.coordinates = []
+            }
+        } else {
+            // Try to decode as array directly
+            self.coordinates = try container.decodeIfPresent([[Double]].self, forKey: .coordinates) ?? []
+        }
     }
 
     // Regular initializer for creating trails
     init(id: UUID = UUID(),
          createdAt: Date = Date(),
-         createdBy: UUID,
+         createdBy: UUID = UUID(),
          description: String,
          difficulty: String,
          distanceFromStart: Double,

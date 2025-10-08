@@ -209,7 +209,6 @@ def getLatestPostsOnPlatform(user_id: str, post_offset: int = 0, number_of_posts
         resp = supabase.rpc('get_latest_posts', {'number_of_posts': number_of_posts, 'post_offset': post_offset}).execute()
         posts = resp.data or []
         print(f"Retrieved {len(posts)} posts from platform")
-        print(f"First post: {posts[0] if posts else 'No posts'}")
     except Exception as e:
         logging.error(f"Error retrieving platform posts: {e}")
 
