@@ -10,7 +10,7 @@
 struct NearbyTrailsResponse: Codable {
     let success: Bool
     let trails: [Trail]
-    let ridesAtTrails: [String: Int]
+    let ridesAtTrails: [RideAtTrail]
     let count: Int
     let searchCenter: SearchCenter
     let searchRadiusMeters: Double

@@ -35,7 +35,7 @@ struct MapView: View {
             ForEach(trails) { trail in
                 // Draw trail polyline
                 if let firstCoord = trail.coordinates.first {
-                    let clCoordinate :CLLocationCoordinate2D = CLLocationCoordinate2D(latitude: firstCoord.latitude, longitude: firstCoord.longitude)
+                    let clCoordinate = CLLocationCoordinate2D(latitude: firstCoord[1], longitude: firstCoord[0])
                     // Add annotation at start of trail
                     Annotation(trail.name, coordinate: clCoordinate) {
                         ZStack {
@@ -50,7 +50,7 @@ struct MapView: View {
                 }
 
                 // Draw trail path
-                MapPolyline(coordinates: trails.locationCoordinates)
+                MapPolyline(coordinates: trail.locationCoordinates)
                 .stroke(.blue, lineWidth: getLineWidthBasedOnPopularity(trail: trail))
             }
         }
@@ -64,10 +64,9 @@ struct MapView: View {
             // Load nearby trails
             Task {
                 do {
-                    let nearbyTrails :NearbyTrailsResponse = try await mapService.getNearbyTrails()
-                    let trails = nearbyTrails.trails
+                    let nearbyTrails: NearbyTrailsResponse = try await mapService.getNearbyTrails()
                     await MainActor.run {
-                        self.trails = trails
+                        self.trails = nearbyTrails.trails
                     }
                 } catch {
                     print("Error finding trails: \(error)")
@@ -93,10 +92,9 @@ struct MapView: View {
         print("fetching nearby trails...")
         Task {
             do {
-                let nearbyTrails :NearbyTrailsResponse = try await mapService.getNearbyTrails()
-                trails = nearbyTrails.trails
+                let nearbyTrails: NearbyTrailsResponse = try await mapService.getNearbyTrails()
                 await MainActor.run {
-                    nearbyTrails = trails
+                    self.trails = nearbyTrails.trails
                 }
             } catch {
                 print("Error finding trails: \(error)")
