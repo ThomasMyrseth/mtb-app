@@ -219,7 +219,6 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
         
         // Update published property for UI
         currentLocation = location
-        print("New location: \(location.coordinate.latitude), \(location.coordinate.longitude)")
     }
     
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {

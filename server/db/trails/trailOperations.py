@@ -9,7 +9,7 @@ class TrailOperations:
     """Database operations for trail management"""
     
     @staticmethod
-    def insert_trails(trails: List[Dict[str, Any]], user_id: str) -> Dict[str, Any]:
+    def insert_trails(trails: List[Dict[str, Any]], user_id: Optional[str]= None) -> Dict[str, Any]:
         """
         Insert multiple trails into the trails table
         
@@ -34,7 +34,7 @@ class TrailOperations:
                     'coordinates': trail.get('coordinates', []),  # <-- keep as list for JSONB
                     'osm_id': trail.get('osm_id', ''),
                     'osm_type': trail.get('osm_type', ''),
-                    'created_by': user_id
+                    'created_by': user_id or '',
                 }
                 trail_data.append(trail_record)
                 inserted_trail_ids.append(trail_id)

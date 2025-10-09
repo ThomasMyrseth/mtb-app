@@ -113,15 +113,16 @@ class RidesAtTrailsOperations:
         """
         try:
             result = supabase.table('rides_at_trails') \
-                .select('ride_id, rides(*)') \
+                .select('ride_id, ride(*)') \
                 .in_('trail_id', trail_ids) \
                 .execute()
 
             rides = []
             for record in result.data:
-                if record.get('rides'):
-                    rides.append(record['rides'])
+                if record.get('ride'):
+                    rides.append(record['ride'])
 
+            print("returning: ", rides)
             return rides
 
         except Exception as e:

@@ -10,21 +10,22 @@ import Combine
 
 class MapService: ObservableObject {
     static let shared = MapService()
-    @Published var locationService: NewLocationManager
-    
-    private init() {
-        self.locationService = NewLocationManager()
+    private var locationManager: NewLocationManager {
+        NewLocationManager.shared
     }
     
     func getMyLocation() -> CLLocation? {
-        return locationService.currentLocation
+        return locationManager.currentLocation
     }
     
     func getNearbyTrails() async throws -> [Trail] {
         guard let location = getMyLocation() else {
             throw LocationError.locationNotAvailable
         }
-        return try await APIService.shared.fetchNearbyTrails(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude, radius: 1000)
+        let trails = try await APIService.shared.fetchNearbyTrails(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude, radius: 1000)
+        
+        print("received: \(trails)")
+        return trails
     }
 
 }
