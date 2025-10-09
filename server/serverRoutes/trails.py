@@ -302,7 +302,7 @@ def delete_trail(trail_id):
 
 
 @trails.route('/nearby', methods=['GET'])
-@requireSupabaseAuth  
+# @requireSupabaseAuth  
 def get_nearby_trails():
     """
     Get trails within a distance from a point
@@ -347,9 +347,12 @@ def get_nearby_trails():
             style=style
         )
 
+        print(f"found {trails_data} trails near location")
+
         #get the users that have ridden those trails
         rides_at_trails = RidesAtTrailsOperations.get_rides_for_trails([trail['id'] for trail in trails_data])
 
+        print(f"found {rides_at_trails} rides at those trails")
         
         return jsonify({
             "success": True,

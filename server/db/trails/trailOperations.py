@@ -58,7 +58,7 @@ class TrailOperations:
                         'description': trail.get('description', ''),
                         'difficulty': trail.get('difficulty', 'unknown'),
                         'style': trail.get('style', 'unknown'),
-                        'coordinates': json.dumps(trail.get('coordinates', [])),  # Convert list to JSON string
+                        'coordinates': trail.get('coordinates', []),  # Pass as list for JSONB
                         'created_by': user_id,
                     }
                     dataToBeInserted.append(t)
@@ -66,6 +66,7 @@ class TrailOperations:
                 try:
                     print(f"Attempting to insert batch {i//batch_size + 1} with trail IDs: {[t['id'] for t in dataToBeInserted]}")
                     result = supabase.table('trails').insert(dataToBeInserted).execute()
+                    print(f"supabase insert response: {result}")
                     batch_count = len(dataToBeInserted)
                     total_inserted += batch_count
                     print(f"Successfully inserted batch {i//batch_size + 1}: {batch_count} trails")
@@ -82,7 +83,7 @@ class TrailOperations:
                 except Exception as e:
                     error_msg = f"Error inserting batch {i//batch_size + 1}: {str(e)}"
                     errors.append(error_msg)
-                    print(error_msg)
+                    print("♦️", error_msg)
                     continue
             
             return {
