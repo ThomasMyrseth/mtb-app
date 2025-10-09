@@ -10,6 +10,7 @@ import json
 trails = Blueprint('trails', __name__, url_prefix='/trails')
 
 @trails.route('/sync-bounds', methods=['GET', 'POST'])
+@requireSupabaseAuth
 def sync_trails_in_bounds():
     """
     Sync trails from OpenStreetMap within specified bounds
@@ -302,7 +303,7 @@ def delete_trail(trail_id):
 
 
 @trails.route('/nearby', methods=['GET'])
-# @requireSupabaseAuth  
+@requireSupabaseAuth  
 def get_nearby_trails():
     """
     Get trails within a distance from a point

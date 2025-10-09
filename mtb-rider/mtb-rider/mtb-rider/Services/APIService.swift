@@ -495,9 +495,10 @@ class APIService: ObservableObject {
         return try await makeRequest(endpoint: endpoint, responseType: [Trail].self)
     }
 
-    func fetchNearbyTrails(latitude: Double, longitude: Double, radius: Double = 10000) async throws -> [Trail] {
+    func fetchNearbyTrails(latitude: Double, longitude: Double, radius: Double = 10000) async throws -> NearbyTrailsResponse {
         let endpoint = "/trails/nearby?lat=\(latitude)&lng=\(longitude)&radius=\(radius)"
-        return try await makeRequest(endpoint: endpoint, responseType: [Trail].self)
+        let response: NearbyTrailsResponse = try await makeRequest(endpoint: endpoint, responseType: NearbyTrailsResponse.self)
+        return response
     }
 
     // MARK: - Friends/Followers Methods

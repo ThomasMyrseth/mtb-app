@@ -13,7 +13,7 @@ struct MapView: View {
     private let mapService = MapService.shared
     @State private var cameraPosition: MapCameraPosition = .automatic
     @State private var currentBounds: MKMapRect?
-    @State private var nearbyTrails: [Trail] = []
+    @State private var trails :[Trail] = []
 
 
     var body: some View {
@@ -32,11 +32,12 @@ struct MapView: View {
             }
 
             // Display nearby trails
-            ForEach(nearbyTrails) { trail in
+            ForEach(trails) { trail in
                 // Draw trail polyline
-                if let firstCoord = trail.locationCoordinates.first {
+                if let firstCoord = trail.coordinates.first {
+                    let clCoordinate :CLLocationCoordinate2D = CLLocationCoordinate2D(latitude: firstCoord.latitude, longitude: firstCoord.longitude)
                     // Add annotation at start of trail
-                    Annotation(trail.name, coordinate: firstCoord) {
+                    Annotation(trail.name, coordinate: clCoordinate) {
                         ZStack {
                             Circle()
                                 .fill(.green)
@@ -49,7 +50,7 @@ struct MapView: View {
                 }
 
                 // Draw trail path
-                MapPolyline(coordinates: trail.locationCoordinates)
+                MapPolyline(coordinates: trails.locationCoordinates)
                 .stroke(.blue, lineWidth: getLineWidthBasedOnPopularity(trail: trail))
             }
         }
@@ -63,9 +64,10 @@ struct MapView: View {
             // Load nearby trails
             Task {
                 do {
-                    let trails = try await mapService.getNearbyTrails()
+                    let nearbyTrails :NearbyTrailsResponse = try await mapService.getNearbyTrails()
+                    let trails = nearbyTrails.trails
                     await MainActor.run {
-                        nearbyTrails = trails
+                        self.trails = trails
                     }
                 } catch {
                     print("Error finding trails: \(error)")
@@ -91,7 +93,8 @@ struct MapView: View {
         print("fetching nearby trails...")
         Task {
             do {
-                let trails = try await mapService.getNearbyTrails()
+                let nearbyTrails :NearbyTrailsResponse = try await mapService.getNearbyTrails()
+                trails = nearbyTrails.trails
                 await MainActor.run {
                     nearbyTrails = trails
                 }

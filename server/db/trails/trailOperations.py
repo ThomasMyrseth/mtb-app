@@ -66,19 +66,19 @@ class TrailOperations:
                 try:
                     print(f"Attempting to insert batch {i//batch_size + 1} with trail IDs: {[t['id'] for t in dataToBeInserted]}")
                     result = supabase.table('trails').insert(dataToBeInserted).execute()
-                    print(f"supabase insert response: {result}")
+                    # print(f"supabase insert response: {result}")
                     batch_count = len(dataToBeInserted)
                     total_inserted += batch_count
                     print(f"Successfully inserted batch {i//batch_size + 1}: {batch_count} trails")
                     print(f"Inserted trails with IDs: {[t['id'] for t in dataToBeInserted]}")
                     
-                    # Verify the trails were actually inserted
-                    for inserted_trail in dataToBeInserted:
-                        check_result = supabase.table('trails').select('id').eq('id', inserted_trail['id']).execute()
-                        if check_result.data:
-                            print(f"Verified trail {inserted_trail['id']} exists in database")
-                        else:
-                            print(f"WARNING: Trail {inserted_trail['id']} not found in database immediately after insertion!")
+                    # # Verify the trails were actually inserted
+                    # for inserted_trail in dataToBeInserted:
+                    #     check_result = supabase.table('trails').select('id').eq('id', inserted_trail['id']).execute()
+                    #     if check_result.data:
+                    #         print(f"Verified trail {inserted_trail['id']} exists in database")
+                    #     else:
+                    #         print(f"WARNING: Trail {inserted_trail['id']} not found in database immediately after insertion!")
 
                 except Exception as e:
                     error_msg = f"Error inserting batch {i//batch_size + 1}: {str(e)}"

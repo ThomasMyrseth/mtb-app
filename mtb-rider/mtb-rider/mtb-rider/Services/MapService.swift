@@ -18,14 +18,13 @@ class MapService: ObservableObject {
         return locationManager.currentLocation
     }
     
-    func getNearbyTrails() async throws -> [Trail] {
+    func getNearbyTrails() async throws -> NearbyTrailsResponse {
         guard let location = getMyLocation() else {
             throw LocationError.locationNotAvailable
         }
-        let trails = try await APIService.shared.fetchNearbyTrails(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude, radius: 1000)
+        let nearbyTrails = try await APIService.shared.fetchNearbyTrails(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude, radius: 1000)
         
-        print("received: \(trails)")
-        return trails
+        return nearbyTrails
     }
 
 }
