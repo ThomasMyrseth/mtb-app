@@ -7,6 +7,7 @@
 
 import SwiftUI
 import MapKit
+import CoreLocation
 
 struct MapView: View {
     @StateObject private var locationManager = NewLocationManager.shared
@@ -205,5 +206,98 @@ struct TrailDetailSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+struct RideSegment {
+    let rideId: UUID
+    let index: Int
+    let startLat: Double
+    let endLat: Double
+    let startLng: Double
+    let endLng: Double
+    let duration: Double
+    let speed: Double // m/s
+    var color: Color
+}
+
+private func getRideSegmentColor(rideData :[RideData]) -> [RideSegment] {
+    let segments: [RideSegment] = []
+    var minSpeed :Double = 1000.0
+    var maxSpeed :Double = -1000.0
+    
+    for i in 0 ..< rideData.count - 1 {
+        let firstCoordinate = rideData[i]
+        let secondCoordinate = rideData[i+1]
+        let duration = secondCoordinate.timestamp.timeIntervalSince(firstCoordinate.timestamp) //seconds
+        let distance = distanceMeters(fromLat: secondCoordinate.latitude, fromLng: secondCoordinate.longitude, toLat: firstCoordinate.latitude, toLng: firstCoordinate.longitude)
+        let speed = duration > 0 ? distance / duration : -1
+        
+        if (speed>minSpeed) {minSpeed=speed}
+        if (speed>maxSpeed) {maxSpeed=speed}
+        
+        let rideSegment :RideSegment = RideSegment(
+            rideId: rideData[i].rideId,
+            index: i,
+            startLat: firstCoordinate.latitude,
+            endLat: secondCoordinate.latitude,
+            startLng: firstCoordinate.longitude,
+            endLng: secondCoordinate.longitude,
+            duration: duration,
+            speed: speed,
+            color: .pink //placeholder color
+        )
+    }
+    
+    //update the colors
+    let coloredSegments = segments.map { segment -> RideSegment in
+        let color = gradientColor(for: segment.speed, minSpeed: minSpeed, maxSpeed: maxSpeed)
+        var updated = segment
+        updated.color = color
+        return updated
+    }
+    
+    return coloredSegments
+}
+
+private func distanceMeters(fromLat lat1: Double, fromLng lon1: Double, toLat lat2: Double, toLng lon2: Double) -> CLLocationDistance {
+    let a = CLLocation(latitude: lat1, longitude: lon1)
+    let b = CLLocation(latitude: lat2, longitude: lat2)
+    return a.distance(from: b) // meters
+}
+
+
+private func gradientColor(for speed: Double, minSpeed: Double, maxSpeed: Double) -> Color {
+    guard maxSpeed > minSpeed else { return .gray }
+
+    // Normalize 0 → 1
+    let ratio = (speed - minSpeed) / (maxSpeed - minSpeed)
+    let clamped = max(0, min(1, ratio))
+
+    switch clamped {
+    case 0..<0.3:
+        // black → red
+        let t = clamped / 0.3
+        return Color(
+            red: t,
+            green: 0,
+            blue: 0
+        )
+    case 0.3..<0.7:
+        // red → yellow
+        let t = (clamped - 0.3) / 0.4
+        return Color(
+            red: 1,
+            green: t,
+            blue: 0
+        )
+    default:
+        // yellow → green
+        let t = (clamped - 0.7) / 0.3
+        return Color(
+            red: 1 - t,
+            green: 1,
+            blue: 0
+        )
     }
 }
