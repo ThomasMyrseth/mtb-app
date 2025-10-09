@@ -5,11 +5,16 @@ struct FeedCardView: View {
     let onUserTap: (User) -> Void
     @State private var currentImageIndex = 0
     @State private var isLiked = false
-
+    
     var body: some View {
+        let daysSinceCreatedAt = Int(floor(Date().timeIntervalSince(post.ride.startTime ?? Date()) / (60 * 60 * 24)))
+        
         VStack(alignment: .leading, spacing: 0) {
             // User Header
             UserHeaderView(user: post.user, onTap: onUserTap)
+            
+            Text("\(daysSinceCreatedAt) days ago")
+                .font(Font.caption2)
 
             // Image Carousel
             if !post.ride.images.isEmpty {
@@ -54,11 +59,6 @@ struct FeedCardView: View {
                         .font(.body)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-
-                // Timestamp
-                Text(post.ride.startTime ?? Date(), style: .relative)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
