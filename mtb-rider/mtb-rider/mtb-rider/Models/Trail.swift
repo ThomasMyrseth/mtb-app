@@ -10,7 +10,7 @@ struct Trail: Codable, Identifiable, Equatable {
     let distanceFromStart: Double
     let name: String
     let style: String
-    let coordinates: [[Double]]
+    var coordinates: [[Double]]
     let riddenBy: [UUID]
     let ridesAtTrail: [RideAtTrail]?
 

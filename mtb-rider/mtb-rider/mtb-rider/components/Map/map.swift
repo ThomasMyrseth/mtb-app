@@ -14,6 +14,7 @@ struct MapView: View {
     @State private var cameraPosition: MapCameraPosition = .automatic
     @State private var currentBounds: MKMapRect?
     @State private var trails :[Trail] = []
+    @State private var selectedTrail: Trail?
 
 
     var body: some View {
@@ -33,7 +34,8 @@ struct MapView: View {
 
             // Display nearby trails
             ForEach(trails) { trail in
-                // Draw trail polyline
+                
+                //green start point
                 if let firstCoord = trail.coordinates.first {
                     let clCoordinate = CLLocationCoordinate2D(latitude: firstCoord[1], longitude: firstCoord[0])
                     // Add annotation at start of trail
@@ -45,6 +47,27 @@ struct MapView: View {
                             Circle()
                                 .stroke(.white, lineWidth: 2)
                                 .frame(width: 15, height: 15)
+                        }
+                        .onTapGesture {
+                            selectedTrail = trail
+                        }
+                    }
+                }
+                
+                //red end point
+                if let lastCoord = trail.coordinates.last {
+                    let clCoordinate = CLLocationCoordinate2D(latitude: lastCoord[1], longitude: lastCoord[0])
+                    Annotation(trail.name, coordinate: clCoordinate) {
+                        ZStack {
+                            Circle()
+                                .fill(.red)
+                                .frame(width: 15, height: 15)
+                            Circle()
+                                .stroke(.white, lineWidth: 2)
+                                .frame(width: 15, height: 15)
+                        }
+                        .onTapGesture {
+                            selectedTrail = trail
                         }
                     }
                 }
@@ -86,10 +109,18 @@ struct MapView: View {
             // You can use context.rect to fetch data for the visible area
             fetchDataForBounds(context.rect)
         }
+        .mapControls {
+            MapUserLocationButton()
+            MapCompass()
+            MapPitchToggle()
+            MapScaleView()
+        }
+        .sheet(item: $selectedTrail) { trail in
+            TrailDetailSheet(trail: trail)
+        }
     }
 
     private func fetchDataForBounds(_ bounds: MKMapRect) {
-        print("fetching nearby trails...")
         Task {
             do {
                 let nearbyTrails: NearbyTrailsResponse = try await mapService.getNearbyTrails()
@@ -116,5 +147,63 @@ struct MapView: View {
         } else {
             return 5.0
         }
+    }
+}
+
+struct TrailDetailSheet: View {
+    let trail: Trail
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(trail.name)
+                    .font(.title)
+                    .bold()
+
+                HStack(spacing: 20) {
+                    VStack(alignment: .leading) {
+                        Text("Difficulty")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                        Text(trail.difficultyLevel.displayName)
+                            .font(.body)
+                            .bold()
+                    }
+
+                    VStack(alignment: .leading) {
+                        Text("Style")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                        Text(trail.styleType.displayName)
+                            .font(.body)
+                            .bold()
+                    }
+                    
+                    VStack(alignment: .leading) {
+                        Text("times ridden")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                        Text(String(trail.riddenBy.count))
+                    }
+                }
+                
+                Text(trail.description)
+                    .lineLimit(nil)            // allow unlimited lines
+                    .fixedSize(horizontal: false, vertical: true) // expand vertically to fit wrapped text
+
+                Spacer()
+            }
+            .padding()
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Done") {
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
