@@ -3,11 +3,14 @@ from auth.tokenUtils import requireSupabaseAuth
 from services.osmService import OSMService
 from db.trails.trailOperations import TrailOperations
 from services.trailDetectionService import TrailDetectionService
+from db.trails.ridesAtTrails import RidesAtTrailsOperations
+
 import json
 
 trails = Blueprint('trails', __name__, url_prefix='/trails')
 
 @trails.route('/sync-bounds', methods=['GET', 'POST'])
+@requireSupabaseAuth
 def sync_trails_in_bounds():
     """
     Sync trails from OpenStreetMap within specified bounds
@@ -344,10 +347,14 @@ def get_nearby_trails():
             difficulty=difficulty,
             style=style
         )
-        
+
+        #get the users that have ridden those trails
+        rides_at_trails = RidesAtTrailsOperations.get_rides_for_trails([trail['id'] for trail in trails_data])
+                
         return jsonify({
             "success": True,
             "trails": trails_data,
+            "rides_at_trails": rides_at_trails,
             "count": len(trails_data),
             "search_center": {"lng": lng, "lat": lat},
             "search_radius_meters": distance

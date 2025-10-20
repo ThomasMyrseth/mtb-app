@@ -306,3 +306,83 @@ def getAllRidesEver():
     except Exception as e:
         logging.error(f"Error grouping rides: {e}")
         return {}
+    
+
+def get_public_rides_within_distance(lng: float, lat: float, distance: float) -> List[Dict]:
+    """
+    Fetch public rides within a certain distance from a point.
+    Returns data in Post structure format (matching Swift Post model).
+
+    Args:
+        lng: Longitude of the center point
+        lat: Latitude of the center point
+        distance: Distance in meters
+    """
+
+    try:
+        # Call the PostGIS function for spatial query
+        result = supabase.rpc('get_rides_within_distance', {
+            'start_lat': lat,
+            'start_lng': lng,
+            'distance_meters': distance
+        }).execute()
+
+        raw_rides = result.data if result.data else []
+
+        # Transform to Post structure
+        posts = []
+        for raw_ride in raw_rides:
+            # Extract ride fields
+            ride = {
+                "id": raw_ride.get("id"),
+                "user_id": raw_ride.get("user_id"),
+                "title": raw_ride.get("title"),
+                "description": raw_ride.get("description"),
+                "location": raw_ride.get("location"),
+                "distance": raw_ride.get("distance"),
+                "top_speed": raw_ride.get("top_speed"),
+                "likes": raw_ride.get("likes"),
+                "is_public": raw_ride.get("is_public"),
+                "started_at": raw_ride.get("started_at"),
+                "ended_at": raw_ride.get("ended_at"),
+                "created_at": raw_ride.get("created_at"),
+                "images": raw_ride.get("images") or []
+            }
+
+            # Get user info
+            user_id = raw_ride.get("user_id")
+            user = {"id": user_id}
+            try:
+                user_resp = supabase.table("users").select("*").eq("id", user_id).single().execute()
+                if user_resp.data:
+                    user = user_resp.data
+            except Exception as e:
+                logging.error(f"Error fetching user {user_id}: {e}")
+
+            # Get trails for this ride
+            trails = []
+            try:
+                trails_resp = supabase.table("rides_at_trails").select("trail_id").eq("ride_id", ride["id"]).execute()
+                trail_ids = [t["trail_id"] for t in (trails_resp.data or [])]
+                if trail_ids:
+                    trails_data = supabase.table("trails").select("*").in_("id", trail_ids).execute()
+                    trails = trails_data.data or []
+            except Exception as e:
+                logging.error(f"Error fetching trails for ride {ride['id']}: {e}")
+
+            # Build Post structure
+            post = {
+                "ride": ride,
+                "ride_data": raw_ride.get("ride_data") or [],
+                "trails": trails,
+                "total_likes": raw_ride.get("likes") or 0,
+                "user": user
+            }
+            posts.append(post)
+
+        return posts
+
+    except Exception as e:
+        print(f"Error getting rides within distance: {e}")
+        return []
+    

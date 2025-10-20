@@ -11,7 +11,7 @@ protocol Uploadable {}
 class APIService: ObservableObject {
     static let shared = APIService()
 
-    private let baseURL = "http://10.52.225.243:8080"
+    private let baseURL = "http://10.52.228.39:8080"
     @Published var accessToken: String?
     @Published var refreshToken: String?
 
@@ -375,7 +375,7 @@ class APIService: ObservableObject {
         let endpoint = "/feed/my-feed"
         let res = try await makeRequest(endpoint: endpoint, responseType: FeedResponse.self)
         
-        print("received: \(res.myLatestPost), \(res.posts)")
+
         return res
     }
 
@@ -415,8 +415,6 @@ class APIService: ObservableObject {
     func uploadRide(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrail: Trail? = nil, totalDistance : Double, topSpeed :Double) async throws -> Post {
         let endpoint = "/ride/sync"
         
-        print("Will be passing the following data to server: title: \(title) \n description: \(description) \n isPublic: \(isPublic) \n imageUris: \(imageUris) \n ride: \(ride), \n rideData: \(rideData)")
-
         // Create the payload structure that matches what the server expects
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
@@ -480,12 +478,19 @@ class APIService: ObservableObject {
             try? FileManager.default.removeItem(at: fileURL)
         }
         
+        print("response from upload: \(result)")
         return result
     }
 
     func fetchRides(limit: Int = 20, offset: Int = 0) async throws -> [Ride] {
         let endpoint = "/rides?limit=\(limit)&offset=\(offset)"
         return try await makeRequest(endpoint: endpoint, responseType: [Ride].self)
+    }
+    
+    func fetchNearbyRides(latitude: Double, longitude: Double, radius: Double = 10000) async throws -> [NearbyRidesResponse] {
+        let endpoint = "/ride/nearby?lat=\(latitude)&lng=\(longitude)&radius=\(radius)"
+        let response = try await makeRequest(endpoint: endpoint, responseType: NearbyRidesAPIResponse.self)
+        return response.rides
     }
 
     // MARK: - Trail Methods
@@ -495,9 +500,10 @@ class APIService: ObservableObject {
         return try await makeRequest(endpoint: endpoint, responseType: [Trail].self)
     }
 
-    func fetchNearbyTrails(latitude: Double, longitude: Double, radius: Double = 10000) async throws -> [Trail] {
+    func fetchNearbyTrails(latitude: Double, longitude: Double, radius: Double = 10000) async throws -> NearbyTrailsResponse {
         let endpoint = "/trails/nearby?lat=\(latitude)&lng=\(longitude)&radius=\(radius)"
-        return try await makeRequest(endpoint: endpoint, responseType: [Trail].self)
+        let response: NearbyTrailsResponse = try await makeRequest(endpoint: endpoint, responseType: NearbyTrailsResponse.self)
+        return response
     }
 
     // MARK: - Friends/Followers Methods

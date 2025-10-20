@@ -69,6 +69,7 @@ class DatabaseService: ObservableObject {
         try db.execute("PRAGMA foreign_keys = ON")
 
         // Create rides table
+        try db.run(rides.drop(ifExists: true))
         try db.run(rides.create(ifNotExists: true) { table in
             table.column(rideId, primaryKey: true)
             table.column(rideStartTime)
@@ -84,6 +85,7 @@ class DatabaseService: ObservableObject {
         })
 
         // Create ride_data table
+        try db.run(rideData.drop(ifExists: true))
         try db.run(rideData.create(ifNotExists: true) { table in
             table.column(dataId, primaryKey: true)
             table.column(dataRideId)

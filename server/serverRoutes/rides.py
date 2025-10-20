@@ -91,9 +91,7 @@ def syncRidesRoute():
 
         # Get the trails the user has been riding on
         print(f"📊 Received ride data: {len(ride_data)} points")
-        if len(ride_data) > 0:
-            print(f"   Sample points: {ride_data[:3] if len(ride_data) >= 3 else ride_data}")
-        
+      
         coordinates = []
         for rd in ride_data:
             lng = rd.get("longitude")
@@ -109,6 +107,12 @@ def syncRidesRoute():
             
             # Upload ride with the parsed data
             result = uploadRide(userId, ride, ride_data, uploaded_files, [trail.get("id") for trail in trails])
+
+            try:
+                user = getUser(userId)
+            except Exception as e:
+                print(f"⚠️ Warning: Failed to fetch user data for userId {userId}: {e}")
+                return jsonify({"msg": "Ride uploaded but failed to fetch user data", "error": str(e)}), 500
             
             # Return a proper Post response (you might need to adjust this based on your uploadRide return value)
             return jsonify({
@@ -116,7 +120,7 @@ def syncRidesRoute():
                 "ride_data": ride_data,
                 "trails": trails,
                 "total_likes": 0,
-                "user": {"id": userId}  # You might want to fetch the full user object
+                "user": user # You might want to fetch the full user object
             }), 200
         
         else:  # user has specified a new trail
@@ -150,7 +154,6 @@ def syncRidesRoute():
             result = uploadRide(userId, ride, ride_data, uploaded_files, trail_ids)
             
             # Return a proper Post response
-            user = getUser(userId)
             return jsonify({
                 "ride": ride,
                 "ride_data": ride_data,
@@ -171,6 +174,62 @@ def syncRidesRoute():
             
     except Exception as e:
         print(f"💥 Error syncing rides: {e}")
-        import traceback
-        traceback.print_exc()
         return jsonify({"msg": "Error syncing rides", "error": str(e)}), 500
+    
+
+
+from db.rides.getRides import get_public_rides_within_distance
+@ride.route('/nearby', methods=['GET'])
+# @requireSupabaseAuth  
+def get_nearby_rides():
+    """
+    Get trails within a distance from a point
+    Query parameters:
+    - lng: longitude (required)
+    - lat: latitude (required)  
+    - distance: distance in meters (optional, default: 10000)
+    - difficulty: filter by difficulty (optional)
+    - style: filter by style (optional)
+    """
+    try:
+        # Get required coordinates
+        lng = request.args.get('lng', type=float)
+        lat = request.args.get('lat', type=float)
+        
+        if lng is None or lat is None:
+            return jsonify({
+                "success": False,
+                "message": "lng and lat parameters are required"
+            }), 400
+        
+        # Get optional parameters
+        distance = int(request.args.get('distance', 10000))
+
+        print(f"Fetching rides near [{lng}, {lat}] within {distance}m")
+
+        # Validate distance
+        if distance <= 0 or distance > 100000:  # max 100km
+            return jsonify({
+                "success": False,
+                "message": "distance must be between 1 and 100000 meters"
+            }), 400
+        
+        # Get rides within distance
+        rides = get_public_rides_within_distance(lng, lat, distance)
+
+        print(f"found {len(rides)} rides near location")
+        
+        return jsonify({
+            "success": True,
+            "rides": rides,
+            "search_center": {"lng": lng, "lat": lat},
+            "search_radius_meters": distance
+        }), 200
+        
+    except Exception as e:
+        print(f"Error fetching nearby trails: {e}")
+        return jsonify({
+            "success": False,
+            "message": "Error fetching nearby trails",
+            "error": str(e)
+        }), 500
