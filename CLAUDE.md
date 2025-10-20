@@ -1,1 +1,2 @@
 - only work on the flask app in @server/ and the Swift app in @mtb-rider/mtb-rider/
+- only look in @server/ and @mtb-rider/

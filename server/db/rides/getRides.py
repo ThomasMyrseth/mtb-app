@@ -306,3 +306,34 @@ def getAllRidesEver():
     except Exception as e:
         logging.error(f"Error grouping rides: {e}")
         return {}
+    
+
+def get_public_rides_within_distance(lng: float, lat: float, distance: float) -> List[Dict]:
+    """
+    Fetch public rides within a certain distance from a point.
+    
+    Args:
+        lng: Longitude of the center point
+        lat: Latitude of the center point
+        distance: Distance in meters
+    """
+    
+    try:
+        # Call the PostGIS function for spatial query
+        result = supabase.rpc('get_rides_within_distance', {
+            'start_lng': lng,
+            'start_lat': lat,
+            'distance_meters': distance
+        }).execute()
+        
+        rides_with_ride_data = result.data if result.data else []
+
+        print("recieved rides:", rides_with_ride_data)
+
+        
+        return rides_with_ride_data
+        
+    except Exception as e:
+        print(f"Error getting rides within distance: {e}")
+        return []
+    

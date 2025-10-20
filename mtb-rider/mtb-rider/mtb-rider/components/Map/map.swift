@@ -15,7 +15,9 @@ struct MapView: View {
     @State private var cameraPosition: MapCameraPosition = .automatic
     @State private var currentBounds: MKMapRect?
     @State private var trails :[Trail] = []
+    @State private var rideData: [[RideData]] = [] //constains a list of ride data points
     @State private var selectedTrail: Trail?
+    @State private var previousTrailFetch :Date = Date()
 
 
     var body: some View {
@@ -77,6 +79,12 @@ struct MapView: View {
                 MapPolyline(coordinates: trail.locationCoordinates)
                 .stroke(.blue, lineWidth: getLineWidthBasedOnPopularity(trail: trail))
             }
+            
+            
+            //display colored polylines marking rideData
+            
+            
+            
         }
         .onAppear {
             // Start location tracking if not already tracking
@@ -98,17 +106,22 @@ struct MapView: View {
             }
         }
         .onMapCameraChange { context in
+
             currentBounds = context.rect
 
             // Print bounds for debugging - you can replace this with your data fetch logic
-            print("Camera bounds changed:")
+            // print("Camera bounds changed:")
             //print("  - Center: \(context.region.center.latitude), \(context.region.center.longitude)")
             //print("  - Span: \(context.region.span.latitudeDelta)° lat, \(context.region.span.longitudeDelta)° lon")
             //print("  - Rect origin: \(context.rect.origin)")
             //print("  - Rect size: \(context.rect.size)")
 
-            // You can use context.rect to fetch data for the visible area
-            fetchDataForBounds(context.rect)
+            // fetch new trails at most every ten seconds
+            if Date().timeIntervalSince(previousTrailFetch) > 10 {
+                self.previousTrailFetch = Date()
+                fetchDataForBounds(context.rect)
+            }
+        
         }
         .mapControls {
             MapUserLocationButton()
@@ -125,6 +138,7 @@ struct MapView: View {
         Task {
             do {
                 let nearbyTrails: NearbyTrailsResponse = try await mapService.getNearbyTrails()
+                let nearbyRideData :NearbyRidesResponse = try await mapService.getNeabyRideData()
                 await MainActor.run {
                     self.trails = nearbyTrails.trails
                 }
@@ -235,18 +249,6 @@ private func getRideSegmentColor(rideData :[RideData]) -> [RideSegment] {
         
         if (speed>minSpeed) {minSpeed=speed}
         if (speed>maxSpeed) {maxSpeed=speed}
-        
-        let rideSegment :RideSegment = RideSegment(
-            rideId: rideData[i].rideId,
-            index: i,
-            startLat: firstCoordinate.latitude,
-            endLat: secondCoordinate.latitude,
-            startLng: firstCoordinate.longitude,
-            endLng: secondCoordinate.longitude,
-            duration: duration,
-            speed: speed,
-            color: .pink //placeholder color
-        )
     }
     
     //update the colors

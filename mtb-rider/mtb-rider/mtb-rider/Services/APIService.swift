@@ -11,7 +11,7 @@ protocol Uploadable {}
 class APIService: ObservableObject {
     static let shared = APIService()
 
-    private let baseURL = "http://10.52.193.223:8080"
+    private let baseURL = "http://10.52.228.39:8080"
     @Published var accessToken: String?
     @Published var refreshToken: String?
 
@@ -415,8 +415,6 @@ class APIService: ObservableObject {
     func uploadRide(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrail: Trail? = nil, totalDistance : Double, topSpeed :Double) async throws -> Post {
         let endpoint = "/ride/sync"
         
-        print("Will be passing the following data to server: title: \(title) \n description: \(description) \n isPublic: \(isPublic) \n imageUris: \(imageUris) \n ride: \(ride), \n rideData: \(rideData)")
-
         // Create the payload structure that matches what the server expects
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
@@ -480,12 +478,18 @@ class APIService: ObservableObject {
             try? FileManager.default.removeItem(at: fileURL)
         }
         
+        print("response from upload: \(result)")
         return result
     }
 
     func fetchRides(limit: Int = 20, offset: Int = 0) async throws -> [Ride] {
         let endpoint = "/rides?limit=\(limit)&offset=\(offset)"
         return try await makeRequest(endpoint: endpoint, responseType: [Ride].self)
+    }
+    
+    func fetchNearbyRides(latitude: Double, longitude: Double, radius: Double = 10000) async throws -> [NearbyRidesResponse] {
+        let endpoint = "/rides/nearby?lat=\(latitude)&lng=\(longitude)&radius=\(radius)"
+        return try await makeRequest(endpoint: endpoint, responseType: [NearbyRidesResponse].self)
     }
 
     // MARK: - Trail Methods

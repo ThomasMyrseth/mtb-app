@@ -73,7 +73,7 @@ struct ManageRideView: View {
                         BentoStatCard(
                             icon: "mappin.and.ellipse",
                             label: "Current Location",
-                            value: formatCoordinates(rideService.currentLocation?.coordinate),
+                            value: formatCoordinates(newLocationManager.currentLocation?.coordinate),
                             color: .green,
                             isLarge: true
                         )
@@ -88,7 +88,7 @@ struct ManageRideView: View {
                                 isLarge: false
                             )
                             
-                            if let speed = rideService.currentLocation?.speed, speed >= 0 {
+                            if let speed = newLocationManager.currentLocation?.speed, speed >= 0 {
                                 BentoStatCard(
                                     icon: "speedometer",
                                     label: "Speed",
