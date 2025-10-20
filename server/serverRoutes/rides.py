@@ -217,7 +217,7 @@ def get_nearby_rides():
         # Get rides within distance
         rides = get_public_rides_within_distance(lng, lat, distance)
 
-        print(f"found {rides} rides near location")
+        print(f"found {len(rides)} rides near location")
         
         return jsonify({
             "success": True,

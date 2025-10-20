@@ -15,7 +15,7 @@ struct MapView: View {
     @State private var cameraPosition: MapCameraPosition = .automatic
     @State private var currentBounds: MKMapRect?
     @State private var trails :[Trail] = []
-    @State private var rideData: [[RideData]] = [] //constains a list of ride data points
+    @State private var rideSegments: [RideSegment] = [] //constains a list of ride data points with associated color
     @State private var selectedTrail: Trail?
     @State private var previousTrailFetch :Date = Date()
 
@@ -81,7 +81,23 @@ struct MapView: View {
             }
             
             
-            //display colored polylines marking rideData
+            //display colored polylines marking rideData with Apple Watch glow effect
+            ForEach(rideSegments) { rs in
+                let startCoordinate :CLLocationCoordinate2D = CLLocationCoordinate2D(latitude: rs.startLat, longitude: rs.startLng)
+                let endCoordinate :CLLocationCoordinate2D = CLLocationCoordinate2D(latitude: rs.endLat, longitude: rs.endLng)
+
+                // Glow layer (wider, semi-transparent)
+                MapPolyline(coordinates: [startCoordinate, endCoordinate])
+                    .stroke(rs.color.opacity(0.3), lineWidth: 8.0)
+
+                // Middle glow layer
+                MapPolyline(coordinates: [startCoordinate, endCoordinate])
+                    .stroke(rs.color.opacity(0.6), lineWidth: 5.0)
+
+                // Core line (solid color)
+                MapPolyline(coordinates: [startCoordinate, endCoordinate])
+                    .stroke(rs.color, lineWidth: 3.0)
+            }
             
             
             
@@ -137,13 +153,26 @@ struct MapView: View {
     private func fetchDataForBounds(_ bounds: MKMapRect) {
         Task {
             do {
+                print("making nearby trails request...")
                 let nearbyTrails: NearbyTrailsResponse = try await mapService.getNearbyTrails()
-                let nearbyRideData :NearbyRidesResponse = try await mapService.getNeabyRideData()
+                print("making neaby rideData request...")
+                let nearbyRideData :[NearbyRidesResponse] = try await mapService.getNeabyRideData()
+                
+                var rideDataSegments :[RideSegment] = []
+                for nRD in nearbyRideData {
+                    let segments = getRideSegmentColor(rideData: nRD.rideData)
+                    rideDataSegments.append(contentsOf: segments)
+                }
+                
+                print("recieved \((rideDataSegments.count)) rideSegments")
+                
+                
                 await MainActor.run {
                     self.trails = nearbyTrails.trails
+                    self.rideSegments = rideDataSegments
                 }
             } catch {
-                print("Error finding trails: \(error)")
+                print("Error finding trails and ridesegments: \(error)")
             }
         }
     }
@@ -152,15 +181,15 @@ struct MapView: View {
         let riddenByCount = trail.riddenBy.count
 
         if riddenByCount < 5 {
-            return 2.0
-        } else if riddenByCount < 10 {
-            return 3.0
-        } else if riddenByCount < 30 {
-            return 3.0
-        } else if riddenByCount < 50 {
             return 4.0
-        } else {
+        } else if riddenByCount < 10 {
             return 5.0
+        } else if riddenByCount < 30 {
+            return 5.0
+        } else if riddenByCount < 50 {
+            return 7.0
+        } else {
+            return 10.0
         }
     }
 }
@@ -223,7 +252,8 @@ struct TrailDetailSheet: View {
     }
 }
 
-struct RideSegment {
+struct RideSegment: Identifiable {
+    let id: UUID = UUID()
     let rideId: UUID
     let index: Int
     let startLat: Double
@@ -236,29 +266,44 @@ struct RideSegment {
 }
 
 private func getRideSegmentColor(rideData :[RideData]) -> [RideSegment] {
-    let segments: [RideSegment] = []
+    var segments: [RideSegment] = []
     var minSpeed :Double = 1000.0
     var maxSpeed :Double = -1000.0
-    
+
+    // First pass: create segments and find min/max speeds
     for i in 0 ..< rideData.count - 1 {
         let firstCoordinate = rideData[i]
         let secondCoordinate = rideData[i+1]
         let duration = secondCoordinate.timestamp.timeIntervalSince(firstCoordinate.timestamp) //seconds
         let distance = distanceMeters(fromLat: secondCoordinate.latitude, fromLng: secondCoordinate.longitude, toLat: firstCoordinate.latitude, toLng: firstCoordinate.longitude)
         let speed = duration > 0 ? distance / duration : -1
-        
-        if (speed>minSpeed) {minSpeed=speed}
-        if (speed>maxSpeed) {maxSpeed=speed}
+
+        if (speed < minSpeed) {minSpeed = speed}
+        if (speed > maxSpeed) {maxSpeed = speed}
+
+        // Create segment
+        let segment = RideSegment(
+            rideId: firstCoordinate.rideId,
+            index: i,
+            startLat: firstCoordinate.latitude,
+            endLat: secondCoordinate.latitude,
+            startLng: firstCoordinate.longitude,
+            endLng: secondCoordinate.longitude,
+            duration: duration,
+            speed: speed,
+            color: .pink //temporaryc color
+        )
+        segments.append(segment)
     }
-    
-    //update the colors
+
+    // Second pass: update the colors based on min/max speeds
     let coloredSegments = segments.map { segment -> RideSegment in
         let color = gradientColor(for: segment.speed, minSpeed: minSpeed, maxSpeed: maxSpeed)
         var updated = segment
         updated.color = color
         return updated
     }
-    
+
     return coloredSegments
 }
 
@@ -272,34 +317,17 @@ private func distanceMeters(fromLat lat1: Double, fromLng lon1: Double, toLat la
 private func gradientColor(for speed: Double, minSpeed: Double, maxSpeed: Double) -> Color {
     guard maxSpeed > minSpeed else { return .gray }
 
-    // Normalize 0 → 1
+    // Normalize speed to 0 → 1 range
     let ratio = (speed - minSpeed) / (maxSpeed - minSpeed)
     let clamped = max(0, min(1, ratio))
 
+    // Slowest 30% = red, middle 40% = yellow, fastest 30% = green
     switch clamped {
     case 0..<0.3:
-        // black → red
-        let t = clamped / 0.3
-        return Color(
-            red: t,
-            green: 0,
-            blue: 0
-        )
+        return .red
     case 0.3..<0.7:
-        // red → yellow
-        let t = (clamped - 0.3) / 0.4
-        return Color(
-            red: 1,
-            green: t,
-            blue: 0
-        )
+        return .yellow
     default:
-        // yellow → green
-        let t = (clamped - 0.7) / 0.3
-        return Color(
-            red: 1 - t,
-            green: 1,
-            blue: 0
-        )
+        return .green
     }
 }

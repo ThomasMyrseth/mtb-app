@@ -375,7 +375,7 @@ class APIService: ObservableObject {
         let endpoint = "/feed/my-feed"
         let res = try await makeRequest(endpoint: endpoint, responseType: FeedResponse.self)
         
-        print("received: \(res.myLatestPost), \(res.posts)")
+
         return res
     }
 
@@ -488,8 +488,9 @@ class APIService: ObservableObject {
     }
     
     func fetchNearbyRides(latitude: Double, longitude: Double, radius: Double = 10000) async throws -> [NearbyRidesResponse] {
-        let endpoint = "/rides/nearby?lat=\(latitude)&lng=\(longitude)&radius=\(radius)"
-        return try await makeRequest(endpoint: endpoint, responseType: [NearbyRidesResponse].self)
+        let endpoint = "/ride/nearby?lat=\(latitude)&lng=\(longitude)&radius=\(radius)"
+        let response = try await makeRequest(endpoint: endpoint, responseType: NearbyRidesAPIResponse.self)
+        return response.rides
     }
 
     // MARK: - Trail Methods

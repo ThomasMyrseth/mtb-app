@@ -27,12 +27,14 @@ class MapService: ObservableObject {
         return nearbyTrails
     }
     
-    func getNeabyRideData() async throws -> NearbyRidesResponse {
+    func getNeabyRideData() async throws -> [NearbyRidesResponse] {
         guard let location = getMyLocation() else {
             throw LocationError.locationNotAvailable
         }
         
         let nearbyRideData = try await APIService.shared.fetchNearbyRides(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude, radius: 1000)
+        
+        print("mapservoce ridedata: \(nearbyRideData.count)")
         
         return nearbyRideData
     }
