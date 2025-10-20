@@ -15,7 +15,7 @@ struct MapView: View {
     @State private var cameraPosition: MapCameraPosition = .automatic
     @State private var currentBounds: MKMapRect?
     @State private var trails :[Trail] = []
-    @State private var rideSegments: [RideSegment] = [] //constains a list of ride data points with associated color
+    @State private var rideSegments: [GroupedRideSegment] = [] //contains grouped polylines with color
     @State private var selectedTrail: Trail?
     @State private var previousTrailFetch :Date = Date()
 
@@ -81,22 +81,10 @@ struct MapView: View {
             }
             
             
-            //display colored polylines marking rideData with Apple Watch glow effect
-            ForEach(rideSegments) { rs in
-                let startCoordinate :CLLocationCoordinate2D = CLLocationCoordinate2D(latitude: rs.startLat, longitude: rs.startLng)
-                let endCoordinate :CLLocationCoordinate2D = CLLocationCoordinate2D(latitude: rs.endLat, longitude: rs.endLng)
-
-                // Glow layer (wider, semi-transparent)
-                MapPolyline(coordinates: [startCoordinate, endCoordinate])
-                    .stroke(rs.color.opacity(0.3), lineWidth: 8.0)
-
-                // Middle glow layer
-                MapPolyline(coordinates: [startCoordinate, endCoordinate])
-                    .stroke(rs.color.opacity(0.6), lineWidth: 5.0)
-
-                // Core line (solid color)
-                MapPolyline(coordinates: [startCoordinate, endCoordinate])
-                    .stroke(rs.color, lineWidth: 3.0)
+            //display colored polylines marking rideData (optimized - grouped by color)
+            ForEach(rideSegments) { segment in
+                MapPolyline(coordinates: segment.coordinates)
+                    .stroke(segment.color, lineWidth: 3.0)
             }
             
             
@@ -158,13 +146,13 @@ struct MapView: View {
                 print("making neaby rideData request...")
                 let nearbyRideData :[NearbyRidesResponse] = try await mapService.getNeabyRideData()
                 
-                var rideDataSegments :[RideSegment] = []
+                var rideDataSegments :[GroupedRideSegment] = []
                 for nRD in nearbyRideData {
                     let segments = getRideSegmentColor(rideData: nRD.rideData)
                     rideDataSegments.append(contentsOf: segments)
                 }
-                
-                print("recieved \((rideDataSegments.count)) rideSegments")
+
+                print("received \(rideDataSegments.count) grouped ride segments (optimized from \(nearbyRideData.reduce(0) { $0 + $1.rideData.count }) total points)")
                 
                 
                 await MainActor.run {
@@ -252,59 +240,132 @@ struct TrailDetailSheet: View {
     }
 }
 
-struct RideSegment: Identifiable {
+// Grouped polyline segment with continuous coordinates
+struct GroupedRideSegment: Identifiable {
     let id: UUID = UUID()
     let rideId: UUID
-    let index: Int
-    let startLat: Double
-    let endLat: Double
-    let startLng: Double
-    let endLng: Double
-    let duration: Double
-    let speed: Double // m/s
-    var color: Color
+    let coordinates: [CLLocationCoordinate2D]
+    let color: Color
 }
 
-private func getRideSegmentColor(rideData :[RideData]) -> [RideSegment] {
-    var segments: [RideSegment] = []
-    var minSpeed :Double = 1000.0
-    var maxSpeed :Double = -1000.0
+// Individual segment (used temporarily during processing)
+struct RideSegment {
+    let rideId: UUID
+    let coordinate: CLLocationCoordinate2D
+    let speed: Double
+    let color: Color
+}
 
-    // First pass: create segments and find min/max speeds
-    for i in 0 ..< rideData.count - 1 {
-        let firstCoordinate = rideData[i]
-        let secondCoordinate = rideData[i+1]
-        let duration = secondCoordinate.timestamp.timeIntervalSince(firstCoordinate.timestamp) //seconds
-        let distance = distanceMeters(fromLat: secondCoordinate.latitude, fromLng: secondCoordinate.longitude, toLat: firstCoordinate.latitude, toLng: firstCoordinate.longitude)
-        let speed = duration > 0 ? distance / duration : -1
+private func getRideSegmentColor(rideData :[RideData]) -> [GroupedRideSegment] {
+    guard !rideData.isEmpty else { return [] }
 
-        if (speed < minSpeed) {minSpeed = speed}
-        if (speed > maxSpeed) {maxSpeed = speed}
+    let rideId = rideData[0].rideId
 
-        // Create segment
-        let segment = RideSegment(
-            rideId: firstCoordinate.rideId,
-            index: i,
-            startLat: firstCoordinate.latitude,
-            endLat: secondCoordinate.latitude,
-            startLng: firstCoordinate.longitude,
-            endLng: secondCoordinate.longitude,
-            duration: duration,
+    // Step 1: Downsample GPS points (keep points >10m apart)
+    let downsampledData = downsampleRideData(rideData, minDistance: 10.0)
+
+    guard downsampledData.count > 1 else { return [] }
+
+    // Step 2: Calculate speeds and find min/max
+    var speeds: [Double] = []
+    var minSpeed: Double = .infinity
+    var maxSpeed: Double = -.infinity
+
+    for i in 0 ..< downsampledData.count - 1 {
+        let first = downsampledData[i]
+        let second = downsampledData[i+1]
+        let duration = second.timestamp.timeIntervalSince(first.timestamp)
+        let distance = distanceMeters(fromLat: first.latitude, fromLng: first.longitude,
+                                      toLat: second.latitude, toLng: second.longitude)
+        let speed = duration > 0 ? distance / duration : 0
+
+        speeds.append(speed)
+        minSpeed = min(minSpeed, speed)
+        maxSpeed = max(maxSpeed, speed)
+    }
+
+    // Step 3: Create colored segments
+    var coloredSegments: [RideSegment] = []
+    for (i, point) in downsampledData.enumerated() {
+        let speed = i < speeds.count ? speeds[i] : speeds.last ?? 0
+        let color = gradientColor(for: speed, minSpeed: minSpeed, maxSpeed: maxSpeed)
+
+        coloredSegments.append(RideSegment(
+            rideId: rideId,
+            coordinate: CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude),
             speed: speed,
-            color: .pink //temporaryc color
-        )
-        segments.append(segment)
+            color: color
+        ))
     }
 
-    // Second pass: update the colors based on min/max speeds
-    let coloredSegments = segments.map { segment -> RideSegment in
-        let color = gradientColor(for: segment.speed, minSpeed: minSpeed, maxSpeed: maxSpeed)
-        var updated = segment
-        updated.color = color
-        return updated
+    // Step 4: Group consecutive segments with same color
+    return groupSegmentsByColor(coloredSegments, rideId: rideId)
+}
+
+// Downsample ride data to reduce point density
+private func downsampleRideData(_ rideData: [RideData], minDistance: Double) -> [RideData] {
+    guard !rideData.isEmpty else { return [] }
+
+    var result: [RideData] = [rideData[0]]
+
+    for i in 1..<rideData.count {
+        let lastPoint = result.last!
+        let currentPoint = rideData[i]
+        let distance = distanceMeters(fromLat: lastPoint.latitude, fromLng: lastPoint.longitude,
+                                     toLat: currentPoint.latitude, toLng: currentPoint.longitude)
+
+        if distance >= minDistance {
+            result.append(currentPoint)
+        }
     }
 
-    return coloredSegments
+    // Always include the last point
+    if let last = rideData.last, result.last?.id != last.id {
+        result.append(last)
+    }
+
+    return result
+}
+
+// Group consecutive segments with the same color into continuous polylines
+private func groupSegmentsByColor(_ segments: [RideSegment], rideId: UUID) -> [GroupedRideSegment] {
+    guard !segments.isEmpty else { return [] }
+
+    var grouped: [GroupedRideSegment] = []
+    var currentCoordinates: [CLLocationCoordinate2D] = [segments[0].coordinate]
+    var currentColor = segments[0].color
+
+    for i in 1..<segments.count {
+        let segment = segments[i]
+
+        if segment.color == currentColor {
+            // Same color, add to current group
+            currentCoordinates.append(segment.coordinate)
+        } else {
+            // Color changed, save current group and start new one
+            grouped.append(GroupedRideSegment(
+                rideId: rideId,
+                coordinates: currentCoordinates,
+                color: currentColor
+            ))
+
+            // Start new group with the last coordinate from previous group to avoid gaps
+            let lastCoordinate = currentCoordinates.last!
+            currentCoordinates = [lastCoordinate, segment.coordinate]
+            currentColor = segment.color
+        }
+    }
+
+    // Add the last group
+    if !currentCoordinates.isEmpty {
+        grouped.append(GroupedRideSegment(
+            rideId: rideId,
+            coordinates: currentCoordinates,
+            color: currentColor
+        ))
+    }
+
+    return grouped
 }
 
 private func distanceMeters(fromLat lat1: Double, fromLng lon1: Double, toLat lat2: Double, toLng lon2: Double) -> CLLocationDistance {
