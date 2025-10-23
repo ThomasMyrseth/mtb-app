@@ -380,15 +380,17 @@ class APIService: ObservableObject {
     }
 
     func likePost(postId: String) async throws {
-        let endpoint = "/likes"
+        let endpoint = "/likes/"
         let body = ["post_id": postId]
         let data = try JSONSerialization.data(withJSONObject: body)
         let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .POST, body: data, responseType: EmptyResponse.self)
     }
 
     func unlikePost(postId: String) async throws {
-        let endpoint = "/likes?post_id=eq.\(postId)"
-        let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .DELETE, responseType: EmptyResponse.self)
+        let endpoint = "/likes/"
+        let body = ["ride_id": postId]
+        let data = try JSONSerialization.data(withJSONObject: body)
+        let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .DELETE, body: data, responseType: EmptyResponse.self)
     }
 
     // MARK: - User Methods

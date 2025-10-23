@@ -25,6 +25,7 @@ def add_like():
         res = addLikeToPost(post_id, user_id)
         return jsonify(res), 201
     except Exception as e:
+        print(f"error liking post {e}")
         return jsonify({"error": str(e)}), 500
 
 @likes.route('/', methods=['DELETE'])
@@ -36,4 +37,5 @@ def remove_like():
         res = removeLikeFromPost(ride_id, user_id)
         return jsonify(res), 200
     except Exception as e:
+        print(f"error unliking post: {e}")
         return jsonify({"error": str(e)}), 500

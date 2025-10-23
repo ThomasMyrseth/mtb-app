@@ -6,7 +6,14 @@ struct FeedCardView: View {
     @State private var currentImageIndex = 0
     @State private var isLiked = false
     @State private var fullScreenMap = false
-    
+    @State private var likeCount: Int
+
+    init(post: Post, onUserTap: @escaping (User) -> Void) {
+        self.post = post
+        self.onUserTap = onUserTap
+        _likeCount = State(initialValue: post.totalLikes)
+    }
+
     var body: some View {
         let daysSinceCreatedAt = Int(floor(Date().timeIntervalSince(post.ride.startTime ?? Date()) / (60 * 60 * 24)))
         
@@ -80,15 +87,9 @@ struct FeedCardView: View {
                     isLiked: $isLiked,
                     onLike: { likePost() },
                     onComment: { },
-                    onShare: { }
+                    onShare: { },
+                    likeCount: likeCount
                 )
-
-                // Likes Count
-                if post.totalLikes > 0 {
-                    Text(post.formattedLikes)
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                }
             
         }
         .background(Color(.systemBackground))
@@ -97,12 +98,24 @@ struct FeedCardView: View {
     }
 
     private func likePost() {
-        // Toggle like state
+        // Optimistically update UI
         isLiked.toggle()
+        likeCount += isLiked ? 1 : -1
 
-        // TODO: Call API to like/unlike post
+        // Call API asynchronously
         Task {
-            // await feedViewModel.likePost(post)
+            do {
+                if isLiked {
+                    try await APIService.shared.likePost(postId: post.id)
+                } else {
+                    try await APIService.shared.unlikePost(postId: post.id)
+                }
+            } catch {
+                // If the API call fails, revert optimistic update
+                isLiked.toggle()
+                likeCount += isLiked ? 1 : -1
+                print("❌ Failed to update like status: \(error)")
+            }
         }
     }
 }
@@ -190,13 +203,18 @@ struct ActionButtonsView: View {
     let onLike: () -> Void
     let onComment: () -> Void
     let onShare: () -> Void
+    let likeCount: Int
 
     var body: some View {
         HStack(spacing: 16) {
-            Button(action: onLike) {
-                Image(systemName: isLiked ? "heart.fill" : "heart")
-                    .font(.title2)
-                    .foregroundColor(isLiked ? .red : .primary)
+            HStack(spacing: 2) {
+                Button(action: onLike) {
+                    Image(systemName: isLiked ? "heart.fill" : "heart")
+                        .font(.title2)
+                        .foregroundColor(isLiked ? .red : .primary)
+                }
+                Text("\(likeCount)")
+                    .fontWeight(.semibold)
             }
 
             Button(action: onComment) {
@@ -345,6 +363,5 @@ struct TrailBadge: View {
         FeedCardView(post: Post.sample) { user in
             print("User tapped: \(user.fullName)")
         }
-        .padding()
     }
 }
