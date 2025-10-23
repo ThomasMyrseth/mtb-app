@@ -5,6 +5,7 @@ struct FeedCardView: View {
     let onUserTap: (User) -> Void
     @State private var currentImageIndex = 0
     @State private var isLiked = false
+    @State private var fullScreenMap = false
     
     var body: some View {
         let daysSinceCreatedAt = Int(floor(Date().timeIntervalSince(post.ride.startTime ?? Date()) / (60 * 60 * 24)))
@@ -27,13 +28,16 @@ struct FeedCardView: View {
 
                 // Ride Info
                 RideInfoView(post: post)
+                    .padding(4)
 
                 // Ride Stats
                 RideStatsView(ride: post.ride)
+                    .padding(4)
 
                 // Trail Info
                 if !post.trails.isEmpty {
                     TrailInfoView(trails: post.trails)
+                        .padding(4)
                 }
 
                 // Description
@@ -47,10 +51,24 @@ struct FeedCardView: View {
             .padding(.bottom, 16)
         
             //map
-            FeedMapView(rideData: post.rideData)
-                .frame(height: 250)
-                .cornerRadius(12)
-                .padding(.horizontal, 16)
+            ZStack(alignment: .topTrailing) {
+                FeedMapView(rideData: post.rideData)
+                    .frame(height: fullScreenMap ? 500 : 250)
+                    .cornerRadius(12)
+
+                //allow users to view the map in fullscreen
+                Button(action: {
+                    self.fullScreenMap = !self.fullScreenMap
+                }) {
+                    Image(systemName: fullScreenMap ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                        .padding(8)
+                        .background(Color.black.opacity(0.6))
+                        .foregroundColor(.white)
+                        .cornerRadius(8)
+                }
+                .padding(8)
+            }
+            .padding(.horizontal, 16)
             
             //graphs
             RideChart(rideData: post.rideData)
