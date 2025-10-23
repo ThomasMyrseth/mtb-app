@@ -104,7 +104,6 @@ class FeedViewModel: ObservableObject {
         do {
             let res = try await apiService.fetchFeed()
             self.posts = res.posts
-            print("posts: \(posts)")
             self.myLatestPost = res.myLatestPost
         } catch {
             errorMessage = error.localizedDescription

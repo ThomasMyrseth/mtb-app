@@ -1,3 +1,4 @@
+import math
 import os
 import logging
 from typing import List, Dict, Optional, Any
@@ -28,13 +29,15 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
         distance = ride.get("totalDistance") or ride.get("distance", -1)
         top_speed = ride.get("topSpeed") or ride.get("top_speed", -1)
 
+        print(f"Inserting into supabase: ride id {ride.get('id')}, user id {userId}, distance {distance}, top speed {top_speed}, start time {start_time}, end time {end_time}")
+
         supabase.table('ride').insert({
             "id": ride.get("id"),
             "created_at": datetime.now().isoformat(),
             "user_id": userId,
             "description": ride.get("description"),
-            "distance": distance,
-            "top_speed": top_speed,
+            "distance": round(distance),
+            "top_speed": round(top_speed), #round of to an int
             "likes": 0,
             "title": ride.get("title"),
             "started_at": start_time,
@@ -100,8 +103,6 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
                 timestamp = datetime.fromtimestamp(timestamp_float / 1000).isoformat()
             except ValueError:
                 pass
-
-        print("ride data", rd)
         
         modifiedRideData.append({
             "id": rd.get("id"),
