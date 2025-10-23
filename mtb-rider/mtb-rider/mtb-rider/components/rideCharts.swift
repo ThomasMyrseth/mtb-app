@@ -30,12 +30,14 @@ struct RideChart: View {
         (self.speedData, self.altitudeData) = convertRideIntoChartData(rideData: rideData)
     }
         
-        
+    
+    
+    
     var body: some View {
         let startTime = rideData
             .map { $0.timestamp }
             .min() ?? Date()
-
+                
         Chart {
             // Altitude line
             ForEach(altitudeData) { point in
@@ -66,25 +68,38 @@ struct RideChart: View {
 
 func convertRideIntoChartData(rideData: [RideData]) -> ([SpeedDataPoint], [AltitudeDataPoint]) {
 
-    let speedPoints: [SpeedDataPoint] = rideData.compactMap { rd in
-        // Filter out invalid speed data (-1 is used as sentinel for missing data)
-        guard rd.speed >= 0 else { return nil }
-        return SpeedDataPoint(
+    
+    var speedPoints :[SpeedDataPoint] = []
+    var altitudePoints :[AltitudeDataPoint] = []
+    
+    for rd in rideData {
+        
+        print("ridedataPoint: \(rd)")
+        
+        guard rd.speed>=0 else { continue }
+        
+        let speedDataPoint = SpeedDataPoint(
             id: rd.id.uuidString,
             time: rd.timestamp,
             speed: rd.speed
         )
-    }
-
-    let altitudePoints: [AltitudeDataPoint] = rideData.compactMap { rd in
-        // Filter out invalid altitude data (-1 is used as sentinel for missing data)
-        guard rd.altitude != -1 else { return nil }
-        return AltitudeDataPoint(
+        
+        let altitudeDataPoint = AltitudeDataPoint(
             id: rd.id.uuidString,
             time: rd.timestamp,
             altitude: rd.altitude
         )
+        
+        speedPoints.append(speedDataPoint)
+        altitudePoints.append(altitudeDataPoint)
     }
+    
+
+    
+    print("charting: \(rideData.count) points")
+    print("Speedpoint: \(speedPoints)")
+    print("altitude point; \(altitudePoints)")
+
 
     return (speedPoints, altitudePoints)
 }

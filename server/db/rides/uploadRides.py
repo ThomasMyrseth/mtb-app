@@ -1,6 +1,7 @@
 import math
 import os
 import logging
+from sqlite3 import Date
 from typing import List, Dict, Optional, Any
 from datetime import datetime
 
@@ -92,7 +93,9 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
 
     # Process ride data
     modifiedRideData = []
-    for rd in rideData:
+    for i in range(len(rideData)-1): #we will not save the last GPS point, but thats fine
+        rd = rideData[i]
+        next_rd = rideData[i+1]
         # Handle timestamp conversion for ride data points
         timestamp = rd.get("timestamp")
         if isinstance(timestamp, (int, float)):
@@ -103,7 +106,19 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
                 timestamp = datetime.fromtimestamp(timestamp_float / 1000).isoformat()
             except ValueError:
                 pass
-        
+
+        #calculate the speed
+        time_diff = next_rd.get("timestamp", datetime.now()) - rd.get("timestamp", datetime.now())
+        distance_meters = math.sqrt(
+            (next_rd.get("latitude", 0) - rd.get("latitude", 0))**2 +
+            (next_rd.get("longitude", 0) - rd.get("longitude", 0))**2 +
+            (next_rd.get("altitude", 0) - rd.get("altitude", 0))**2
+        ) * 111139  # Rough conversion from degrees to meters
+        if time_diff > 0:
+            speed = distance_meters / time_diff
+        else:
+            speed = 0
+
         modifiedRideData.append({
             "id": rd.get("id"),
             "created_at": datetime.now().isoformat(),
@@ -115,7 +130,7 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
             "accuracy": rd.get("accuracy"),
             "altitude_accuracy": rd.get("altitude_accuracy"),
             "heading": rd.get("heading"),
-            "speed": rd.get("speed"),
+            "speed": speed,
             "true_heading": rd.get("true_heading"),
             "heading_accuracy": rd.get("heading_accuracy"),
             "acceleration_x": rd.get("acceleration_x"),
