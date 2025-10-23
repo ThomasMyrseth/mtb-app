@@ -37,28 +37,35 @@ struct RideChart: View {
         let startTime = rideData
             .map { $0.timestamp }
             .min() ?? Date()
-                
+
         Chart {
             // Altitude line
             ForEach(altitudeData) { point in
                 LineMark(
                     x: .value("Time (minutes)", point.time.timeIntervalSince(startTime) / 60.0),
-                    y: .value("Altitude (meters)", point.altitude)
+                    y: .value("Altitude", point.altitude)
                 )
                 .foregroundStyle(.blue)
+                .symbol(.circle)
             }
+            .foregroundStyle(by: .value("Metric", "Altitude (m)"))
 
             // Speed line
             ForEach(speedData) { point in
                 LineMark(
                     x: .value("Time (minutes)", point.time.timeIntervalSince(startTime) / 60.0),
-                    y: .value("Speed (km/h)", point.speed * 3.6) // m/s → km/h
+                    y: .value("Speed", point.speed * 3.6) // m/s → km/h
                 )
                 .foregroundStyle(.red)
+                .symbol(.square)
             }
+            .foregroundStyle(by: .value("Metric", "Speed (km/h)"))
         }
         .chartXAxis {
             AxisMarks(position: .bottom)
+        }
+        .chartYAxis {
+            AxisMarks(position: .leading)
         }
         .frame(height: 300)
         .padding()
@@ -74,9 +81,9 @@ func convertRideIntoChartData(rideData: [RideData]) -> ([SpeedDataPoint], [Altit
     
     for rd in rideData {
         
-        print("ridedataPoint: \(rd)")
+        print(rd)
         
-        guard rd.speed>=0 else { continue }
+        guard rd.speed >= 0 else { print("recieved negative speed"); continue }
         
         let speedDataPoint = SpeedDataPoint(
             id: rd.id.uuidString,

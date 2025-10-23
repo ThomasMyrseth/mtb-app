@@ -108,14 +108,26 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
                 pass
 
         #calculate the speed
-        time_diff = next_rd.get("timestamp", datetime.now()) - rd.get("timestamp", datetime.now())
-        distance_meters = math.sqrt(
-            (next_rd.get("latitude", 0) - rd.get("latitude", 0))**2 +
-            (next_rd.get("longitude", 0) - rd.get("longitude", 0))**2 +
-            (next_rd.get("altitude", 0) - rd.get("altitude", 0))**2
-        ) * 111139  # Rough conversion from degrees to meters
-        if time_diff > 0:
-            speed = distance_meters / time_diff
+        # Parse ISO timestamp strings to datetime objects
+        current_time = datetime.fromisoformat(rd.get("timestamp", "").replace('Z', '+00:00'))
+        next_time = datetime.fromisoformat(next_rd.get("timestamp", "").replace('Z', '+00:00'))
+
+        time_diff_seconds = (next_time - current_time).total_seconds()
+
+        # Calculate distance using Haversine formula for more accuracy
+        lat1, lon1 = math.radians(rd.get("latitude", 0)), math.radians(rd.get("longitude", 0))
+        lat2, lon2 = math.radians(next_rd.get("latitude", 0)), math.radians(next_rd.get("longitude", 0))
+
+        dlat = lat2 - lat1
+        dlon = lon2 - lon1
+
+        a = math.sin(dlat/2)**2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon/2)**2
+        c = 2 * math.asin(math.sqrt(a))
+        distance_meters = 6371000 * c  # Earth radius in meters
+
+        if time_diff_seconds > 0:
+            speed = distance_meters / time_diff_seconds  # meters per second
+            speed = round(speed, 1) #rounding of with 1 decimal
         else:
             speed = 0
 
