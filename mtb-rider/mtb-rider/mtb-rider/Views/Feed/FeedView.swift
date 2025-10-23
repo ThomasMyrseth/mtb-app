@@ -103,8 +103,8 @@ class FeedViewModel: ObservableObject {
 
         do {
             let res = try await apiService.fetchFeed()
-            posts = res.posts
-            myLatestPost = res.myLatestPost
+            self.posts = res.posts
+            self.myLatestPost = res.myLatestPost
         } catch {
             errorMessage = error.localizedDescription
             print("❌ Failed to load feed: \(error)")

@@ -22,7 +22,7 @@ struct Ride: Codable, Identifiable, Equatable {
         case totalDistance = "distance"
         case status
         case synced
-        case images
+        case images = "imageUrls"
         case isPublic = "is_public"
         case topSpeed = "top_speed"
     }

@@ -1,5 +1,7 @@
+import math
 import os
 import logging
+from sqlite3 import Date
 from typing import List, Dict, Optional, Any
 from datetime import datetime
 
@@ -13,28 +15,35 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
 
     try:
         # Handle timestamp conversion - your data appears to be ISO strings, not Unix timestamps
-        start_time = ride.get("start_time")
-        end_time = ride.get("end_time")
-        
+        # Try both camelCase (from Swift) and snake_case
+        start_time = ride.get("startTime") or ride.get("started_at") or ride.get("start_time")
+        end_time = ride.get("endTime") or ride.get("ended_at") or ride.get("end_time")
+
         # If they're ISO strings (like "2025-08-10T13:13:30.087Z"), leave them as is
         # If they're Unix timestamps, convert them
         if isinstance(start_time, (int, float)):
             start_time = datetime.fromtimestamp(start_time / 1000)  # Divide by 1000 if milliseconds
         if isinstance(end_time, (int, float)):
             end_time = datetime.fromtimestamp(end_time / 1000)
-        
+
+        # Get distance and top_speed from ride object
+        distance = ride.get("totalDistance") or ride.get("distance", -1)
+        top_speed = ride.get("topSpeed") or ride.get("top_speed", -1)
+
+        print(f"Inserting into supabase: ride id {ride.get('id')}, user id {userId}, distance {distance}, top speed {top_speed}, start time {start_time}, end time {end_time}")
+
         supabase.table('ride').insert({
             "id": ride.get("id"),
             "created_at": datetime.now().isoformat(),
             "user_id": userId,
             "description": ride.get("description"),
-            "distance": -1,
-            "top_speed": -1,
+            "distance": round(distance),
+            "top_speed": round(top_speed), #round of to an int
             "likes": 0,
             "title": ride.get("title"),
             "started_at": start_time,
             "ended_at": end_time,
-            "is_public": ride.get("is_public", True),
+            "is_public": ride.get("is_public", True) or ride.get("isPublic", True),
         }).execute()
     except Exception as e:
         print(f"Error uploading ride: {e}")
@@ -84,7 +93,9 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
 
     # Process ride data
     modifiedRideData = []
-    for rd in rideData:
+    for i in range(len(rideData)-1): #we will not save the last GPS point, but thats fine
+        rd = rideData[i]
+        next_rd = rideData[i+1]
         # Handle timestamp conversion for ride data points
         timestamp = rd.get("timestamp")
         if isinstance(timestamp, (int, float)):
@@ -96,8 +107,30 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
             except ValueError:
                 pass
 
-        print("ride data", rd)
-        
+        #calculate the speed
+        # Parse ISO timestamp strings to datetime objects
+        current_time = datetime.fromisoformat(rd.get("timestamp", "").replace('Z', '+00:00'))
+        next_time = datetime.fromisoformat(next_rd.get("timestamp", "").replace('Z', '+00:00'))
+
+        time_diff_seconds = (next_time - current_time).total_seconds()
+
+        # Calculate distance using Haversine formula for more accuracy
+        lat1, lon1 = math.radians(rd.get("latitude", 0)), math.radians(rd.get("longitude", 0))
+        lat2, lon2 = math.radians(next_rd.get("latitude", 0)), math.radians(next_rd.get("longitude", 0))
+
+        dlat = lat2 - lat1
+        dlon = lon2 - lon1
+
+        a = math.sin(dlat/2)**2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon/2)**2
+        c = 2 * math.asin(math.sqrt(a))
+        distance_meters = 6371000 * c  # Earth radius in meters
+
+        if time_diff_seconds > 0:
+            speed = distance_meters / time_diff_seconds  # meters per second
+            speed = round(speed, 1) #rounding of with 1 decimal
+        else:
+            speed = 0
+
         modifiedRideData.append({
             "id": rd.get("id"),
             "created_at": datetime.now().isoformat(),
@@ -109,7 +142,7 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
             "accuracy": rd.get("accuracy"),
             "altitude_accuracy": rd.get("altitude_accuracy"),
             "heading": rd.get("heading"),
-            "speed": rd.get("speed"),
+            "speed": speed,
             "true_heading": rd.get("true_heading"),
             "heading_accuracy": rd.get("heading_accuracy"),
             "acceleration_x": rd.get("acceleration_x"),

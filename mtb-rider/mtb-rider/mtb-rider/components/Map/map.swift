@@ -256,7 +256,7 @@ struct RideSegment {
     let color: Color
 }
 
-private func getRideSegmentColor(rideData :[RideData]) -> [GroupedRideSegment] {
+func getRideSegmentColor(rideData :[RideData]) -> [GroupedRideSegment] {
     guard !rideData.isEmpty else { return [] }
 
     let rideId = rideData[0].rideId

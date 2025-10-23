@@ -109,22 +109,26 @@ class RideService: ObservableObject {
 
     @MainActor
     func endRide() async throws {
-        
-        guard var ride = self.currentRide else { 
+
+        guard var ride = self.currentRide else {
             throw DatabaseError.notFound("No current ride to end found")
         }
-        
+
         ride.endTime = Date()
         ride.status = .completed
         ride.totalDistance = totalDistance
+        ride.topSpeed = maxSpeed
 
         try await databaseService.updateRide(ride) //title and description is updated later in the EndRideModal
 
         isRecording = false
+
+        // Store ride with stats BEFORE resetting
+        self.currentRide = ride
+
+        // Now reset the UI stats (but currentRide still has the values)
         resetStats()
 
-        self.currentRide=ride //update the current ride
-        
         locationManager.stopTracking()
         stopTimer()
 
@@ -134,22 +138,28 @@ class RideService: ObservableObject {
     
     @MainActor
     func saveAndPublishRide(title: String, description: String, isPublic: Bool, imageUris: [String]) async throws {
-        
+
+        guard let ride = self.currentRide else {
+            throw DatabaseError.notFound("No current ride to save")
+        }
+
+        // Use values stored in currentRide (not self.maxSpeed/totalDistance which are reset to 0)
+        print("uploading ride, topspeed: \(ride.topSpeed ?? -1), distance: \(ride.totalDistance)")
         do {
             _ = try await APIService.shared.uploadRide(
                 title: title,
                 description: description,
                 isPublic: isPublic,
                 imageUris: imageUris,
-                ride: self.currentRide!,
-                rideData: DatabaseService.shared.getRideData(rideId: self.currentRide!.id),
-                totalDistance: self.totalDistance,
-                topSpeed: self.maxSpeed
+                ride: ride,
+                rideData: DatabaseService.shared.getRideData(rideId: ride.id),
+                totalDistance: round(ride.totalDistance),
+                topSpeed: ride.topSpeed ?? -1
                 //newTrail: nil
             )
             // Handle the response if needed
             // e.g., print("Ride uploaded successfully: \(response)")
-            self.currentRide=nil
+            self.currentRide = nil
         } catch {
             print("Error uploading ride: \(error)")
             throw error
@@ -196,13 +206,13 @@ class RideService: ObservableObject {
         }
 
         let rideDataPoint = RideData(rideId: UUID(uuidString: currentRide.id) ?? UUID(), location: location)
-        print("created rideDataPoint \(rideDataPoint)")
-
+        
         do {
             try await databaseService.insertRideData(rideDataPoint)
             rideData.append(rideDataPoint)
 
             // Update ride statistics (this will will also update currentLocation)
+            print("updating topspeed and distance")
             updateRideStatistics(with: location)
             print("✅ Inserted location \(location.coordinate.latitude), \(location.coordinate.longitude) into database")
 
@@ -215,7 +225,7 @@ class RideService: ObservableObject {
     private func updateRideStatistics(with location: CLLocation) {
         // Update current speed
         if location.speed >= 0 {
-            currentSpeed = location.speed * 3.6 // Convert m/s to km/h
+            currentSpeed = location.speed // m/s
             maxSpeed = max(maxSpeed, currentSpeed)
         }
 

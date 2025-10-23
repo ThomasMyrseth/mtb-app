@@ -236,8 +236,8 @@ def getLatestPostsOnPlatform(user_id: str, post_offset: int = 0, number_of_posts
             if post_user_id and post_id:
                 post["ride"]["imageUrls"] = image_urls_map.get(post_user_id, {}).get(post_id, [])
     
-    # Add images to user's latest post if it exists
-    # Add images to user's latest post if it exists
+    # Add imageUrls to user's latest post if it exists
+    # Add imageUrls to user's latest post if it exists
     if my_latest_post:
         user_ride_id = my_latest_post.get("ride", {}).get("id")
         if user_ride_id:

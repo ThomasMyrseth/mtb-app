@@ -30,7 +30,9 @@ struct RideChart: View {
         (self.speedData, self.altitudeData) = convertRideIntoChartData(rideData: rideData)
     }
         
-        
+    
+    
+    
     var body: some View {
         let startTime = rideData
             .map { $0.timestamp }
@@ -41,22 +43,29 @@ struct RideChart: View {
             ForEach(altitudeData) { point in
                 LineMark(
                     x: .value("Time (minutes)", point.time.timeIntervalSince(startTime) / 60.0),
-                    y: .value("Altitude (meters)", point.altitude)
+                    y: .value("Altitude", point.altitude)
                 )
                 .foregroundStyle(.blue)
+                .symbol(.circle)
             }
+            .foregroundStyle(by: .value("Metric", "Altitude (m)"))
 
             // Speed line
             ForEach(speedData) { point in
                 LineMark(
                     x: .value("Time (minutes)", point.time.timeIntervalSince(startTime) / 60.0),
-                    y: .value("Speed (km/h)", point.speed * 3.6) // m/s → km/h
+                    y: .value("Speed", point.speed * 3.6) // m/s → km/h
                 )
-                .foregroundStyle(.red)
+                .foregroundStyle(.green)
+                .symbol(.square)
             }
+            .foregroundStyle(by: .value("Metric", "Speed (km/h)"))
         }
         .chartXAxis {
             AxisMarks(position: .bottom)
+        }
+        .chartYAxis {
+            AxisMarks(position: .leading)
         }
         .frame(height: 300)
         .padding()
@@ -66,25 +75,38 @@ struct RideChart: View {
 
 func convertRideIntoChartData(rideData: [RideData]) -> ([SpeedDataPoint], [AltitudeDataPoint]) {
 
-    let speedPoints: [SpeedDataPoint] = rideData.compactMap { rd in
-        // Filter out invalid speed data (-1 is used as sentinel for missing data)
-        guard rd.speed >= 0 else { return nil }
-        return SpeedDataPoint(
+    
+    var speedPoints :[SpeedDataPoint] = []
+    var altitudePoints :[AltitudeDataPoint] = []
+    
+    for rd in rideData {
+        
+        print(rd)
+        
+        guard rd.speed >= 0 else { print("recieved negative speed"); continue }
+        
+        let speedDataPoint = SpeedDataPoint(
             id: rd.id.uuidString,
             time: rd.timestamp,
             speed: rd.speed
         )
-    }
-
-    let altitudePoints: [AltitudeDataPoint] = rideData.compactMap { rd in
-        // Filter out invalid altitude data (-1 is used as sentinel for missing data)
-        guard rd.altitude != -1 else { return nil }
-        return AltitudeDataPoint(
+        
+        let altitudeDataPoint = AltitudeDataPoint(
             id: rd.id.uuidString,
             time: rd.timestamp,
             altitude: rd.altitude
         )
+        
+        speedPoints.append(speedDataPoint)
+        altitudePoints.append(altitudeDataPoint)
     }
+    
+
+    
+    print("charting: \(rideData.count) points")
+    print("Speedpoint: \(speedPoints)")
+    print("altitude point; \(altitudePoints)")
+
 
     return (speedPoints, altitudePoints)
 }
