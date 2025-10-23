@@ -61,11 +61,6 @@ def syncRidesRoute():
         ride_json_str = request.form.get("ride")
         ride_data_json_str = request.form.get("rideData")
         new_trail_json_str = request.form.get("newTrail")
-        
-        print(f"📋 Form fields received:")
-        print(f"  ride: {ride_json_str[:100] if ride_json_str else None}...")
-        print(f"  rideData: {ride_data_json_str[:100] if ride_data_json_str else None}...")
-        print(f"  newTrail: {new_trail_json_str[:100] if new_trail_json_str else None}...")
 
         # Validate required fields
         if not ride_json_str:

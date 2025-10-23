@@ -13,28 +13,33 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
 
     try:
         # Handle timestamp conversion - your data appears to be ISO strings, not Unix timestamps
-        start_time = ride.get("start_time")
-        end_time = ride.get("end_time")
-        
+        # Try both camelCase (from Swift) and snake_case
+        start_time = ride.get("startTime") or ride.get("started_at") or ride.get("start_time")
+        end_time = ride.get("endTime") or ride.get("ended_at") or ride.get("end_time")
+
         # If they're ISO strings (like "2025-08-10T13:13:30.087Z"), leave them as is
         # If they're Unix timestamps, convert them
         if isinstance(start_time, (int, float)):
             start_time = datetime.fromtimestamp(start_time / 1000)  # Divide by 1000 if milliseconds
         if isinstance(end_time, (int, float)):
             end_time = datetime.fromtimestamp(end_time / 1000)
-        
+
+        # Get distance and top_speed from ride object
+        distance = ride.get("totalDistance") or ride.get("distance", -1)
+        top_speed = ride.get("topSpeed") or ride.get("top_speed", -1)
+
         supabase.table('ride').insert({
             "id": ride.get("id"),
             "created_at": datetime.now().isoformat(),
             "user_id": userId,
             "description": ride.get("description"),
-            "distance": -1,
-            "top_speed": -1,
+            "distance": distance,
+            "top_speed": top_speed,
             "likes": 0,
             "title": ride.get("title"),
             "started_at": start_time,
             "ended_at": end_time,
-            "is_public": ride.get("is_public", True),
+            "is_public": ride.get("is_public", True) or ride.get("isPublic", True),
         }).execute()
     except Exception as e:
         print(f"Error uploading ride: {e}")
