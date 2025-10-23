@@ -25,23 +25,6 @@ struct FeedCardView: View {
                 .frame(height: 300)
             }
 
-            // Content Section
-            VStack(alignment: .leading, spacing: 12) {
-                // Action Buttons
-                ActionButtonsView(
-                    isLiked: $isLiked,
-                    onLike: { likePost() },
-                    onComment: { },
-                    onShare: { }
-                )
-
-                // Likes Count
-                if post.totalLikes > 0 {
-                    Text(post.formattedLikes)
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                }
-
                 // Ride Info
                 RideInfoView(post: post)
 
@@ -62,9 +45,32 @@ struct FeedCardView: View {
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
+        
+            //map
+            FeedMapView(rideData: post.rideData)
+                .frame(height: 250)
+                .cornerRadius(12)
+                .padding(.horizontal, 16)
             
             //graphs
             RideChart(rideData: post.rideData)
+        
+            // Content Section
+            VStack(alignment: .leading, spacing: 12) {
+                // Action Buttons
+                ActionButtonsView(
+                    isLiked: $isLiked,
+                    onLike: { likePost() },
+                    onComment: { },
+                    onShare: { }
+                )
+
+                // Likes Count
+                if post.totalLikes > 0 {
+                    Text(post.formattedLikes)
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                }
             
         }
         .background(Color(.systemBackground))
