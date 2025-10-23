@@ -56,7 +56,7 @@ struct RideChart: View {
                     x: .value("Time (minutes)", point.time.timeIntervalSince(startTime) / 60.0),
                     y: .value("Speed", point.speed * 3.6) // m/s → km/h
                 )
-                .foregroundStyle(.red)
+                .foregroundStyle(.green)
                 .symbol(.square)
             }
             .foregroundStyle(by: .value("Metric", "Speed (km/h)"))
