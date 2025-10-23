@@ -8,12 +8,15 @@ from click import group
 from db.createClient import supabase
 
 
-def addLikeToPost(rideId :str, likedByUserId: str):
+def addLikeToPost(rideId :str, likedByUserId: str): #rideId is the same as postId
 
     try:
-        response = supabase.table('likes').insert({'id': str(uuid.uuid4()),'ride_id': rideId, 'liked_by': likedByUserId}).execute()
-        data = response.data or []
-        return data
+        response = supabase.rpc("add_like", { #will also update totalLikes correctly
+            "liked_by_user_id": likedByUserId,
+            "liked_post_ride_id": rideId
+        }).execute()
+
+        return True
     except Exception as e:
         raise Exception(f"Error adding like to ride {rideId} by user {likedByUserId}: {e}")
 

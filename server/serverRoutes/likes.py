@@ -20,9 +20,9 @@ from db.likes.removeLikes import removeLikeFromPost
 @requireSupabaseAuth
 def add_like():
     user_id = request.uid  # Get user_id from the auth decorator
-    ride_id = request.json.get('ride_id')
+    post_id = request.json.get('post_id')
     try:
-        res = addLikeToPost(ride_id, user_id)
+        res = addLikeToPost(post_id, user_id)
         return jsonify(res), 201
     except Exception as e:
         return jsonify({"error": str(e)}), 500
