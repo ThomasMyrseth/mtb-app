@@ -1,11 +1,10 @@
-from operator import add
-import re
 from flask import request, jsonify, Blueprint
 from auth.tokenUtils import requireSupabaseAuth
 
 from db.comments.getComments import getCommentsFor
 from db.comments.insertComments import insertCommentFor
 from db.comments.deleteComments import deleteComment
+from db.user.getUser import getUser
 
 comments = Blueprint('likes', __name__, url_prefix='/comments')
 
@@ -14,9 +13,30 @@ comments = Blueprint('likes', __name__, url_prefix='/comments')
 def get_comments(ride_id):
     try:
         comments = getCommentsFor(ride_id)
-        return jsonify({"success": comments}), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+    
+    # Enrich comments with user data
+    enriched_comments = []
+    for comment in comments:
+        try:
+            user = getUser(comment['user_id'])
+            enriched_comment = {
+                "id": comment['id'],
+                "ride_id": comment['ride_id'],
+                "user": {
+                    user
+                },
+                "content": comment['content'],
+                "created_at": comment['created_at']
+            }
+            enriched_comments.append(enriched_comment)
+        except Exception as e:
+            print(f"error fetching user data for comment {comment['id']}: {e}")
+            continue
+
+    return jsonify({"comments": enriched_comments}), 200
+
     
 @comments.route('/', methods=['POST'])
 @requireSupabaseAuth
