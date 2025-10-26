@@ -14,7 +14,7 @@ comments = Blueprint('likes', __name__, url_prefix='/comments')
 def get_comments(ride_id):
     try:
         comments = getCommentsFor(ride_id)
-        return jsonify(comments), 200
+        return jsonify({"success": comments}), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
     
@@ -26,7 +26,7 @@ def add_comment():
     content = request.json.get('content')
     try:
         res = insertCommentFor(ride_id, user_id, content)
-        return jsonify(res), 201
+        return jsonify({"success": True}), 201
     except Exception as e:
         print(f"error adding comment {e}")
         return jsonify({"error": str(e)}), 500
@@ -38,6 +38,6 @@ def delete_comment(comment_id):
     user_id = request.uid  # Get user_id from the auth decorator
     try:
         res = deleteComment(comment_id, user_id)
-        return jsonify({"success": res}), 200
+        return jsonify({"success": True}), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
