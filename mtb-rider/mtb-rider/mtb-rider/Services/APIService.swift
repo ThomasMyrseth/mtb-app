@@ -11,7 +11,7 @@ protocol Uploadable {}
 class APIService: ObservableObject {
     static let shared = APIService()
 
-    private let baseURL = "http://10.52.196.107:8080"
+    private let baseURL = "http://10.52.198.47:8080"
     @Published var accessToken: String?
     @Published var refreshToken: String?
 
@@ -380,15 +380,35 @@ class APIService: ObservableObject {
     }
 
     func likePost(postId: String) async throws {
-        let endpoint = "/likes"
+        let endpoint = "/likes/"
         let body = ["post_id": postId]
         let data = try JSONSerialization.data(withJSONObject: body)
         let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .POST, body: data, responseType: EmptyResponse.self)
     }
 
     func unlikePost(postId: String) async throws {
-        let endpoint = "/likes?post_id=eq.\(postId)"
+        let endpoint = "/likes/"
+        let body = ["ride_id": postId]
+        let data = try JSONSerialization.data(withJSONObject: body)
+        let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .DELETE, body: data, responseType: EmptyResponse.self)
+    }
+    
+    func addComment(postId :String, comment :String, userName :String) async throws {
+        let endpoint = "/comments/"
+        let body = ["ride_id": postId, "comment": comment, "user_name": userName]
+        let data = try JSONSerialization.data(withJSONObject: body, options: [])
+        let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .POST, body: data, responseType: EmptyResponse.self)
+    }
+    
+    func deleteComment(commentId :String) async throws {
+        let endpoint = "/comments/comment_id=\(commentId)"
         let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .DELETE, responseType: EmptyResponse.self)
+    }
+    
+    func getComments(rideId :String) async throws -> [Comment] {
+        let endpoint = "/comments/ride_id=\(rideId)"
+        let comments :[Comment] = try await makeRequest(endpoint: endpoint, responseType: [Comment].self)
+        return comments
     }
 
     // MARK: - User Methods

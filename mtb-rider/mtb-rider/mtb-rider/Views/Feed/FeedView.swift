@@ -5,27 +5,33 @@ struct FeedView: View {
     @StateObject private var viewModel = FeedViewModel()
     @State private var showingProfile = false
     @State private var selectedUser: User?
+    @State private var currentUser: User?
 
     var body: some View {
         NavigationView {
             ScrollView {
                 LazyVStack(spacing: 16) {
-                    // Latest post
-                    if let latestPost = viewModel.myLatestPost {
-                        FeedCardView(post: latestPost) { user in
-                            selectedUser = user
-                            showingProfile = true
+                    if let user = currentUser {
+                        // Latest post
+                        if let latestPost = viewModel.myLatestPost {
+                            FeedCardView(post: Binding(
+                                get: { latestPost },
+                                set: { viewModel.myLatestPost = $0 },
+                            ), currentUser: user) { tappedUser in
+                                selectedUser = tappedUser
+                                showingProfile = true
+                            }
+                            .padding(.horizontal)
                         }
-                        .padding(.horizontal)
-                    }
 
-                    // Other posts
-                    ForEach(viewModel.posts) { post in
-                        FeedCardView(post: post) { user in
-                            selectedUser = user
-                            showingProfile = true
+                        // Other posts
+                        ForEach(Array(viewModel.posts.enumerated()), id: \.element.id) { index, _ in
+                            FeedCardView(post: $viewModel.posts[index], currentUser: user) { tappedUser in
+                                selectedUser = tappedUser
+                                showingProfile = true
+                            }
+                            .padding(.horizontal)
                         }
-                        .padding(.horizontal)
                     }
 
                     // Loading / empty states
@@ -45,7 +51,12 @@ struct FeedView: View {
             }
             .onAppear {
                 Task {
-                    await viewModel.loadFeed()
+                    do {
+                        currentUser = try await APIService.shared.getCurrentUser()
+                        await viewModel.loadFeed()
+                    } catch {
+                        print("❌ Failed to get current user: \(error)")
+                    }
                 }
             }
             .sheet(isPresented: $showingProfile) {
@@ -56,8 +67,6 @@ struct FeedView: View {
         }
     }
 }
-
-
 
 struct EmptyFeedView: View {
     var body: some View {

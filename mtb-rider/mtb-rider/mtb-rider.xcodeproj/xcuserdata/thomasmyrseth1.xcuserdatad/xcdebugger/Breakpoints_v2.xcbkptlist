@@ -14,8 +14,8 @@
             filePath = "mtb-rider/Services/APIService.swift"
             startingColumnNumber = "9223372036854775807"
             endingColumnNumber = "9223372036854775807"
-            startingLineNumber = "434"
-            endingLineNumber = "434"
+            startingLineNumber = "452"
+            endingLineNumber = "452"
             landmarkName = "uploadRide(title:description:isPublic:imageUris:ride:rideData:newTrail:totalDistance:topSpeed:)"
             landmarkType = "7">
          </BreakpointContent>

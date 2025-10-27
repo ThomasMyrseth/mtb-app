@@ -10,8 +10,10 @@ from db.createClient import supabase
 def removeLikeFromPost(rideId :str, likedByUserId: str):
 
     try:
-        response = supabase.table('likes').delete().eq('ride_id', rideId).eq('liked_by', likedByUserId).execute()
-        data = response.data or []
-        return data
+        response = supabase.rpc("remove_like", { #will also update totalLikes correctly
+            "liked_by_user_id": likedByUserId,
+            "liked_post_ride_id": rideId  # Pass as-is, SQL function will handle it
+        }).execute()
+        return True
     except Exception as e:
         raise Exception(f"Error removing like from ride {rideId} by user {likedByUserId}: {e}")

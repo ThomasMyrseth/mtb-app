@@ -20,11 +20,12 @@ from db.likes.removeLikes import removeLikeFromPost
 @requireSupabaseAuth
 def add_like():
     user_id = request.uid  # Get user_id from the auth decorator
-    ride_id = request.json.get('ride_id')
+    post_id = request.json.get('post_id')
     try:
-        res = addLikeToPost(ride_id, user_id)
+        res = addLikeToPost(post_id, user_id)
         return jsonify(res), 201
     except Exception as e:
+        print(f"error liking post {e}")
         return jsonify({"error": str(e)}), 500
 
 @likes.route('/', methods=['DELETE'])
@@ -36,4 +37,5 @@ def remove_like():
         res = removeLikeFromPost(ride_id, user_id)
         return jsonify(res), 200
     except Exception as e:
+        print(f"error unliking post: {e}")
         return jsonify({"error": str(e)}), 500
