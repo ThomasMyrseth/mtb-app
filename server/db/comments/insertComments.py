@@ -13,7 +13,7 @@ def insertCommentFor(rideId :str, userId: str, content: str):
         response = supabase.table('comments').insert({
             "ride_id": rideId,
             "user_id": userId,
-            "content": content
+            "comment": content
         }).execute()
         data = response.data or []
         return data

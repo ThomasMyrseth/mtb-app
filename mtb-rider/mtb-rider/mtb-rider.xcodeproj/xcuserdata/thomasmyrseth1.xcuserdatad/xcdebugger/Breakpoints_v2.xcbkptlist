@@ -18,36 +18,6 @@
             endingLineNumber = "452"
             landmarkName = "uploadRide(title:description:isPublic:imageUris:ride:rideData:newTrail:totalDistance:topSpeed:)"
             landmarkType = "7">
-            <Locations>
-               <Location
-                  uuid = "A8B36709-BEAC-4337-A1E9-DB0CE9E6F466 - b4b0d32f74797929"
-                  shouldBeEnabled = "Yes"
-                  ignoreCount = "0"
-                  continueAfterRunningActions = "No"
-                  symbolName = "(1) suspend resume partial function for mtb_rider.APIService.uploadRide(title: Swift.String, description: Swift.String, isPublic: Swift.Bool, imageUris: Swift.Array&lt;Swift.String&gt;, ride: mtb_rider.Ride, rideData: Swift.Array&lt;mtb_rider.RideData&gt;, newTrail: Swift.Optional&lt;mtb_rider.Trail&gt;, totalDistance: Swift.Double, topSpeed: Swift.Double) async throws -&gt; mtb_rider.Post"
-                  moduleName = "mtb-rider.debug.dylib"
-                  usesParentBreakpointCondition = "Yes"
-                  urlString = "file:///Users/thomasmyrseth1/Documents/AI/mtb/mtb-rider/mtb-rider/mtb-rider/Services/APIService.swift"
-                  startingColumnNumber = "9223372036854775807"
-                  endingColumnNumber = "9223372036854775807"
-                  startingLineNumber = "454"
-                  endingLineNumber = "454">
-               </Location>
-               <Location
-                  uuid = "A8B36709-BEAC-4337-A1E9-DB0CE9E6F466 - b4b0d32f747979eb"
-                  shouldBeEnabled = "Yes"
-                  ignoreCount = "0"
-                  continueAfterRunningActions = "No"
-                  symbolName = "(1) suspend resume partial function for mtb_rider.APIService.uploadRide(title: Swift.String, description: Swift.String, isPublic: Swift.Bool, imageUris: Swift.Array&lt;Swift.String&gt;, ride: mtb_rider.Ride, rideData: Swift.Array&lt;mtb_rider.RideData&gt;, newTrail: Swift.Optional&lt;mtb_rider.Trail&gt;, totalDistance: Swift.Double, topSpeed: Swift.Double) async throws -&gt; mtb_rider.Post"
-                  moduleName = "mtb-rider.debug.dylib"
-                  usesParentBreakpointCondition = "Yes"
-                  urlString = "file:///Users/thomasmyrseth1/Documents/AI/mtb/mtb-rider/mtb-rider/mtb-rider/Services/APIService.swift"
-                  startingColumnNumber = "9223372036854775807"
-                  endingColumnNumber = "9223372036854775807"
-                  startingLineNumber = "452"
-                  endingLineNumber = "452">
-               </Location>
-            </Locations>
          </BreakpointContent>
       </BreakpointProxy>
    </Breakpoints>

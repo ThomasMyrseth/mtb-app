@@ -395,7 +395,7 @@ class APIService: ObservableObject {
     
     func addComment(postId :String, comment :String) async throws {
         let endpoint = "/comments/"
-        let body = ["ride_id": postId, "comment": comment]
+        let body = ["ride_id": postId, "content": comment]
         let data = try JSONSerialization.data(withJSONObject: body, options: [])
         let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .POST, body: data, responseType: EmptyResponse.self)
     }

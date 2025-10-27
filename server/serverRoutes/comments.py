@@ -6,7 +6,7 @@ from db.comments.insertComments import insertCommentFor
 from db.comments.deleteComments import deleteComment
 from db.user.getUser import getUser
 
-comments = Blueprint('likes', __name__, url_prefix='/comments')
+comments = Blueprint('comments', __name__, url_prefix='/comments')
 
 @comments.route('/<ride_id>', methods=['GET'])
 @requireSupabaseAuth
