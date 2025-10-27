@@ -8,20 +8,25 @@
 import SwiftUI
 
 struct CommentsView: View {
-    @State let post: Post //to be passed in from parent
-    @State let user: User //to be passed in from parent
-    @State var comments: [Comment] //to be passed in from parent
+    @Binding var post: Post
+    @Binding var user: User
+    @Binding var comments: [Comment]
     @State var myNewComment: String = ""
 
     var body: some View {
         VStack {
-            List(filteredComments, id: \.id) { comment in
+            List(comments.filter { $0.user != nil }, id: \.id) { comment in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Text("\(comment.user?.firstname ?? "") \(comment.user?.lastname ?? "")")
-                            .font(.caption.bold())
+                        if let user = comment.user {
+                            Text("\(user.firstname) \(user.lastname)")
+                                .font(.caption.bold())
+                        } else {
+                            Text("Unknown user")
+                                .font(.caption.bold())
+                        }
                         Spacer()
-                        Text("\(daysAgo(from: comment.date)) days ago")
+                        Text("\(daysAgo(from: comment.createdAt)) days ago")
                             .font(.caption)
                             .foregroundColor(.gray)
                     }
@@ -30,6 +35,7 @@ struct CommentsView: View {
                 }
                 .padding(.vertical, 4)
             }
+        }
 
             HStack {
                 TextField("New Comment", text: $myNewComment)
@@ -41,12 +47,8 @@ struct CommentsView: View {
             }
             .padding()
         }
-    }
 
-    // MARK: - Filter out comments that lack user data
-    var filteredComments: [Comment] {
-        comments.filter { $0.user != nil }
-    }
+
 
     // MARK: - Helper for date delta in days
     func daysAgo(from date: Date) -> Int {

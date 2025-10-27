@@ -87,9 +87,9 @@ struct FeedCardView: View {
                     isLiked: $isLiked,
                     onLike: { likePost() },
                     onComment: { },
-                    onShare: { },
                     likeCount: likeCount
                 )
+                CommentsView(post: self.post, user: self.post.user, comments: self.post.comments)
             
         }
         .background(Color(.systemBackground))

@@ -7,6 +7,7 @@ struct Post: Codable, Identifiable, Equatable {
     let trails: [Trail]
     let totalLikes: Int
     let user: User
+    let comments: [Comment]
 
     enum CodingKeys: String, CodingKey {
         case ride
@@ -14,6 +15,7 @@ struct Post: Codable, Identifiable, Equatable {
         case trails
         case totalLikes = "total_likes"
         case user
+        case comments
     }
 
     // Custom decoder to handle optional trails
@@ -25,6 +27,7 @@ struct Post: Codable, Identifiable, Equatable {
         trails = try container.decodeIfPresent([Trail].self, forKey: .trails) ?? []
         totalLikes = try container.decode(Int.self, forKey: .totalLikes)
         user = try container.decode(User.self, forKey: .user)
+        comments = try container.decode([Comment].self, forKey: .comments)
     }
 
     init(id: String = UUID().uuidString,
@@ -32,12 +35,14 @@ struct Post: Codable, Identifiable, Equatable {
          rideData: [RideData] = [],
          trails: [Trail] = [],
          totalLikes: Int = 0,
-         user: User) {
+         user: User,
+         comments: [Comment] = []) {
         self.ride = ride
         self.rideData = rideData
         self.trails = trails
         self.totalLikes = totalLikes
         self.user = user
+        self.comments = comments
     }
 }
 
