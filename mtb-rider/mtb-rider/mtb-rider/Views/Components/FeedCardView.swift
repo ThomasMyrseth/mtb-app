@@ -2,6 +2,7 @@ import SwiftUI
 
 struct FeedCardView: View {
     @Binding var post: Post
+    let currentUser: User
     let onUserTap: (User) -> Void
     @State private var currentImageIndex = 0
     @State private var isLiked = false
@@ -9,8 +10,9 @@ struct FeedCardView: View {
     @State private var likeCount: Int
     @State private var showComments :Bool = false
 
-    init(post: Binding<Post>, onUserTap: @escaping (User) -> Void) {
+    init(post: Binding<Post>, currentUser: User, onUserTap: @escaping (User) -> Void) {
         self._post = post
+        self.currentUser = currentUser
         self.onUserTap = onUserTap
         _likeCount = State(initialValue: post.wrappedValue.totalLikes)
     }
@@ -91,7 +93,7 @@ struct FeedCardView: View {
                     likeCount: likeCount
                 )
                 if (showComments) { //user has to press the comment icon to see and engange
-                    CommentsView(post: $post)
+                    CommentsView(post: $post, currentUser: currentUser)
                 }
         }
         .background(Color(.systemBackground))

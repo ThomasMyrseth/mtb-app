@@ -9,11 +9,12 @@ import SwiftUI
 
 struct CommentsView: View {
     @Binding var post: Post
+    let currentUser: User
     @State var myNewComment: String = ""
 
     var body: some View {
         VStack {
-            List(post.comments, id: \.id) { comment in
+            ForEach($post.comments) { $comment in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text("\(comment.userName)")
@@ -53,16 +54,16 @@ struct CommentsView: View {
     func addComment() {
         // Store the text locally before clearing it
         let commentText = myNewComment.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !commentText.isEmpty else { return }
+        guard !commentText.isEmpty else { print("comment is empty!"); return }
 
         // Create the new comment
         let new = Comment(
             id: UUID(),
             createdAt: Date(),
-            userId: post.user.id,
-            rideId: UUID(uuidString: post.ride.id) ?? UUID(),
+            userId: currentUser.id,
+            rideId: UUID(uuidString: post.id)!,
             comment: commentText,
-            userName: post.user.firstname + " " + post.user.lastname,
+            userName: currentUser.firstname + " " + currentUser.lastname,
         )
 
         // Update the local UI immediately
