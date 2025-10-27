@@ -30,7 +30,6 @@ struct CommentsView: View {
                 }
                 .padding(.vertical, 4)
             }
-        }
 
             HStack {
                 TextField("New Comment", text: $myNewComment)
@@ -42,6 +41,7 @@ struct CommentsView: View {
             }
             .padding()
         }
+    }
 
 
 
