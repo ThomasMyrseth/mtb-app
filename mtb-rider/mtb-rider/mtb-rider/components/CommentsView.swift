@@ -66,7 +66,9 @@ struct CommentsView: View {
         )
 
         // Update the local UI immediately
-        post.comments.append(new)
+        var updatedPost = post
+        updatedPost.comments.append(new)
+        post = updatedPost   //trigger rerender by updating the root post, not a subcompoentnt
         myNewComment = ""
 
         // Send to backend asynchronously

@@ -12,7 +12,10 @@ struct FeedView: View {
                 LazyVStack(spacing: 16) {
                     // Latest post
                     if let latestPost = viewModel.myLatestPost {
-                        FeedCardView(post: latestPost) { user in
+                        FeedCardView(post: Binding(
+                            get: { latestPost },
+                            set: { viewModel.myLatestPost = $0 }
+                        )) { user in
                             selectedUser = user
                             showingProfile = true
                         }
@@ -20,8 +23,8 @@ struct FeedView: View {
                     }
 
                     // Other posts
-                    ForEach(viewModel.posts) { post in
-                        FeedCardView(post: post) { user in
+                    ForEach(Array(viewModel.posts.enumerated()), id: \.element.id) { index, _ in
+                        FeedCardView(post: $viewModel.posts[index]) { user in
                             selectedUser = user
                             showingProfile = true
                         }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct FeedCardView: View {
-    @State var post: Post
+    @Binding var post: Post
     let onUserTap: (User) -> Void
     @State private var currentImageIndex = 0
     @State private var isLiked = false
@@ -9,10 +9,10 @@ struct FeedCardView: View {
     @State private var likeCount: Int
     @State private var showComments :Bool = false
 
-    init(post: Post, onUserTap: @escaping (User) -> Void) {
-        self.post = post
+    init(post: Binding<Post>, onUserTap: @escaping (User) -> Void) {
+        self._post = post
         self.onUserTap = onUserTap
-        _likeCount = State(initialValue: post.totalLikes)
+        _likeCount = State(initialValue: post.wrappedValue.totalLikes)
     }
 
     var body: some View {
@@ -351,10 +351,4 @@ struct TrailBadge: View {
     }
 }
 
-#Preview {
-    ScrollView {
-        FeedCardView(post: Post.sample) { user in
-            print("User tapped: \(user.fullName)")
-        }
-    }
-}
+
