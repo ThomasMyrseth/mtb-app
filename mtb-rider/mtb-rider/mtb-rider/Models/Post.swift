@@ -7,7 +7,7 @@ struct Post: Codable, Identifiable, Equatable {
     let trails: [Trail]
     let totalLikes: Int
     let user: User
-    let comments: [Comment]
+    var comments: [Comment]
 
     enum CodingKeys: String, CodingKey {
         case ride

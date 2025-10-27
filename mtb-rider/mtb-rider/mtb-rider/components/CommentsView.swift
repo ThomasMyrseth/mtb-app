@@ -9,13 +9,11 @@ import SwiftUI
 
 struct CommentsView: View {
     @Binding var post: Post
-    @Binding var user: User
-    @Binding var comments: [Comment]
     @State var myNewComment: String = ""
 
     var body: some View {
         VStack {
-            List(comments, id: \.id) { comment in
+            List(post.comments, id: \.id) { comment in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text("\(comment.userName)")
@@ -61,14 +59,14 @@ struct CommentsView: View {
         let new = Comment(
             id: UUID(),
             createdAt: Date(),
-            userId: user.id,
+            userId: post.user.id,
             rideId: UUID(uuidString: post.ride.id) ?? UUID(),
             comment: commentText,
-            userName: user.firstname + " " + user.lastname,
+            userName: post.user.firstname + " " + post.user.lastname,
         )
 
         // Update the local UI immediately
-        comments.append(new)
+        post.comments.append(new)
         myNewComment = ""
 
         // Send to backend asynchronously

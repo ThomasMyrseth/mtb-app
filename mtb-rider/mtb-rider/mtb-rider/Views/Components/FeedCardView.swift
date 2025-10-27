@@ -8,15 +8,11 @@ struct FeedCardView: View {
     @State private var fullScreenMap = false
     @State private var likeCount: Int
     @State private var showComments :Bool = false
-    @State private var comments: [Comment]
-    @State private var user :User
 
     init(post: Post, onUserTap: @escaping (User) -> Void) {
         self.post = post
         self.onUserTap = onUserTap
         _likeCount = State(initialValue: post.totalLikes)
-        _comments = State(initialValue: post.comments)
-        _user = State(initialValue: post.user)
     }
 
     var body: some View {
@@ -95,7 +91,7 @@ struct FeedCardView: View {
                     likeCount: likeCount
                 )
                 if (showComments) { //user has to press the comment icon to see and engange
-                    CommentsView(post: $post, user: $user, comments: $comments)
+                    CommentsView(post: $post)
                 }
         }
         .background(Color(.systemBackground))
