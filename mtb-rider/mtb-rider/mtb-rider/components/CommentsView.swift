@@ -15,16 +15,11 @@ struct CommentsView: View {
 
     var body: some View {
         VStack {
-            List(comments.filter { $0.user != nil }, id: \.id) { comment in
+            List(comments, id: \.id) { comment in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        if let user = comment.user {
-                            Text("\(user.firstname) \(user.lastname)")
-                                .font(.caption.bold())
-                        } else {
-                            Text("Unknown user")
-                                .font(.caption.bold())
-                        }
+                        Text("\(comment.userName)")
+                            .font(.caption.bold())
                         Spacer()
                         Text("\(daysAgo(from: comment.createdAt)) days ago")
                             .font(.caption)
@@ -69,7 +64,7 @@ struct CommentsView: View {
             userId: user.id,
             rideId: UUID(uuidString: post.ride.id) ?? UUID(),
             comment: commentText,
-            user: user,
+            userName: user.firstname + " " + user.lastname,
         )
 
         // Update the local UI immediately
@@ -79,7 +74,7 @@ struct CommentsView: View {
         // Send to backend asynchronously
         Task {
             do {
-                try await APIService.shared.addComment(postId: post.id, comment: commentText)
+                try await APIService.shared.addComment(postId: post.id, comment: commentText, userName: new.userName)
             } catch {
                 print("❌ Failed to send comment:", error)
             }

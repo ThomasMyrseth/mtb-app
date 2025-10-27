@@ -13,7 +13,7 @@ struct Comment :Codable, Identifiable, Equatable {
     let userId :UUID
     let rideId :UUID
     let comment :String
-    let user :User? //voluantary
+    let userName :String
     
     enum CodingKeys: String, CodingKey {
         case id
@@ -21,7 +21,7 @@ struct Comment :Codable, Identifiable, Equatable {
         case userId = "user_id"
         case rideId = "ride_id"
         case comment
-        case user
+        case userName = "user_name"
     }
     
     

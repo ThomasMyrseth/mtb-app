@@ -7,13 +7,14 @@ from click import group
 from db.createClient import supabase
 
 
-def insertCommentFor(rideId :str, userId: str, content: str):
+def insertCommentFor(rideId :str, userId: str, content: str, userName: str):
 
     try:
         response = supabase.table('comments').insert({
             "ride_id": rideId,
             "user_id": userId,
-            "comment": content
+            "comment": content,
+            "user_name": userName
         }).execute()
         data = response.data or []
         return data

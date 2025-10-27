@@ -1,3 +1,4 @@
+import re
 from flask import request, jsonify, Blueprint
 from auth.tokenUtils import requireSupabaseAuth
 
@@ -43,9 +44,10 @@ def get_comments(ride_id):
 def add_comment():
     user_id = request.uid  # Get user_id from the auth decorator
     ride_id = request.json.get('ride_id')
-    content = request.json.get('content')
+    comment = request.json.get('comment')
+    userName = request.json.get('user_name')
     try:
-        res = insertCommentFor(ride_id, user_id, content)
+        res = insertCommentFor(ride_id, user_id, comment, userName)
         return jsonify({"success": True}), 201
     except Exception as e:
         print(f"error adding comment {e}")
