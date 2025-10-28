@@ -96,7 +96,7 @@ def syncRidesRoute():
         print(f"🗺️  Extracted {len(coordinates)} valid coordinates")
 
         trails = TrailDetectionService.detect_trails_for_ride_with_bounds(coordinates, buffer_meters=5000)
-        if trails.len() > 0: 
+        if len(trails) > 0: 
             print(f"🔍 Detected trails for ride: {trails}")
             
             # Upload ride with the parsed data

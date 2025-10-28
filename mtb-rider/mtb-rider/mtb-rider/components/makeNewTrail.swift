@@ -9,7 +9,9 @@ import SwiftUI
 struct MakeNewTrailView: View {
     let context: RideUploadContext
     @State private var isPublic: Bool = false
+    @State private var isUploading: Bool = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentationMode) var presentationMode
 
     var body: some View {
         VStack(spacing: 20) {
@@ -38,17 +40,32 @@ struct MakeNewTrailView: View {
                 .padding(.horizontal)
             }
 
-            Button("No, keep it private") {
+            Button(action: {
                 Task {
+                    isUploading = true
                     await uploadRideWithoutTrail(context: context)
-                    dismiss()
+
+                    // Dismiss all sheets to return to feed
+                    await MainActor.run {
+                        isUploading = false
+                        // Dismiss this view and all parent sheets
+                        presentationMode.wrappedValue.dismiss()
+                    }
+                }
+            }) {
+                if isUploading {
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                } else {
+                    Text("No, keep it private")
                 }
             }
+            .disabled(isUploading)
             .font(.headline)
             .foregroundColor(.white)
             .frame(maxWidth: .infinity)
             .padding()
-            .background(Color.gray)
+            .background(isUploading ? Color.gray.opacity(0.5) : Color.gray)
             .cornerRadius(10)
             .padding(.horizontal)
         }
@@ -70,6 +87,7 @@ struct MakeNewTrailPublicView: View {
     @State private var errorMessage: String = ""
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentationMode) var presentationMode
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -166,9 +184,10 @@ struct MakeNewTrailPublicView: View {
 
             print("✅ Successfully created trail and uploaded ride: \(post)")
 
-            // Dismiss both views to return to main screen
+            // Dismiss all sheets to return to feed
             await MainActor.run {
-                dismiss()
+                // This will dismiss both MakeNewTrailPublicView and MakeNewTrailView
+                presentationMode.wrappedValue.dismiss()
             }
 
         } catch {

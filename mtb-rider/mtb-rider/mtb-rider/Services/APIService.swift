@@ -453,7 +453,6 @@ class APIService: ObservableObject {
         ride.isPublic = isPublic
         ride.totalDistance = totalDistance
         ride.topSpeed = topSpeed
-
         // Encode ride as JSON string
         let rideJsonData = try encoder.encode(ride)
         var formFields: [String: String] = [:]
