@@ -60,7 +60,7 @@ def syncRidesRoute():
         # Extract individual form fields (NEW FORMAT)
         ride_json_str = request.form.get("ride")
         ride_data_json_str = request.form.get("rideData")
-        new_trail_json_str = request.form.get("newTrail")
+        dont_ask_to_upload_new_trail = request.form.get("dontAskToUploadNewTrail", "false").lower() == "true"
 
         # Validate required fields
         if not ride_json_str:
@@ -75,7 +75,6 @@ def syncRidesRoute():
         try:
             ride = json.loads(ride_json_str)
             ride_data = json.loads(ride_data_json_str)
-            newTrail = json.loads(new_trail_json_str) if new_trail_json_str else None
         except json.JSONDecodeError as e:
             print(f"❌ JSON parsing error: {e}")
             return jsonify({"msg": "Invalid JSON data", "error": str(e)}), 400
@@ -84,7 +83,7 @@ def syncRidesRoute():
         uploaded_files = request.files.getlist("files")  # list of FileStorage objects
         print(f"📁 Received {len(uploaded_files)} files")
 
-        # Get the trails the user has been riding on
+        # Get the coordinates the user has been riding on
         print(f"📊 Received ride data: {len(ride_data)} points")
       
         coordinates = []
@@ -96,8 +95,8 @@ def syncRidesRoute():
 
         print(f"🗺️  Extracted {len(coordinates)} valid coordinates")
 
-        if not newTrail:  # this is an old trail without user specified trails
-            trails = TrailDetectionService.detect_trails_for_ride_with_bounds(coordinates, buffer_meters=5000)
+        trails = TrailDetectionService.detect_trails_for_ride_with_bounds(coordinates, buffer_meters=5000)
+        if len(trails) > 0: 
             print(f"🔍 Detected trails for ride: {trails}")
             
             # Upload ride with the parsed data
@@ -118,54 +117,14 @@ def syncRidesRoute():
                 "user": user # You might want to fetch the full user object
             }), 200
         
-        else:  # user has specified a new trail
-            print(f"🆕 User specified new trail {newTrail}")
-            # Create the trail first
-            result = TrailOperations.insert_trails([newTrail], userId)
-            
-            if not result.get('success', False):
-                return jsonify({"msg": "Failed to create new trail", "error": result.get('error', 'Unknown error')}), 500
-            
-            # Get the trail IDs from the insertion result
-            trail_ids = result.get('trail_ids', [])
-            if not trail_ids:
-                return jsonify({"msg": "No trail IDs returned from trail creation"}), 500
-            
-            print(f"✅ Created trail with ID: {trail_ids[0]}")
-            
-            # Add a small delay to ensure database transaction is committed
-            import time
-            time.sleep(0.1)
-            
-            # Double-check that the trail exists before uploading ride
-            trail_verification = TrailOperations.get_trail_by_id(trail_ids[0])
-            if not trail_verification:
-                print(f"❌ ERROR: Trail {trail_ids[0]} was not found after insertion!")
-                return jsonify({"msg": f"Trail {trail_ids[0]} was not properly created"}), 500
-            else:
-                print(f"✅ Trail verification successful for ID: {trail_ids[0]}")
-            
-            # Upload ride with the parsed data
-            result = uploadRide(userId, ride, ride_data, uploaded_files, trail_ids)
-            
-            # Return a proper Post response
-            return jsonify({
-                "ride": ride,
-                "ride_data": ride_data,
-                "trails": [trail_verification],  # Include the newly created trail
-                "total_likes": 0,
-                "user": {
-                    "id": userId,
-                    "created_at": datetime.now().isoformat() + "Z",
-                    "firstname": user.get("firstname", "Unknown"),
-                    "lastname": user.get("lastname", "Unknown"),
-                    "email": user.get("email", "Unknown"),
-                    "nationality": user.get("nationality", "Unknown"),
-                    "profile_image_url": user.get("profile_image_url", "Unknown"),
-                    "bio": user.get("bio", "Unknown"),
-                    "location": None
-                }
-            }), 200
+        elif dont_ask_to_upload_new_trail:
+            #upload the ride without a trail
+            uploadRide(userId, ride, ride_data, uploaded_files, [])
+            return jsonify({"message": "Ride uploaded without trail"}), 200
+        
+        else:  #no trail detected, ask user to specify new trail in a separate post request
+            return jsonify({"message": "No trails for ride, please specify a new trail"}), 300
+            #the user will send a new request to POST /trails with the ride, uploaded files and info about the new trail
             
     except Exception as e:
         print(f"💥 Error syncing rides: {e}")

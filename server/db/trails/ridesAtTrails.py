@@ -240,7 +240,7 @@ class RidesAtTrailsOperations:
             
             for trail in trails:
                 # Count difficulties
-                difficulty = trail.get('dificulty', 'unknown')
+                difficulty = trail.get('difficulty', 'unknown')
                 difficulties[difficulty] = difficulties.get(difficulty, 0) + 1
                 
                 # Count styles

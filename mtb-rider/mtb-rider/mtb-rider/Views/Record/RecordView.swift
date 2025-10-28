@@ -375,9 +375,13 @@ struct EndRideModal: View {
     @State private var endRideModalError: String = ""
     @State private var showImagePicker: Bool = false
     @State private var errorMessage: String = ""
-    
+    @State private var showMakeNewTrail: Bool = false
+    @State private var rideUploadContext: RideUploadContext?
+
+    @State private var path = [String]()
+
     let onComplete: () -> Void
-    
+
     init(onComplete: @escaping () -> Void) {
         self.onComplete = onComplete
     }
@@ -481,15 +485,34 @@ struct EndRideModal: View {
                             isPublic: isPublic,
                             imageUris: imageUris
                         )
-                        // Success - dismiss the modal
+                        // Success - close modal
+                        isLoading = false
                         onComplete()
+                    } catch RideServiceError.noTrailsDetected(let context) {
+                        // No trails detected - show MakeNewTrailView
+                        await MainActor.run {
+                            rideUploadContext = context
+                            showMakeNewTrail = true
+                            isLoading = false
+                        }
                     } catch {
-                        errorMessage = error.localizedDescription
+                        await MainActor.run {
+                            errorMessage = error.localizedDescription
+                            isLoading = false
+                        }
                     }
-                    isLoading = false
                 }
             }
             .disabled(isLoading)
+            .sheet(isPresented: $showMakeNewTrail) {
+                if let context = rideUploadContext {
+                    NavigationView {
+                        MakeNewTrailView(context: context, onFinished: { //push the user to the feed once they have uploaded a new trail
+                            path=["feed"]
+                        })
+                    }
+                }
+            }
             
             if !errorMessage.isEmpty {
                 Text(errorMessage)
