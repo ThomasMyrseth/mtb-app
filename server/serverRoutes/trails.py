@@ -296,7 +296,7 @@ def create_trail_with_ride(user_id):
             description=trail_data.get('description', ''),
             difficulty=trail_data.get('difficulty', 'intermediate'),
             style=trail_data.get('style', 'trail'),
-            coordinates=trail_data['coordinates'],
+            coordinates=trail_data['coordinates'], #[[lng, lat], [lng, lat], ...]
             created_by=user_id
         )
 

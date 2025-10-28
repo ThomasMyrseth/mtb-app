@@ -191,9 +191,9 @@ class TrailOperations:
             trail_data = {
                 'name': name,
                 'description': description,
-                'dificulty': difficulty,  # Note: using 'dificulty' to match table
+                'difficulty': difficulty,  # Note: using 'difficulty' to match table
                 'style': style,
-                'coordinates': json.dumps(coordinates),
+                'coordinates': coordinates,
                 'created_by': created_by
             }
             
@@ -296,7 +296,7 @@ class TrailOperations:
             
             # Add filters
             if difficulty:
-                db_query = db_query.eq('dificulty', difficulty)
+                db_query = db_query.eq('difficulty', difficulty)
                 
             if style:
                 db_query = db_query.eq('style', style)
