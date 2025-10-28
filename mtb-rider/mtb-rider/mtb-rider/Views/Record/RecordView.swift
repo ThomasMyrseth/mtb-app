@@ -375,9 +375,11 @@ struct EndRideModal: View {
     @State private var endRideModalError: String = ""
     @State private var showImagePicker: Bool = false
     @State private var errorMessage: String = ""
-    
+    @State private var showMakeNewTrail: Bool = false
+    @State private var rideUploadContext: RideUploadContext?
+
     let onComplete: () -> Void
-    
+
     init(onComplete: @escaping () -> Void) {
         self.onComplete = onComplete
     }
@@ -481,22 +483,32 @@ struct EndRideModal: View {
                             isPublic: isPublic,
                             imageUris: imageUris
                         )
+                        // Success - close modal
+                        isLoading = false
+                        onComplete()
+                    } catch RideServiceError.noTrailsDetected(let context) {
+                        // No trails detected - show MakeNewTrailView
+                        await MainActor.run {
+                            rideUploadContext = context
+                            showMakeNewTrail = true
+                            isLoading = false
+                        }
+                    } catch {
+                        await MainActor.run {
+                            errorMessage = error.localizedDescription
+                            isLoading = false
+                        }
                     }
-                    
-                    //auto navigate the user to make new trail
-                    catch RideServiceError.noTrailsDetected(let context) {
-                        NavigationLink(destination: MakeNewTrailView(ride: context.ride, ))
-                    }
-                    catch {
-                        errorMessage = error.localizedDescription
-                    }
-                    //al good
-                    isLoading = false
-                    onComplete()
-
                 }
             }
             .disabled(isLoading)
+            .sheet(isPresented: $showMakeNewTrail) {
+                if let context = rideUploadContext {
+                    NavigationView {
+                        MakeNewTrailView(context: context)
+                    }
+                }
+            }
             
             if !errorMessage.isEmpty {
                 Text(errorMessage)

@@ -57,6 +57,7 @@ struct MakeNewTrailView: View {
     }
 }
 
+
 struct MakeNewTrailPublicView: View {
     let context: RideUploadContext
 
@@ -182,23 +183,6 @@ struct MakeNewTrailPublicView: View {
 
 // MARK: - Upload Functions
 
-func uploadRideWithoutTrail(context: RideUploadContext) async {
-    do {
-        // Upload ride without trail association
-        // This would need a new backend endpoint or modify existing to accept empty trails
-        print("⚠️ Uploading ride without trail - Feature not yet implemented")
-        print("Context: \(context.title)")
-
-        do {
-            try {
-                await APIService.shared.uploadRide(title: context.title, description: context.description, isPublic: context.isPublic, imageUris: context.imageUris, ride: context.ride, rideData: context.rideData, totalDistance: context.totalDistance, topSpeed: context.topSpeed, dontAskToUploadNewTrail: true)
-            }
-        }
-    } catch {
-        print("❌ Error uploading ride without trail: \(error)")
-    }
-}
-
 func uploadRideAndNewTrail(
     trailName: String,
     trailDescription: String,
@@ -230,4 +214,23 @@ func uploadRideAndNewTrail(
         totalDistance: context.totalDistance,
         topSpeed: context.topSpeed
     )
+}
+
+func uploadRideWithoutTrail(context: RideUploadContext) async {
+    do {
+        _ = try await APIService.shared.uploadRide(
+            title: context.title,
+            description: context.description,
+            isPublic: context.isPublic,
+            imageUris: context.imageUris,
+            ride: context.ride,
+            rideData: context.rideData,
+            totalDistance: context.totalDistance,
+            topSpeed: context.topSpeed,
+            dontAskToUploadNewTrail: true
+        )
+        print("✅ Ride uploaded without trail")
+    } catch {
+        print("❌ Error uploading ride without trail: \(error)")
+    }
 }

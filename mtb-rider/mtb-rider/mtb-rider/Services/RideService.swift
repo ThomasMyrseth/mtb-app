@@ -52,7 +52,7 @@ class RideService: ObservableObject {
     // MARK: - Ride Management
 
     @MainActor
-    func startNewRide(title: String = "My Ride", description: String = "Waiting to get sponsored by RedBull") async throws ->Dictionary <String, Any>? {
+    func startNewRide(title: String = "My Ride", description: String = "Waiting to get sponsored by RedBull") async throws {
         // End any existing ride first
         if currentRide != nil {
             try await endRide()
@@ -161,7 +161,7 @@ class RideService: ObservableObject {
         }
 
         // Use values stored in currentRide (not self.maxSpeed/totalDistance which are reset to 0)
-        let rideData = DatabaseService.shared.getRideData(rideId: ride.id)
+        let rideData = try await DatabaseService.shared.getRideData(rideId: ride.id)
         let totalDist = round(ride.totalDistance)
         let topSpd = ride.topSpeed ?? -1
 
