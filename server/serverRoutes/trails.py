@@ -165,8 +165,10 @@ def get_trail(trail_id):
 @requireSupabaseAuth
 def create_trail():
     """
-    Create a new trail
-    Expected JSON body:
+    Create a new trail, optionally with associated ride data
+
+    Supports two formats:
+    1. JSON body (original format):
     {
         "name": "Trail Name",
         "description": "Trail description",
@@ -174,11 +176,23 @@ def create_trail():
         "style": "xc|enduro|dh|hiking",
         "coordinates": [[lng, lat], [lng, lat], ...]
     }
+
+    2. Multipart form data (with ride):
+    - trail: JSON string with trail data
+    - ride: JSON string with ride data
+    - rideData: JSON string with array of ride data points
+    - files: image files (optional)
     """
+    user_id = request.uid
+
     try:
+        # Check if this is a multipart request with ride data
+        if request.content_type and 'multipart/form-data' in request.content_type:
+            return create_trail_with_ride(user_id)
+
+        # Original JSON format
         data = request.get_json()
-        user_id = request.uid
-        
+
         # Validate required fields
         required_fields = ['name', 'coordinates']
         for field in required_fields:
@@ -187,7 +201,7 @@ def create_trail():
                     "success": False,
                     "message": f"Missing required field: {field}"
                 }), 400
-        
+
         # Validate coordinates
         coordinates = data['coordinates']
         if not isinstance(coordinates, list) or len(coordinates) < 2:
@@ -195,7 +209,7 @@ def create_trail():
                 "success": False,
                 "message": "Coordinates must be an array of at least 2 points"
             }), 400
-        
+
         # Create trail
         trail = TrailOperations.create_trail(
             name=data['name'],
@@ -205,24 +219,118 @@ def create_trail():
             coordinates=coordinates,
             created_by=user_id
         )
-        
+
         if not trail:
             return jsonify({
                 "success": False,
                 "message": "Failed to create trail"
             }), 500
-        
+
         return jsonify({
             "success": True,
             "trail": trail,
             "message": "Trail created successfully"
         }), 201
-        
+
     except Exception as e:
         print(f"Error creating trail: {e}")
         return jsonify({
             "success": False,
             "message": "Error creating trail",
+            "error": str(e)
+        }), 500
+
+
+def create_trail_with_ride(user_id):
+    """
+    Handle multipart form data with trail, ride, rideData, and images
+    """
+    from db.rides.uploadRides import uploadRide
+    from db.user.getUser import getUser
+    import json
+
+    try:
+        # Extract form fields
+        trail_json_str = request.form.get("trail")
+        ride_json_str = request.form.get("ride")
+        ride_data_json_str = request.form.get("rideData")
+
+        # Validate required fields
+        if not trail_json_str:
+            print("❌ Missing trail data")
+            return jsonify({"msg": "Missing trail data"}), 400
+
+        if not ride_json_str:
+            print("❌ Missing ride data")
+            return jsonify({"msg": "Missing ride data"}), 400
+
+        if not ride_data_json_str:
+            print("❌ Missing ride data points")
+            return jsonify({"msg": "Missing ride data points"}), 400
+
+        # Parse JSON strings
+        try:
+            trail_data = json.loads(trail_json_str)
+            ride = json.loads(ride_json_str)
+            ride_data = json.loads(ride_data_json_str)
+        except json.JSONDecodeError as e:
+            print(f"❌ JSON parsing error: {e}")
+            return jsonify({"msg": "Invalid JSON data", "error": str(e)}), 400
+
+        # Extract files
+        uploaded_files = request.files.getlist("files")
+        print(f"📁 Received {len(uploaded_files)} files")
+
+        # Validate trail data
+        if not trail_data.get('name'):
+            return jsonify({"msg": "Trail name is required"}), 400
+
+        if not trail_data.get('coordinates') or len(trail_data['coordinates']) < 2:
+            return jsonify({"msg": "Trail coordinates must have at least 2 points"}), 400
+
+        print(f"🏔️ Creating new trail: {trail_data.get('name')}")
+
+        # Create the trail
+        trail = TrailOperations.create_trail(
+            name=trail_data['name'],
+            description=trail_data.get('description', ''),
+            difficulty=trail_data.get('difficulty', 'intermediate'),
+            style=trail_data.get('style', 'trail'),
+            coordinates=trail_data['coordinates'],
+            created_by=user_id
+        )
+
+        if not trail:
+            return jsonify({"msg": "Failed to create trail"}), 500
+
+        print(f"✅ Trail created with ID: {trail.get('id')}")
+
+        # Upload the ride with the new trail
+        print(f"📊 Uploading ride with {len(ride_data)} data points")
+        result = uploadRide(user_id, ride, ride_data, uploaded_files, [trail.get('id')])
+
+        # Get user data
+        try:
+            user = getUser(user_id)
+        except Exception as e:
+            print(f"⚠️ Warning: Failed to fetch user data: {e}")
+            return jsonify({"msg": "Trail and ride created but failed to fetch user data", "error": str(e)}), 500
+
+        # Return Post response
+        return jsonify({
+            "ride": ride,
+            "ride_data": ride_data,
+            "trails": [trail],
+            "total_likes": 0,
+            "user": user
+        }), 201
+
+    except Exception as e:
+        print(f"💥 Error creating trail with ride: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({
+            "msg": "Error creating trail with ride",
             "error": str(e)
         }), 500
 

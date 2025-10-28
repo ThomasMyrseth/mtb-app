@@ -2,6 +2,23 @@ import Foundation
 import CoreLocation
 import Combine
 
+enum RideServiceError: Error {
+    case noTrailsDetected(RideUploadContext)
+    case noCurrentRide
+    case uploadFailed(Error)
+}
+
+struct RideUploadContext {
+    let title: String
+    let description: String
+    let isPublic: Bool
+    let imageUris: [String]
+    let ride: Ride
+    let rideData: [RideData]
+    let totalDistance: Double
+    let topSpeed: Double
+}
+
 class RideService: ObservableObject {
     static let shared = RideService()
     static let apiService = APIService.shared
@@ -35,7 +52,7 @@ class RideService: ObservableObject {
     // MARK: - Ride Management
 
     @MainActor
-    func startNewRide(title: String = "My Ride", description: String = "Waiting to get sponsored by RedBull") async throws {
+    func startNewRide(title: String = "My Ride", description: String = "Waiting to get sponsored by RedBull") async throws ->Dictionary <String, Any>? {
         // End any existing ride first
         if currentRide != nil {
             try await endRide()
@@ -140,29 +157,53 @@ class RideService: ObservableObject {
     func saveAndPublishRide(title: String, description: String, isPublic: Bool, imageUris: [String]) async throws {
 
         guard let ride = self.currentRide else {
-            throw DatabaseError.notFound("No current ride to save")
+            throw RideServiceError.noCurrentRide
         }
 
         // Use values stored in currentRide (not self.maxSpeed/totalDistance which are reset to 0)
-        print("uploading ride, topspeed: \(ride.topSpeed ?? -1), distance: \(ride.totalDistance)")
+        let rideData = DatabaseService.shared.getRideData(rideId: ride.id)
+        let totalDist = round(ride.totalDistance)
+        let topSpd = ride.topSpeed ?? -1
+
         do {
-            _ = try await APIService.shared.uploadRide(
+            let result = try await APIService.shared.uploadRide(
                 title: title,
                 description: description,
                 isPublic: isPublic,
                 imageUris: imageUris,
                 ride: ride,
-                rideData: DatabaseService.shared.getRideData(rideId: ride.id),
-                totalDistance: round(ride.totalDistance),
-                topSpeed: ride.topSpeed ?? -1
-                //newTrail: nil
+                rideData: rideData,
+                totalDistance: totalDist,
+                topSpeed: topSpd
             )
-            // Handle the response if needed
-            // e.g., print("Ride uploaded successfully: \(response)")
-            self.currentRide = nil
-        } catch {
-            print("Error uploading ride: \(error)")
+
+            switch result {
+            case .success(let post):
+                print("✅ Ride uploaded successfully: \(post)")
+                self.currentRide = nil
+
+            case .noTrailsDetected:
+                print("⚠️ No trails detected - keeping ride data for trail creation")
+                // Keep currentRide intact and throw error with context
+                let context = RideUploadContext(
+                    title: title,
+                    description: description,
+                    isPublic: isPublic,
+                    imageUris: imageUris,
+                    ride: ride,
+                    rideData: rideData,
+                    totalDistance: totalDist,
+                    topSpeed: topSpd
+                )
+                throw RideServiceError.noTrailsDetected(context)
+            }
+
+        } catch let error as RideServiceError {
+            // Re-throw RideServiceError as-is
             throw error
+        } catch {
+            print("❌ Error uploading ride: \(error)")
+            throw RideServiceError.uploadFailed(error)
         }
     }
     // MARK: - Data Retrieval

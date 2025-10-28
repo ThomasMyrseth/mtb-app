@@ -481,12 +481,19 @@ struct EndRideModal: View {
                             isPublic: isPublic,
                             imageUris: imageUris
                         )
-                        // Success - dismiss the modal
-                        onComplete()
-                    } catch {
+                    }
+                    
+                    //auto navigate the user to make new trail
+                    catch RideServiceError.noTrailsDetected(let context) {
+                        NavigationLink(destination: MakeNewTrailView(ride: context.ride, ))
+                    }
+                    catch {
                         errorMessage = error.localizedDescription
                     }
+                    //al good
                     isLoading = false
+                    onComplete()
+
                 }
             }
             .disabled(isLoading)

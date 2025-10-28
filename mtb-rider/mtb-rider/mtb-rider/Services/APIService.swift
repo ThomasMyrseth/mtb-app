@@ -41,8 +41,6 @@ class APIService: ObservableObject {
         guard let url = URL(string: "\(baseURL)\(endpoint)") else {
             throw APIError.invalidURL
         }
-        
-        print("making a request to \(url.absoluteString)")
 
         var request = URLRequest(url: url)
         request.httpMethod = method.rawValue
@@ -84,6 +82,8 @@ class APIService: ObservableObject {
                 let decoder = JSONDecoder()
                 decoder.dateDecodingStrategy = .iso8601
                 return try decoder.decode(responseType, from: data)
+            case 300:
+                throw APIError.askUserToMakeNewTrail
             case 401:
                 // Clear token on 401 - user needs to re-authenticate
                 await MainActor.run {
@@ -185,13 +185,15 @@ class APIService: ObservableObject {
             case 200...299:
                 let decoder = JSONDecoder()
                 decoder.dateDecodingStrategy = .iso8601
-                
+
                 // Debug: Print response data as string
                 if let responseString = String(data: data, encoding: .utf8) {
                     print("📄 Response data: \(responseString)")
                 }
-                
+
                 return try decoder.decode(responseType, from: data)
+            case 300:
+                throw APIError.askUserToMakeNewTrail
             case 401:
                 await MainActor.run {
                     self.accessToken = nil
@@ -432,13 +434,18 @@ class APIService: ObservableObject {
         let newTrail: Trail? // optional, if you need it
     }
 
-    func uploadRide(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrail: Trail? = nil, totalDistance : Double, topSpeed :Double) async throws -> Post {
+    enum UploadRideResult {
+        case success(Post)
+        case noTrailsDetected
+    }
+
+    func uploadRide(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrail: Trail? = nil, totalDistance : Double, topSpeed :Double, dontAskToUploadNewTrail :Bool = false) async throws -> UploadRideResult {
         let endpoint = "/ride/sync"
-        
+
         // Create the payload structure that matches what the server expects
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        
+
         //add descriptive data to Ride directly
         var ride = ride
         ride.title = title
@@ -446,7 +453,7 @@ class APIService: ObservableObject {
         ride.isPublic = isPublic
         ride.totalDistance = totalDistance
         ride.topSpeed = topSpeed
-        
+
         // Encode ride as JSON string
         let rideJsonData = try encoder.encode(ride)
         var formFields: [String: String] = [:]
@@ -456,34 +463,101 @@ class APIService: ObservableObject {
         let rideDataJsonData = try encoder.encode(rideData)
         formFields["rideData"] = String(data: rideDataJsonData, encoding: .utf8) ?? ""
         
-        // Add newTrail if provided
-        if let newTrail = newTrail {
-            let trailJsonData = try encoder.encode(newTrail)
-            formFields["newTrail"] = String(data: trailJsonData, encoding: .utf8) ?? ""
-        }
-        
-        print("📤 Uploading ride with form fields:")
-        for (key, value) in formFields {
-            let preview = value.count > 100 ? String(value.prefix(100)) + "..." : value
-            print("  \(key): \(preview)")
-        }
-        
+        formFields["dontAskToUploadNewTrail"] = dontAskToUploadNewTrail ? "true" : "false"
+
+
         // Convert image URIs to temporary files with JPEG data
         var imageFileURLs: [URL] = []
-        
+
         for imageUri in imageUris {
             if let imageData = try await convertImageToJPEG(from: imageUri) {
                 // Create a temporary file for this image
                 let tempURL = FileManager.default.temporaryDirectory
                     .appendingPathComponent(UUID().uuidString)
                     .appendingPathExtension("jpg")
-                
+
                 try imageData.write(to: tempURL)
                 imageFileURLs.append(tempURL)
             }
         }
-        
-        print("📷 Uploading \(imageFileURLs.count) image files")
+
+        // Ensure file cleanup happens in all cases
+        defer {
+            for fileURL in imageFileURLs {
+                try? FileManager.default.removeItem(at: fileURL)
+            }
+        }
+
+        do {
+            let result = try await makeMultipartRequest(
+                endpoint: endpoint,
+                method: .POST,
+                formFields: formFields,
+                files: imageFileURLs,
+                responseType: Post.self
+            )
+
+            print("response from upload: \(result)")
+            return .success(result)
+
+        } catch APIError.askUserToMakeNewTrail {
+            print("⚠️ No trails detected for this ride")
+            return .noTrailsDetected
+        }
+    }
+
+    func uploadRideWithNewTrail(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrail: Trail, totalDistance: Double, topSpeed: Double) async throws -> Post {
+        let endpoint = "/trails/"
+
+        // Create the payload structure
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+
+        // Add descriptive data to Ride
+        var ride = ride
+        ride.title = title
+        ride.description = description
+        ride.isPublic = isPublic
+        ride.totalDistance = totalDistance
+        ride.topSpeed = topSpeed
+
+        // Encode ride as JSON string
+        let rideJsonData = try encoder.encode(ride)
+        var formFields: [String: String] = [:]
+        formFields["ride"] = String(data: rideJsonData, encoding: .utf8) ?? ""
+
+        // Encode rideData as JSON string
+        let rideDataJsonData = try encoder.encode(rideData)
+        formFields["rideData"] = String(data: rideDataJsonData, encoding: .utf8) ?? ""
+
+        // Encode newTrail as JSON string
+        let trailJsonData = try encoder.encode(newTrail)
+        formFields["trail"] = String(data: trailJsonData, encoding: .utf8) ?? ""
+
+        print("📤 Uploading ride with new trail: \(newTrail.name)")
+
+        // Convert image URIs to temporary files with JPEG data
+        var imageFileURLs: [URL] = []
+
+        for imageUri in imageUris {
+            if let imageData = try await convertImageToJPEG(from: imageUri) {
+                let tempURL = FileManager.default.temporaryDirectory
+                    .appendingPathComponent(UUID().uuidString)
+                    .appendingPathExtension("jpg")
+
+                try imageData.write(to: tempURL)
+                imageFileURLs.append(tempURL)
+            }
+        }
+
+        // Ensure file cleanup happens in all cases
+        defer {
+            for fileURL in imageFileURLs {
+                try? FileManager.default.removeItem(at: fileURL)
+            }
+        }
+
+        print("📷 Uploading \(imageFileURLs.count) image files with new trail")
 
         let result = try await makeMultipartRequest(
             endpoint: endpoint,
@@ -492,13 +566,8 @@ class APIService: ObservableObject {
             files: imageFileURLs,
             responseType: Post.self
         )
-        
-        // Clean up temporary files
-        for fileURL in imageFileURLs {
-            try? FileManager.default.removeItem(at: fileURL)
-        }
-        
-        print("response from upload: \(result)")
+
+        print("✅ Successfully uploaded ride with new trail: \(result)")
         return result
     }
 
@@ -659,6 +728,7 @@ enum APIError: Error, LocalizedError {
     case serverError
     case networkError(Error)
     case unknownError(Int)
+    case askUserToMakeNewTrail
 
     var errorDescription: String? {
         switch self {
@@ -676,6 +746,8 @@ enum APIError: Error, LocalizedError {
             return "Network error: \(error.localizedDescription)"
         case .unknownError(let code):
             return "Unknown error with status code: \(code)"
+        case .askUserToMakeNewTrail:
+            return "The server did not detect any trails, ask the user to make a new trail"
         }
     }
 }
