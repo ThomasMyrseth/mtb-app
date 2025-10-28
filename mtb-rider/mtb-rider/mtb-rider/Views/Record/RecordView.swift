@@ -378,6 +378,8 @@ struct EndRideModal: View {
     @State private var showMakeNewTrail: Bool = false
     @State private var rideUploadContext: RideUploadContext?
 
+    @State private var path = [String]()
+
     let onComplete: () -> Void
 
     init(onComplete: @escaping () -> Void) {
@@ -505,7 +507,9 @@ struct EndRideModal: View {
             .sheet(isPresented: $showMakeNewTrail) {
                 if let context = rideUploadContext {
                     NavigationView {
-                        MakeNewTrailView(context: context)
+                        MakeNewTrailView(context: context, onFinished: { //push the user to the feed once they have uploaded a new trail
+                            path=["feed"]
+                        })
                     }
                 }
             }

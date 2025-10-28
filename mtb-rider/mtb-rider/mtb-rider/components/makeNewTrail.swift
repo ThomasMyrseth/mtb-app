@@ -8,6 +8,7 @@ import SwiftUI
 
 struct MakeNewTrailView: View {
     let context: RideUploadContext
+    let onFinished: () -> Void
     @State private var isPublic: Bool = false
     @State private var isUploading: Bool = false
     @Environment(\.dismiss) private var dismiss
@@ -28,7 +29,7 @@ struct MakeNewTrailView: View {
                 .padding()
 
             if isPublic {
-                NavigationLink(destination: MakeNewTrailPublicView(context: context)) {
+                NavigationLink(destination: MakeNewTrailPublicView(context: context, onFinished: onFinished)) {
                     Text("Yes, let's map it!")
                         .font(.headline)
                         .foregroundColor(.white)
@@ -77,6 +78,7 @@ struct MakeNewTrailView: View {
 
 struct MakeNewTrailPublicView: View {
     let context: RideUploadContext
+    let onFinished: () -> Void
 
     @State private var trailName: String = ""
     @State private var trailDescription: String = ""
@@ -138,7 +140,7 @@ struct MakeNewTrailPublicView: View {
 
             Button(action: {
                 Task {
-                    await uploadTrailAndRide()
+                    await uploadTrailAndRide(onFinished: onFinished)
                 }
             }) {
                 if isUploading {
@@ -166,7 +168,7 @@ struct MakeNewTrailPublicView: View {
         }
     }
 
-    private func uploadTrailAndRide() async {
+    private func uploadTrailAndRide(onFinished : () -> Void) async {
         isUploading = true
 
         do {
@@ -186,8 +188,8 @@ struct MakeNewTrailPublicView: View {
 
             // Dismiss all sheets to return to feed
             await MainActor.run {
-                // This will dismiss both MakeNewTrailPublicView and MakeNewTrailView
-                presentationMode.wrappedValue.dismiss()
+                //move the user to the feed
+                onFinished()
             }
 
         } catch {

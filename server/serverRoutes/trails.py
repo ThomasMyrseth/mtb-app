@@ -322,7 +322,8 @@ def create_trail_with_ride(user_id):
             "ride_data": ride_data,
             "trails": [trail],
             "total_likes": 0,
-            "user": user
+            "user": user,
+            "comments": [] #no comments for the post yet
         }), 201
 
     except Exception as e:
