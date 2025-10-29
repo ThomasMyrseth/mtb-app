@@ -20,19 +20,8 @@ struct FeedCardView: View {
     var body: some View {
         let daysSinceCreatedAt = Int(floor(Date().timeIntervalSince(post.ride.startTime ?? Date()) / (60 * 60 * 24)))
         
-        print("Data for FeedCardView:")
-        print("days since created at: \(daysSinceCreatedAt)")
-        print("post.ride.images \(post.ride.images)")
-        print("post.ride: \(post.ride)")
-        print("post.trailNames: \(post.trailNames)")
-        print("post.trails: \(post.trails)")
-        print("post.rideData: \(post.rideData)")
-        print("post.totalLikes: \(post.totalLikes)")
-        print("post.comments: \(post.comments)")
-        print("post.rideData: \(post.rideData)")
         
-        
-        return VStack(alignment: .leading, spacing: 0) {
+        return VStack(alignment: .leading, spacing: 4) {
             // User Header
             UserHeaderView(user: post.user, onTap: onUserTap)
             
@@ -109,6 +98,7 @@ struct FeedCardView: View {
             .cornerRadius(12)
             .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 2)
         }
+        .padding(12)
     }
 
     private func likePost() {

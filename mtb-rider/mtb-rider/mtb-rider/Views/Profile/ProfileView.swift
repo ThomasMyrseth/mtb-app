@@ -11,14 +11,18 @@ struct ProfileView: View {
     var body: some View {
         NavigationView {
             ScrollView {
-                LazyVStack(spacing: 20) {
+                LazyVStack(spacing: 0) {
                     // Profile Header
                     if let user = authService.currentUser {
                         ProfileHeaderView(user: user)
+                            .padding(.horizontal)
+                            .padding(.top)
                     }
 
                     // Stats Section
-                    ProfileStatsView(rides: posts.map { $0.ride })
+                    ProfileStatsView(posts: $posts)
+                        .padding(.horizontal)
+                        .padding(.top)
 
                     // Recent Rides Section
                     if let currentUser = authService.currentUser {
@@ -27,9 +31,11 @@ struct ProfileView: View {
                             currentUser: currentUser,
                             onUserTap: { _ in }
                         )
+                        .padding(.horizontal)
+                        .padding(.top)
+                        .padding(.bottom)
                     }
                 }
-                .padding()
             }
             .navigationTitle("Profile")
             .navigationBarTitleDisplayMode(.large)
@@ -127,53 +133,119 @@ struct ProfileHeaderView: View {
 }
 
 struct ProfileStatsView: View {
-    let rides: [Ride]
+    @Binding var posts: [Post]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Statistics")
-                .font(.title2)
-                .fontWeight(.bold)
+        VStack(spacing: 12) {
+            // Top row - Large featured stat
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Image(systemName: "bicycle")
+                        .font(.system(size: 32))
+                        .foregroundColor(.blue)
 
-            HStack(spacing: 20) {
-                StatCard(
-                    title: "Total Rides",
-                    value: "\(completedRides.count)",
-                    icon: "bicycle"
-                )
+                    Text("\(posts.count)")
+                        .font(.system(size: 48, weight: .bold))
+                        .foregroundColor(.primary)
 
-                StatCard(
-                    title: "Distance",
-                    value: formatTotalDistance(),
-                    icon: "location"
-                )
+                    Text("Total Rides")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
 
-                StatCard(
-                    title: "Time",
-                    value: formatTotalTime(),
-                    icon: "clock"
-                )
+                Spacer()
+
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text("\(ridesThisWeek(posts: posts))")
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundColor(.blue)
+
+                    Text("This Week")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+            }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.systemBackground))
+            .cornerRadius(16)
+
+            // Bottom row - Two smaller stats
+            HStack(spacing: 12) {
+                // Distance stat
+                VStack(alignment: .leading, spacing: 8) {
+                    Image(systemName: "location.fill")
+                        .font(.system(size: 24))
+                        .foregroundColor(.green)
+
+                    Text(formatTotalDistance(posts: posts))
+                        .font(.system(size: 28, weight: .bold))
+                        .foregroundColor(.primary)
+
+                    Text("Distance")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(.systemBackground))
+                .cornerRadius(16)
+
+                // Time stat
+                VStack(alignment: .leading, spacing: 8) {
+                    Image(systemName: "clock.fill")
+                        .font(.system(size: 24))
+                        .foregroundColor(.orange)
+
+                    Text(formatTotalTime(posts: posts))
+                        .font(.system(size: 28, weight: .bold))
+                        .foregroundColor(.primary)
+
+                    Text("Time")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(.systemBackground))
+                .cornerRadius(16)
             }
         }
         .padding()
         .background(Color(.secondarySystemBackground))
         .cornerRadius(15)
     }
+}
 
-    private var completedRides: [Ride] {
-        rides.filter { $0.status == .completed }
+
+private func formatTotalDistance(posts :[Post]) -> String {
+    var total :Double = 0
+    for post in posts {
+        total += (post.ride.totalDistance)
+    }
+    return String(format: "%.1f km", total / 1000)
+}
+
+private func formatTotalTime(posts :[Post]) -> String {
+    var total :Double = 0
+    for post in posts {
+        total += post.ride.totalDuration
+    }
+    let hours = Int(total) / 3600
+    return "\(hours)h"
+}
+
+private func ridesThisWeek(posts: [Post]) -> Int {
+    let calendar = Calendar.current
+    let now = Date()
+    guard let weekStart = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now)) else {
+        return 0
     }
 
-    private func formatTotalDistance() -> String {
-        let total = completedRides.reduce(0) { $0 + $1.totalDistance }
-        return String(format: "%.1f km", total / 1000)
-    }
-
-    private func formatTotalTime() -> String {
-        let total = completedRides.reduce(0) { $0 + $1.totalDuration }
-        let hours = Int(total) / 3600
-        return "\(hours)h"
-    }
+    return posts.filter { post in
+        guard let startTime = post.ride.startTime else { return false }
+        return startTime >= weekStart && startTime <= now
+    }.count
 }
 
 struct RecentRidesSection: View {
@@ -196,16 +268,19 @@ struct RecentRidesSection: View {
             if posts.isEmpty {
                 EmptyRidesView()
             } else {
-                LazyVStack(spacing: 12) {
+                LazyVStack(spacing: 16) {
                     ForEach($posts) { $post in
-                        FeedCardView(post: $post, currentUser: currentUser, onUserTap: onUserTap)
+                        FeedCardView(
+                            post: $post, currentUser: currentUser, onUserTap: onUserTap
+                        )
+                        .background(Color(.secondarySystemBackground))
+                        .cornerRadius(12)
+                        .padding(.bottom, 12)
                     }
                 }
             }
         }
         .padding()
-        .background(Color(.secondarySystemBackground))
-        .cornerRadius(15)
     }
 }
 
