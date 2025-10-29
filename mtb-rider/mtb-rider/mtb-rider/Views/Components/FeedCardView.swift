@@ -20,13 +20,25 @@ struct FeedCardView: View {
     var body: some View {
         let daysSinceCreatedAt = Int(floor(Date().timeIntervalSince(post.ride.startTime ?? Date()) / (60 * 60 * 24)))
         
-        VStack(alignment: .leading, spacing: 0) {
+        print("Data for FeedCardView:")
+        print("days since created at: \(daysSinceCreatedAt)")
+        print("post.ride.images \(post.ride.images)")
+        print("post.ride: \(post.ride)")
+        print("post.trailNames: \(post.trailNames)")
+        print("post.trails: \(post.trails)")
+        print("post.rideData: \(post.rideData)")
+        print("post.totalLikes: \(post.totalLikes)")
+        print("post.comments: \(post.comments)")
+        print("post.rideData: \(post.rideData)")
+        
+        
+        return VStack(alignment: .leading, spacing: 0) {
             // User Header
             UserHeaderView(user: post.user, onTap: onUserTap)
             
             Text("\(daysSinceCreatedAt) days ago")
                 .font(Font.caption2)
-
+            
             // Image Carousel
             if !post.ride.images.isEmpty {
                 ImageCarouselView(
@@ -35,37 +47,34 @@ struct FeedCardView: View {
                 )
                 .frame(height: 300)
             }
-
-                // Ride Info
-                RideInfoView(post: post)
+            
+            // Ride Info
+            RideInfoView(post: post)
+                .padding(4)
+            
+            // Ride Stats
+            RideStatsView(ride: post.ride)
+                .padding(4)
+            
+            // Trail Info
+            if !post.trails.isEmpty {
+                TrailInfoView(trails: post.trails)
                     .padding(4)
-
-                // Ride Stats
-                RideStatsView(ride: post.ride)
-                    .padding(4)
-
-                // Trail Info
-                if !post.trails.isEmpty {
-                    TrailInfoView(trails: post.trails)
-                        .padding(4)
-                }
-
-                // Description
-                if let description = post.ride.description, !description.isEmpty {
-                    Text(description)
-                        .font(.body)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 16)
-        
+            
+            // Description
+            if let description = post.ride.description, !description.isEmpty {
+                Text(description)
+                    .font(.body)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            
             //map
             ZStack(alignment: .topTrailing) {
                 FeedMapView(rideData: post.rideData)
                     .frame(height: fullScreenMap ? 500 : 250)
                     .cornerRadius(12)
-
+                
                 //allow users to view the map in fullscreen
                 Button(action: {
                     self.fullScreenMap = !self.fullScreenMap
@@ -82,7 +91,7 @@ struct FeedCardView: View {
             
             //graphs
             RideChart(rideData: post.rideData)
-        
+            
             // Content Section
             VStack(alignment: .leading, spacing: 12) {
                 // Action Buttons
@@ -95,10 +104,11 @@ struct FeedCardView: View {
                 if (showComments) { //user has to press the comment icon to see and engange
                     CommentsView(post: $post, currentUser: currentUser)
                 }
+            }
+            .background(Color(.systemBackground))
+            .cornerRadius(12)
+            .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 2)
         }
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
-        .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 2)
     }
 
     private func likePost() {

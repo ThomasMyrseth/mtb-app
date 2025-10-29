@@ -3,11 +3,10 @@ import SwiftUI
 struct ProfileView: View {
     @EnvironmentObject var authService: AuthService
     @EnvironmentObject var rideService: RideService
-    @State private var rides: [Ride] = []
-    @State private var isLoading = false
+    @State private var posts: [Post] = []
+    @State private var isLoading = true
     @State private var showingSettings = false
-    @State private var showingRideDetail = false
-    @State private var selectedRide: Ride?
+    
 
     var body: some View {
         NavigationView {
@@ -19,12 +18,15 @@ struct ProfileView: View {
                     }
 
                     // Stats Section
-                    ProfileStatsView(rides: rides)
+                    ProfileStatsView(rides: posts.map { $0.ride })
 
                     // Recent Rides Section
-                    RecentRidesSection(rides: rides) { ride in
-                        selectedRide = ride
-                        showingRideDetail = true
+                    if let currentUser = authService.currentUser {
+                        RecentRidesSection(
+                            posts: $posts,
+                            currentUser: currentUser,
+                            onUserTap: { _ in }
+                        )
                     }
                 }
                 .padding()
@@ -49,11 +51,6 @@ struct ProfileView: View {
             .sheet(isPresented: $showingSettings) {
                 SettingsView()
             }
-            .sheet(isPresented: $showingRideDetail) {
-                if let ride = selectedRide {
-                    RideDetailView(ride: ride)
-                }
-            }
         }
     }
 
@@ -62,7 +59,7 @@ struct ProfileView: View {
         defer { isLoading = false }
 
         do {
-            rides = try await rideService.getAllRides()
+            self.posts = try await APIService.shared.getMyRides()
         } catch {
             print("❌ Failed to load rides: \(error)")
         }
@@ -180,34 +177,28 @@ struct ProfileStatsView: View {
 }
 
 struct RecentRidesSection: View {
-    let rides: [Ride]
-    let onRideSelected: (Ride) -> Void
+    @Binding var posts: [Post]
+    let currentUser: User
+    let onUserTap: (User) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        print("received posts: \(posts)")
+        
+        return VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text("Recent Rides")
                     .font(.title2)
                     .fontWeight(.bold)
 
                 Spacer()
-
-                if !rides.isEmpty {
-                    NavigationLink("View All") {
-                        AllRidesView(rides: rides)
-                    }
-                    .font(.subheadline)
-                }
             }
 
-            if rides.isEmpty {
+            if posts.isEmpty {
                 EmptyRidesView()
             } else {
                 LazyVStack(spacing: 12) {
-                    ForEach(Array(rides.prefix(5))) { ride in
-                        RideRowView(ride: ride) {
-                            onRideSelected(ride)
-                        }
+                    ForEach($posts) { $post in
+                        FeedCardView(post: $post, currentUser: currentUser, onUserTap: onUserTap)
                     }
                 }
             }
