@@ -11,7 +11,7 @@ protocol Uploadable {}
 class APIService: ObservableObject {
     static let shared = APIService()
 
-    private let baseURL = "http://10.52.198.142:8080"
+    private let baseURL = "http://10.52.231.50:8080"
     @Published var accessToken: String?
     @Published var refreshToken: String?
 
@@ -433,6 +433,14 @@ class APIService: ObservableObject {
         ]
         let _: EmptyResponse = try await makeMultipartRequest(endpoint: endpoint, method: .PUT, formFields: form, files: [imageURI], responseType: EmptyResponse.self)
     }
+    
+    // MARK: - Leaderboard Methods
+    func getLeaderBoardFor(trailId :String, limit :Int = 30) async throws -> [Post] {
+        let endpoint = "/leaderboard?trail_id=\(trailId)&limit=\(limit)"
+        let posts: [Post] = try await makeRequest(endpoint: endpoint, responseType: [Post].self)
+        
+        return posts
+    }
 
 
     // MARK: - Ride Methods
@@ -629,13 +637,6 @@ class APIService: ObservableObject {
     func unfollowUser(userId: String) async throws {
         let endpoint = "/followers?user_id=eq.\(userId)"
         let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .DELETE, responseType: EmptyResponse.self)
-    }
-
-    // MARK: - Leaderboard Methods
-
-    func fetchLeaderboard(timeframe: LeaderboardTimeframe = .allTime, limit: Int = 50) async throws -> [LeaderboardEntry] {
-        let endpoint = "/leaderboard?timeframe=\(timeframe.rawValue)&limit=\(limit)"
-        return try await makeRequest(endpoint: endpoint, responseType: [LeaderboardEntry].self)
     }
 
     // MARK: - Image Upload
