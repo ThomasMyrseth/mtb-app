@@ -1,7 +1,7 @@
 from flask import request, jsonify, Blueprint
 from flask import request, jsonify
 from auth.tokenUtils import requireSupabaseAuth
-from db.rides.getRides import getLatestPostsOnPlatform, getFriendsPostsForUser
+from db.rides.getRides import getLatestPostsOnPlatform, getFriendsPostsForUser, getMyRides
 
 
 feed = Blueprint('feed', __name__, url_prefix='/feed')
@@ -43,3 +43,23 @@ def getFriendsFeedRoute():
     except Exception as e:
         print(f"Error retrieving friends feed: {e}")
         return jsonify({"msg": "Error retrieving friends feed", "error": str(e)}), 500
+    
+
+@feed.route('/my-posts', methods=['GET'])
+@requireSupabaseAuth
+def getMyPostsRoute():
+    userId = request.uid
+
+    print(f"---GET MY POSTS FOR USER {userId}---")
+
+    if not userId:
+        return jsonify({"msg": "Missing userId"}), 400
+
+    try:
+        # Get posts created by the current user
+        posts = getMyRides(userId)
+
+        return posts, 200
+    except Exception as e:
+        print(f"Error retrieving my posts: {e}")
+        return jsonify({"msg": "Error retrieving my posts", "error": str(e)}), 500

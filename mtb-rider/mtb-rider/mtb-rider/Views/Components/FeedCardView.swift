@@ -20,13 +20,14 @@ struct FeedCardView: View {
     var body: some View {
         let daysSinceCreatedAt = Int(floor(Date().timeIntervalSince(post.ride.startTime ?? Date()) / (60 * 60 * 24)))
         
-        VStack(alignment: .leading, spacing: 0) {
+        
+        return VStack(alignment: .leading, spacing: 4) {
             // User Header
             UserHeaderView(user: post.user, onTap: onUserTap)
             
             Text("\(daysSinceCreatedAt) days ago")
                 .font(Font.caption2)
-
+            
             // Image Carousel
             if !post.ride.images.isEmpty {
                 ImageCarouselView(
@@ -35,37 +36,34 @@ struct FeedCardView: View {
                 )
                 .frame(height: 300)
             }
-
-                // Ride Info
-                RideInfoView(post: post)
+            
+            // Ride Info
+            RideInfoView(post: post)
+                .padding(4)
+            
+            // Ride Stats
+            RideStatsView(ride: post.ride)
+                .padding(4)
+            
+            // Trail Info
+            if !post.trails.isEmpty {
+                TrailInfoView(trails: post.trails)
                     .padding(4)
-
-                // Ride Stats
-                RideStatsView(ride: post.ride)
-                    .padding(4)
-
-                // Trail Info
-                if !post.trails.isEmpty {
-                    TrailInfoView(trails: post.trails)
-                        .padding(4)
-                }
-
-                // Description
-                if let description = post.ride.description, !description.isEmpty {
-                    Text(description)
-                        .font(.body)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 16)
-        
+            
+            // Description
+            if let description = post.ride.description, !description.isEmpty {
+                Text(description)
+                    .font(.body)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            
             //map
             ZStack(alignment: .topTrailing) {
                 FeedMapView(rideData: post.rideData)
                     .frame(height: fullScreenMap ? 500 : 250)
                     .cornerRadius(12)
-
+                
                 //allow users to view the map in fullscreen
                 Button(action: {
                     self.fullScreenMap = !self.fullScreenMap
@@ -82,7 +80,7 @@ struct FeedCardView: View {
             
             //graphs
             RideChart(rideData: post.rideData)
-        
+            
             // Content Section
             VStack(alignment: .leading, spacing: 12) {
                 // Action Buttons
@@ -95,10 +93,12 @@ struct FeedCardView: View {
                 if (showComments) { //user has to press the comment icon to see and engange
                     CommentsView(post: $post, currentUser: currentUser)
                 }
+            }
+            .background(Color(.systemBackground))
+            .cornerRadius(12)
+            .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 2)
         }
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
-        .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 2)
+        .padding(12)
     }
 
     private func likePost() {
@@ -155,9 +155,15 @@ struct UserHeaderView: View {
                             .foregroundColor(.primary)
 
                         if let location = user.location {
-                            Text(location)
-                                .font(.caption)
-                                .foregroundColor(.secondary)
+                            HStack(spacing: 4) {
+                                if let nationality = user.nationality, !nationality.isEmpty {
+                                    Text(countryFlag(for: nationality))
+                                        .font(.caption)
+                                }
+                                Text(location)
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
                         }
                     }
 
@@ -234,17 +240,9 @@ struct RideInfoView: View {
     let post: Post
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(post.ride.title)
-                .font(.headline)
-                .fontWeight(.bold)
-
-            if !post.trails.isEmpty {
-                Text("on \(post.trailNames)")
-                    .font(.subheadline)
-                    .foregroundColor(.blue)
-            }
-        }
+        Text(post.ride.title)
+            .font(.headline)
+            .fontWeight(.bold)
     }
 }
 
@@ -353,4 +351,25 @@ struct TrailBadge: View {
     }
 }
 
+private func countryFlag(for countryName: String) -> String {
+    // Find the country code for the given country name
+    let countryCodes = NSLocale.isoCountryCodes
+
+    for code in countryCodes {
+        if let name = (Locale.current as NSLocale).localizedString(forCountryCode: code),
+           name.lowercased() == countryName.lowercased() {
+            // Convert country code to flag emoji
+            let base: UInt32 = 127397
+            var flag = ""
+            for scalar in code.unicodeScalars {
+                if let flagScalar = UnicodeScalar(base + scalar.value) {
+                    flag.append(String(flagScalar))
+                }
+            }
+            return flag
+        }
+    }
+
+    return "🌍" // Default globe emoji if country not found
+}
 

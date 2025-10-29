@@ -51,4 +51,40 @@ def getUserRidesRoute(target_user_id):
         print(f"Error retrieving rides for user {target_user_id}: {e}")
         return jsonify({"msg": "Error retrieving user rides", "error": str(e)}), 500
 
+from db.user.updateUser import updateUser
+@user.route("/", methods=["PUT"])
+@requireSupabaseAuth
+def updateUserRoute():
+    """Update the current user's profile information"""
+    userId = request.uid
+    if not userId:
+        return jsonify({"msg": "Missing userId"}), 400
 
+    # Use request.form for multipart data instead of request.json
+    firstname = request.form.get("firstname")
+    lastname = request.form.get("lastname")
+    bio = request.form.get("bio")
+    nationality = request.form.get("nationality")
+    location = request.form.get("location")
+    files = request.files.getlist('files')
+
+    profileImagePath = None
+    if files:
+        # Save the uploaded file temporarily or to permanent storage
+        import os
+        import tempfile
+
+        profileImage = files[0]
+        # Create a temporary file or save to your upload directory
+        temp_dir = tempfile.gettempdir()
+        filename = f"{userId}_profile_{profileImage.filename}"
+        profileImagePath = os.path.join(temp_dir, filename)
+        profileImage.save(profileImagePath)
+
+    try:
+        # Update user information in the database
+        updateUser(userId, firstname=firstname, lastname=lastname, nationality=nationality, bio=bio, location=location, profileImage=profileImagePath)
+        return jsonify({"msg": "User updated successfully"}), 200
+    except Exception as e:
+        print(f"Error updating user {userId}: {e}")
+        return jsonify({"msg": "Error updating user", "error": str(e)}), 500

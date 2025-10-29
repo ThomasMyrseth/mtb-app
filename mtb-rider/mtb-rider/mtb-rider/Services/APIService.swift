@@ -11,7 +11,7 @@ protocol Uploadable {}
 class APIService: ObservableObject {
     static let shared = APIService()
 
-    private let baseURL = "http://10.52.197.155:8080"
+    private let baseURL = "http://10.52.198.142:8080"
     @Published var accessToken: String?
     @Published var refreshToken: String?
 
@@ -186,10 +186,6 @@ class APIService: ObservableObject {
                 let decoder = JSONDecoder()
                 decoder.dateDecodingStrategy = .iso8601
 
-                // Debug: Print response data as string
-                if let responseString = String(data: data, encoding: .utf8) {
-                    print("📄 Response data: \(responseString)")
-                }
 
                 return try decoder.decode(responseType, from: data)
             case 300:
@@ -412,12 +408,30 @@ class APIService: ObservableObject {
         let comments :[Comment] = try await makeRequest(endpoint: endpoint, responseType: [Comment].self)
         return comments
     }
+    
+    func getMyRides() async throws -> [Post] {
+        let endpoint = "/feed/my-posts"
+        let rides :[Post] = try await makeRequest(endpoint: endpoint, responseType: [Post].self)
+        return rides
+    }
 
     // MARK: - User Methods
 
     func fetchUser(id: String) async throws -> User {
         let endpoint = "/user/\(id)"
         return try await makeRequest(endpoint: endpoint, responseType: User.self)
+    }
+    
+    func updateProfile(firstname: String, lastname :String, bio: String, nationality: String, location: String, imageURI :URL) async throws {
+        let endpoint = "/user/"
+        let form: [String: String] = [
+            "firstname": firstname,
+            "lastname": lastname,
+            "bio": bio,
+            "nationality": nationality,
+            "location": location
+        ]
+        let _: EmptyResponse = try await makeMultipartRequest(endpoint: endpoint, method: .PUT, formFields: form, files: [imageURI], responseType: EmptyResponse.self)
     }
 
 
@@ -496,7 +510,6 @@ class APIService: ObservableObject {
                 responseType: Post.self
             )
 
-            print("response from upload: \(result)")
             return .success(result)
 
         } catch APIError.askUserToMakeNewTrail {
@@ -566,7 +579,7 @@ class APIService: ObservableObject {
             responseType: Post.self
         )
 
-        print("✅ Successfully uploaded ride with new trail: \(result)")
+        print("✅ Successfully uploaded ride with new trail")
         return result
     }
 

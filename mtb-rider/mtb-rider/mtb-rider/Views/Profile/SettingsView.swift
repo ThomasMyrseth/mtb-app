@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 
 struct SettingsView: View {
     @EnvironmentObject var authService: AuthService
@@ -139,7 +140,11 @@ struct EditProfileView: View {
         @State private var lastName: String
         @State private var bio: String
         @State private var location: String
+        @State private var nationality: String
+        @State private var imageURL: String
         @State private var isLoading = false
+        @State private var selectedPhoto: PhotosPickerItem?
+        @State private var selectedImageURL: URL?
         
         init(user: User) {
             self.user = user
@@ -147,6 +152,8 @@ struct EditProfileView: View {
             self._lastName = State(initialValue: user.lastname)
             self._bio = State(initialValue: user.bio ?? "")
             self._location = State(initialValue: user.location ?? "")
+            self._nationality = State(initialValue: user.nationality ?? "")
+            self._imageURL = State(initialValue: user.profileImageUrl ?? "")
         }
         
         var body: some View {
@@ -160,41 +167,68 @@ struct EditProfileView: View {
                     Section("Profile") {
                         TextField("Bio", text: $bio, axis: .vertical)
                             .lineLimit(3...6)
-                        TextField("Location", text: $location)
+                        TextField("Home trail:", text: $location)
+                    }
+                    
+                    Section("Nationality") {
+                        Picker("Nationality", selection: $nationality) {
+                            Text("Not specified").tag("")
+                            ForEach(NSLocale.isoCountryCodes.sorted(by: {
+                                (Locale.current as NSLocale).localizedString(forCountryCode: $0) ?? "" <
+                                (Locale.current as NSLocale).localizedString(forCountryCode: $1) ?? ""
+                            }), id: \.self) { code in
+                                if let name = (Locale.current as NSLocale).localizedString(forCountryCode: code) {
+                                    Text(name).tag(name)
+                                }
+                            }
+                        }
                     }
                     
                     Section("Profile Picture") {
                         HStack {
-                            AsyncImage(url: URL(string: user.profileImageUrl ?? "")) { image in
-                                image
-                                    .resizable()
-                                    .aspectRatio(contentMode: .fill)
-                            } placeholder: {
-                                Circle()
-                                    .fill(Color.blue.gradient)
-                                    .overlay {
-                                        Text(user.initials)
-                                            .font(.title)
-                                            .fontWeight(.bold)
-                                            .foregroundColor(.white)
-                                    }
+                            if let selectedImageURL = selectedImageURL {
+                                AsyncImage(url: selectedImageURL) { image in
+                                    image
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fill)
+                                } placeholder: {
+                                    ProgressView()
+                                }
+                                .frame(width: 80, height: 80)
+                                .clipShape(Circle())
+                            } else {
+                                AsyncImage(url: URL(string: user.profileImageUrl ?? "")) { image in
+                                    image
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fill)
+                                } placeholder: {
+                                    Circle()
+                                        .fill(Color.blue.gradient)
+                                        .overlay {
+                                            Text(user.initials)
+                                                .font(.title)
+                                                .fontWeight(.bold)
+                                                .foregroundColor(.white)
+                                        }
+                                }
+                                .frame(width: 80, height: 80)
+                                .clipShape(Circle())
                             }
-                            .frame(width: 80, height: 80)
-                            .clipShape(Circle())
-                            
+
                             VStack(alignment: .leading) {
-                                Button("Change Photo") {
-                                    // Handle photo change
+                                PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                                    Text("Change Photo")
                                 }
                                 .buttonStyle(.bordered)
-                                
+
                                 Button("Remove Photo") {
-                                    // Handle photo removal
+                                    selectedPhoto = nil
+                                    selectedImageURL = nil
                                 }
                                 .foregroundColor(.red)
                                 .font(.caption)
                             }
-                            
+
                             Spacer()
                         }
                         .padding(.vertical, 8)
@@ -202,6 +236,21 @@ struct EditProfileView: View {
                 }
                 .navigationTitle("Edit Profile")
                 .navigationBarTitleDisplayMode(.inline)
+                .onChange(of: selectedPhoto) { newValue in
+                    Task {
+                        if let data = try? await newValue?.loadTransferable(type: Data.self) {
+                            // Save to temporary file
+                            let tempURL = FileManager.default.temporaryDirectory
+                                .appendingPathComponent(UUID().uuidString)
+                                .appendingPathExtension("jpg")
+
+                            try? data.write(to: tempURL)
+                            await MainActor.run {
+                                selectedImageURL = tempURL
+                            }
+                        }
+                    }
+                }
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) {
                         Button("Cancel") {
@@ -221,12 +270,30 @@ struct EditProfileView: View {
         
         private func saveProfile() {
             isLoading = true
-            // TODO: Implement profile saving logic
+
             Task {
-                // Add actual save implementation here
-                await MainActor.run {
-                    isLoading = false
-                    dismiss()
+                do {
+                    // Use selected image if available, otherwise use a placeholder or existing URL
+                    let imageURI = selectedImageURL ?? URL(fileURLWithPath: "")
+
+                    try await APIService.shared.updateProfile(
+                        firstname: firstName,
+                        lastname: lastName,
+                        bio: bio,
+                        nationality: nationality,
+                        location: location,
+                        imageURI: imageURI
+                    )
+
+                    await MainActor.run {
+                        isLoading = false
+                        dismiss()
+                    }
+                } catch {
+                    print("❌ Failed to update profile: \(error)")
+                    await MainActor.run {
+                        isLoading = false
+                    }
                 }
             }
         }
