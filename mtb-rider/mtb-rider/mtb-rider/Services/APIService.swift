@@ -421,6 +421,18 @@ class APIService: ObservableObject {
         let endpoint = "/user/\(id)"
         return try await makeRequest(endpoint: endpoint, responseType: User.self)
     }
+    
+    func updateProfile(firstname: String, lastname :String, bio: String, nationality: String, location: String, imageURI :URL) async throws {
+        let endpoint = "/user/"
+        let form: [String: String] = [
+            "firstname": firstname,
+            "lastname": lastname,
+            "bio": bio,
+            "nationality": nationality,
+            "location": location
+        ]
+        let _: EmptyResponse = try await makeMultipartRequest(endpoint: endpoint, method: .PUT, formFields: form, files: [imageURI], responseType: EmptyResponse.self)
+    }
 
 
     // MARK: - Ride Methods

@@ -77,55 +77,99 @@ struct ProfileHeaderView: View {
     @State private var showingEditProfile = false
 
     var body: some View {
-        VStack(spacing: 16) {
-            // Profile Image
-            AsyncImage(url: URL(string: user.profileImageUrl ?? "")) { image in
-                image
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-            } placeholder: {
-                Circle()
-                    .fill(Color.blue.gradient)
-                    .overlay {
-                        Text(user.initials)
-                            .font(.largeTitle)
-                            .fontWeight(.bold)
-                            .foregroundColor(.white)
-                    }
+        VStack(spacing: 0) {
+            // Cover/Background gradient
+            LinearGradient(
+                gradient: Gradient(colors: [.blue.opacity(0.6), .purple.opacity(0.6)]),
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .frame(height: 120)
+            .overlay(alignment: .bottom) {
+                // Profile Image overlapping the gradient
+                AsyncImage(url: URL(string: user.profileImageUrl ?? "")) { image in
+                    image
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                } placeholder: {
+                    Circle()
+                        .fill(Color.blue.gradient)
+                        .overlay {
+                            Text(user.initials)
+                                .font(.largeTitle)
+                                .fontWeight(.bold)
+                                .foregroundColor(.white)
+                        }
+                }
+                .frame(width: 120, height: 120)
+                .clipShape(Circle())
+                .overlay(
+                    Circle()
+                        .stroke(Color(.systemBackground), lineWidth: 4)
+                )
+                .offset(y: 60)
             }
-            .frame(width: 100, height: 100)
-            .clipShape(Circle())
 
             // User Info
-            VStack(spacing: 8) {
+            VStack(spacing: 12) {
+                Spacer()
+                    .frame(height: 70)
+
                 Text(user.fullName)
-                    .font(.title2)
+                    .font(.title)
                     .fontWeight(.bold)
 
                 if let location = user.location {
-                    Label(location, systemImage: "location")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+                    HStack(spacing: 6) {
+                        if let nationality = user.nationality, !nationality.isEmpty {
+                            Text(countryFlag(for: nationality))
+                                .font(.body)
+                        }
+                        Label(location, systemImage: "location.fill")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                    }
                 }
 
-                if let bio = user.bio {
+                if let bio = user.bio, !bio.isEmpty {
                     Text(bio)
-                        .font(.body)
+                        .font(.callout)
                         .foregroundColor(.secondary)
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal)
+                        .lineLimit(3)
+                        .padding(.horizontal, 24)
+                        .padding(.top, 4)
                 }
-            }
 
-            // Edit Profile Button
-            Button("Edit Profile") {
-                showingEditProfile = true
+                // Edit Profile Button
+                Button {
+                    showingEditProfile = true
+                } label: {
+                    HStack {
+                        Image(systemName: "pencil")
+                        Text("Edit Profile")
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background(
+                        LinearGradient(
+                            gradient: Gradient(colors: [.blue, .purple]),
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .cornerRadius(10)
+                }
+                .padding(.horizontal, 40)
+                .padding(.top, 8)
             }
-            .buttonStyle(.bordered)
+            .padding(.bottom, 20)
         }
-        .padding()
         .background(Color(.secondarySystemBackground))
-        .cornerRadius(15)
+        .cornerRadius(20)
+        .shadow(color: .black.opacity(0.1), radius: 10, x: 0, y: 5)
         .sheet(isPresented: $showingEditProfile) {
             EditProfileView(user: user)
         }
@@ -246,6 +290,28 @@ private func ridesThisWeek(posts: [Post]) -> Int {
         guard let startTime = post.ride.startTime else { return false }
         return startTime >= weekStart && startTime <= now
     }.count
+}
+
+private func countryFlag(for countryName: String) -> String {
+    // Find the country code for the given country name
+    let countryCodes = NSLocale.isoCountryCodes
+
+    for code in countryCodes {
+        if let name = (Locale.current as NSLocale).localizedString(forCountryCode: code),
+           name.lowercased() == countryName.lowercased() {
+            // Convert country code to flag emoji
+            let base: UInt32 = 127397
+            var flag = ""
+            for scalar in code.unicodeScalars {
+                if let flagScalar = UnicodeScalar(base + scalar.value) {
+                    flag.append(String(flagScalar))
+                }
+            }
+            return flag
+        }
+    }
+
+    return "🌍" // Default globe emoji if country not found
 }
 
 struct RecentRidesSection: View {

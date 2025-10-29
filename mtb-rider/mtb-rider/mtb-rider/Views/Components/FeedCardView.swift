@@ -155,9 +155,15 @@ struct UserHeaderView: View {
                             .foregroundColor(.primary)
 
                         if let location = user.location {
-                            Text(location)
-                                .font(.caption)
-                                .foregroundColor(.secondary)
+                            HStack(spacing: 4) {
+                                if let nationality = user.nationality, !nationality.isEmpty {
+                                    Text(countryFlag(for: nationality))
+                                        .font(.caption)
+                                }
+                                Text(location)
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
                         }
                     }
 
@@ -234,17 +240,9 @@ struct RideInfoView: View {
     let post: Post
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(post.ride.title)
-                .font(.headline)
-                .fontWeight(.bold)
-
-            if !post.trails.isEmpty {
-                Text("on \(post.trailNames)")
-                    .font(.subheadline)
-                    .foregroundColor(.blue)
-            }
-        }
+        Text(post.ride.title)
+            .font(.headline)
+            .fontWeight(.bold)
     }
 }
 
@@ -353,4 +351,25 @@ struct TrailBadge: View {
     }
 }
 
+private func countryFlag(for countryName: String) -> String {
+    // Find the country code for the given country name
+    let countryCodes = NSLocale.isoCountryCodes
+
+    for code in countryCodes {
+        if let name = (Locale.current as NSLocale).localizedString(forCountryCode: code),
+           name.lowercased() == countryName.lowercased() {
+            // Convert country code to flag emoji
+            let base: UInt32 = 127397
+            var flag = ""
+            for scalar in code.unicodeScalars {
+                if let flagScalar = UnicodeScalar(base + scalar.value) {
+                    flag.append(String(flagScalar))
+                }
+            }
+            return flag
+        }
+    }
+
+    return "🌍" // Default globe emoji if country not found
+}
 
