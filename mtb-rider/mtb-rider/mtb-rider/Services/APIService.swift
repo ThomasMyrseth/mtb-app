@@ -11,7 +11,7 @@ protocol Uploadable {}
 class APIService: ObservableObject {
     static let shared = APIService()
 
-    private let baseURL = "http://10.52.231.50:8080"
+    private let baseURL = "http://10.52.232.45:8080"
     @Published var accessToken: String?
     @Published var refreshToken: String?
 
@@ -435,11 +435,11 @@ class APIService: ObservableObject {
     }
     
     // MARK: - Leaderboard Methods
-    func getLeaderBoardFor(trailId :String, limit :Int = 30) async throws -> [Post] {
+    func getLeaderBoardFor(trailId: String, limit: Int = 30) async throws -> Leaderboard {
         let endpoint = "/leaderboard?trail_id=\(trailId)&limit=\(limit)"
-        let posts: [Post] = try await makeRequest(endpoint: endpoint, responseType: [Post].self)
-        
-        return posts
+        let leaderboard: Leaderboard = try await makeRequest(endpoint: endpoint, responseType: Leaderboard.self)
+
+        return leaderboard
     }
 
 
@@ -612,6 +612,24 @@ class APIService: ObservableObject {
     func fetchNearbyTrails(latitude: Double, longitude: Double, radius: Double = 10000) async throws -> NearbyTrailsResponse {
         let endpoint = "/trails/nearby?lat=\(latitude)&lng=\(longitude)&radius=\(radius)"
         let response: NearbyTrailsResponse = try await makeRequest(endpoint: endpoint, responseType: NearbyTrailsResponse.self)
+        return response
+    }
+    
+    func fetchTrailsIHaveRidden(limit: Int = 100) async throws -> [Dictionary<String, String>] {
+        let endpoint = "/trails/ridden-by-me?limit=\(limit)"
+        print("🔄 Fetching trails I have ridden from \(endpoint)")
+        let response = try await makeRequest(endpoint: endpoint, responseType: [Dictionary<String, String>].self)
+        print("✅ Received \(response.count) trails I've ridden")
+        print("📊 Trail data: \(response)")
+        return response
+    }
+
+    func fetchAllTrailsNames() async throws -> [Dictionary<String, String>] {
+        let endpoint = "/trails/get-all-trail-names"
+        print("🔄 Fetching all trail names from \(endpoint)")
+        let response = try await makeRequest(endpoint: endpoint, responseType: [Dictionary<String, String>].self)
+        print("✅ Received \(response.count) trail names")
+        print("📊 First 3 trails: \(response.prefix(3))")
         return response
     }
 
@@ -788,21 +806,5 @@ enum LeaderboardTimeframe: String, CaseIterable {
         case .year: return "This Year"
         case .allTime: return "All Time"
         }
-    }
-}
-
-struct LeaderboardEntry: Codable, Identifiable {
-    let id: String
-    let user: User
-    let totalDistance: Double
-    let totalRides: Int
-    let rank: Int
-
-    enum CodingKeys: String, CodingKey {
-        case id
-        case user
-        case totalDistance = "total_distance"
-        case totalRides = "total_rides"
-        case rank
     }
 }

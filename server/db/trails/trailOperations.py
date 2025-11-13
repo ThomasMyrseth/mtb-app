@@ -476,3 +476,20 @@ class TrailOperations:
             # Fallback to old method if spatial query fails
             print("Falling back to non-spatial query...")
             return TrailOperations.get_all_trails(limit=1000)
+
+    @staticmethod
+    def getAllTrailIdsAndNames():
+        try:
+            res = supabase.table('trails').select('id, name').execute()
+            trails = [
+                {
+                    'trailId': trail['id'],
+                    'name': trail['name']
+                }
+                for trail in res.data
+            ]
+
+            return trails
+        except Exception as e:
+            print(f"Error getting trail IDs and names: {e}")
+            return []

@@ -265,3 +265,17 @@ class RidesAtTrailsOperations:
                 'styles': {},
                 'trail_names': []
             }
+
+    @staticmethod
+    def getTrailsIHaveRidden(userId: str):
+        try:
+            # Use RPC function to get trails user has ridden
+            res = supabase.rpc('get_trails_ridden_by_user', {'user_id': userId}).execute()
+
+            # RPC returns JSON array directly
+            if res.data:
+                return res.data[0] if isinstance(res.data, list) and len(res.data) > 0 else res.data
+
+            return []
+        except Exception as e:
+            raise Exception(f"Error getting trails for user {userId}: {e}")
