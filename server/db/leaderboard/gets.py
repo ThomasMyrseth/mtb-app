@@ -26,6 +26,7 @@ def getLeaderboardEntries(trailId: str, limit: int, user_id: str) -> Tuple[List[
         
         # Extract the result from the response
         if response.data and len(response.data) > 0:
+            print(response.data)
             result = response.data[0].get('get_trail_leaderboard', {})
             leaderboard = result.get('leaderboard', [])
             user_entry = result.get('user_entry', None)
