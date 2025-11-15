@@ -4,7 +4,7 @@ from auth.tokenUtils import requireSupabaseAuth
 
 leaderboard = Blueprint('leaderboard', __name__, url_prefix='/leaderboard')
 
-from db.leaderboard.gets import getLeaderboardEntries
+from db.leaderboard.gets import getLeaderboardEntries, getLeaderboardViewForUser
 
 @leaderboard.route('/', methods=['GET'])
 @requireSupabaseAuth
@@ -25,3 +25,27 @@ def get_top_leaderboard():
     except Exception as e:
         print(f"Error retrieving leaderboard for trail {trailId}: {e}")
         return jsonify({"msg": "Error retrieving leaderboard", "error": str(e)}), 500
+    
+
+@leaderboard.route('/leaderboard-view-for', methods=['GET'])
+@requireSupabaseAuth
+def get_leaderboard_view_for_user():
+    """Get the leaderboard view for a specific user on a specific trail"""
+    user_id = request.uid
+    limit = request.args.get('limit', 100)
+    trail_id = request.args.get('trail_id')
+
+    if not user_id:
+        return jsonify({"msg": "Missing user_id"}), 400
+
+    if not trail_id:
+        return jsonify({"msg": "Missing trail_id"}), 400
+
+    try:
+        leaderboard_view = getLeaderboardViewForUser(user_id, limit, trail_id)
+        print("sending over: \n", leaderboard_view)
+        return jsonify(leaderboard_view), 200
+
+    except Exception as e:
+        print(f"Error retrieving leaderboard view for user {user_id}: {e}")
+        return jsonify({"msg": "Error retrieving leaderboard view", "error": str(e)}), 500

@@ -628,6 +628,12 @@ class APIService: ObservableObject {
         let response = try await makeRequest(endpoint: endpoint, responseType: [LeaderboardTrail].self)
         return response
     }
+    
+    func fetchTrailLeaderboardInfo(trailId: String, limit: Int = 100) async throws -> LeaderboardTrailInfo {
+        let endpoint = "/leaderboard/leaderboard-view-for?trail_id=\(trailId)&limit=\(limit)"
+        let response = try await makeRequest(endpoint: endpoint, responseType: LeaderboardTrailInfo.self)
+        return response
+    }
 
     // MARK: - Friends/Followers Methods
 

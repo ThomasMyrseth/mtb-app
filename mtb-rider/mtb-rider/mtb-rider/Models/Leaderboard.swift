@@ -47,3 +47,24 @@ struct LeaderboardTrail: Codable, Equatable, Identifiable, Hashable {
         case myTimeMs = "my_time_ms"
     }
 }
+
+struct LeaderboardTrailInfo: Codable, Equatable {
+    let trail :Trail
+    let rides: [Post]
+    let myRide: Post?
+    let myPosition: Int?
+    let bestTimeMs: Int?
+    let bestTimeRideId: String?
+    let myTimeMs: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case trail
+        case rides
+        case myRide = "my_ride"
+        case myPosition = "my_position"
+        case bestTimeMs = "best_time_ms"
+        case bestTimeRideId = "best_time_ride_id"
+        case myTimeMs = "my_time_ms"
+    }
+
+}

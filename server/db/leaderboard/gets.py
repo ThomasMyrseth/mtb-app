@@ -43,3 +43,54 @@ def getLeaderboardEntries(trailId: str, limit: int, user_id: str) -> Dict:
     except Exception as e:
         raise Exception(f"Error getting leaderboard for trail {trailId}: {e}")
 
+
+def getLeaderboardViewForUser(userId: str, limit: int, trail_id: Optional[str] = None) -> Dict:
+    """
+    Get leaderboard view for a specific user on a specific trail.
+
+    Args:
+        userId: The user's ID
+        limit: Maximum number of top rides to return
+        trail_id: UUID of the trail (required)
+
+    Returns:
+        Dict containing:
+        - trail: Trail object
+        - rides: List of top Post entries for this trail
+        - my_ride: User's best Post on this trail (or None)
+        - my_position: User's position on the leaderboard (or None)
+        - best_time_ms: Best time on this trail in milliseconds (or None)
+        - best_time_ride_id: Ride ID of the best time (or None)
+        - my_time_ms: User's best time in milliseconds (or None)
+    """
+    if not trail_id:
+        raise ValueError("trail_id is required for getLeaderboardViewForUser")
+
+    try:
+        response = supabase.rpc(
+            'get_leaderboard_view_for_user',
+            {
+                'p_user_id': userId,
+                'p_trail_id': trail_id,
+                'max_limit': limit
+            }
+        ).execute()
+
+        # Extract the result from the response
+        if response.data:
+            return response.data
+        else:
+            # Return empty structure if no data
+            return {
+                'trail': None,
+                'rides': [],
+                'my_ride': None,
+                'my_position': None,
+                'best_time_ms': None,
+                'best_time_ride_id': None,
+                'my_time_ms': None
+            }
+
+    except Exception as e:
+        raise Exception(f"Error getting leaderboard view for user {userId} on trail {trail_id}: {e}")
+

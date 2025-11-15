@@ -452,22 +452,29 @@ struct TrailSearchView: View {
                         // Trails I've Ridden Section
                         if !filteredRiddenTrails.isEmpty {
                             VStack(alignment: .center, spacing: 8) {
-                                Text("Trails You've Ridden")
+                                Text("Trails I've Ridden")
                                     .font(.headline)
                                     .padding(.horizontal, 16)
                                     .padding(.vertical, 8)
 
-                                ForEach(filteredRiddenTrails, id: \.self) { trail in
-                                    TrailRow(trail: trail)
-                                    .onTapGesture {
-                                        selectedTrailId = trail.id
+                                ScrollView {
+                                    VStack(spacing: 8) {
+                                        ForEach(filteredRiddenTrails, id: \.self) { trail in
+                                            NavigationLink(destination: LeaderBoardTrailView(trailId: trail.id, trailName: trail.name)) {
+                                                TrailRow(trail: trail)
+                                            }
+                                            .buttonStyle(PlainButtonStyle())
+                                        }
                                     }
                                     .padding(.horizontal, 16)
-                                    .padding(.vertical, 8)
+                                    .padding(.vertical, 4)
                                 }
+                                .frame(maxHeight: 300)
+                                Spacer()
                             }
                             .background(.gray.opacity(0.3))
                             .cornerRadius(10)
+                            .padding(.horizontal)
                         }
 
                         // All Other Trails Section
@@ -519,32 +526,33 @@ struct TrailSearchView: View {
     }
 }
 
+
+func convertMsToHoursMinutesSeconds(ms: Int) -> String {
+    let formatter = DateComponentsFormatter()
+    formatter.allowedUnits = [.hour, .minute, .second]
+    formatter.unitsStyle = .full
+    formatter.zeroFormattingBehavior = .dropLeading
+    
+    let seconds = Double(ms) / 1000.0
+    
+    // Get formatted string and customize it
+    if let formatted = formatter.string(from: seconds) {
+        return formatted
+            .replacingOccurrences(of: " hours", with: "hr")
+            .replacingOccurrences(of: " hour", with: "hr")
+            .replacingOccurrences(of: " minutes", with: "min")
+            .replacingOccurrences(of: " minute", with: "min")
+            .replacingOccurrences(of: " seconds", with: "sec")
+            .replacingOccurrences(of: " second", with: "sec")
+            .replacingOccurrences(of: ",", with: "")
+    }
+    
+    return "0sec"
+}
+
 // MARK: - Trail Row
 struct TrailRow: View {
     let trail :LeaderboardTrail
-    
-    func convertMsToHoursMinutesSeconds(ms: Int) -> String {
-        let formatter = DateComponentsFormatter()
-        formatter.allowedUnits = [.hour, .minute, .second]
-        formatter.unitsStyle = .full
-        formatter.zeroFormattingBehavior = .dropLeading
-        
-        let seconds = Double(ms) / 1000.0
-        
-        // Get formatted string and customize it
-        if let formatted = formatter.string(from: seconds) {
-            return formatted
-                .replacingOccurrences(of: " hours", with: "hr")
-                .replacingOccurrences(of: " hour", with: "hr")
-                .replacingOccurrences(of: " minutes", with: "min")
-                .replacingOccurrences(of: " minute", with: "min")
-                .replacingOccurrences(of: " seconds", with: "sec")
-                .replacingOccurrences(of: " second", with: "sec")
-                .replacingOccurrences(of: ",", with: "")
-        }
-        
-        return "0sec"
-    }
 
     var body: some View {
         HStack {
