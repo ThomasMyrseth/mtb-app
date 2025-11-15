@@ -601,11 +601,11 @@ def getTrailsIHaveRidden():
     Returns a list of trail objects
     """
     user_id = request.uid
+    limit = int(request.args.get('limit', 100))
 
     try:
-        trailIds = RidesAtTrailsOperations.getTrailsIHaveRidden(user_id)
-        print(f"✅ Returning {len(trailIds)} trails for user {user_id}: {trailIds}")
-        return jsonify(trailIds), 200
+        trails = RidesAtTrailsOperations.getTrailsIHaveRidden(user_id, limit)
+        return jsonify({"trails": trails}), 200
     except Exception as e:
         print(f"❌ Error fetching trails ridden by user {user_id}: {e}")
         return jsonify({

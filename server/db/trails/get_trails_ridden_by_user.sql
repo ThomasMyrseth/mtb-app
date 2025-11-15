@@ -11,7 +11,8 @@
 -- ]
 
 CREATE OR REPLACE FUNCTION get_trails_ridden_by_user(
-  user_id text
+  user_id text,
+  number_of_trails_limit integer DEFAULT 100
 )
 RETURNS json
 LANGUAGE sql
@@ -34,5 +35,6 @@ AS $$
     JOIN trails t ON rat.trail_id = t.id
     WHERE r.user_id = get_trails_ridden_by_user.user_id
     ORDER BY t.name
+    LIMIT number_of_trails_limit
   ) unique_trails;
 $$;

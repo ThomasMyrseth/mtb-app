@@ -11,7 +11,7 @@ protocol Uploadable {}
 class APIService: ObservableObject {
     static let shared = APIService()
 
-    private let baseURL = "http://10.52.232.45:8080"
+    private let baseURL = "http://10.52.232.222:8080"
     @Published var accessToken: String?
     @Published var refreshToken: String?
 
@@ -617,13 +617,17 @@ class APIService: ObservableObject {
     
     func fetchTrailsIHaveRidden(limit: Int = 100) async throws -> [Dictionary<String, String>] {
         let endpoint = "/trails/ridden-by-me?limit=\(limit)"
-        print("🔄 Fetching trails I have ridden from \(endpoint)")
-        let response = try await makeRequest(endpoint: endpoint, responseType: [Dictionary<String, String>].self)
-        print("✅ Received \(response.count) trails I've ridden")
-        print("📊 Trail data: \(response)")
-        return response
+        
+        let response = try await makeRequest(endpoint: endpoint, responseType: TrailsResponse.self)
+        print("📊 Retrieved \(response.trails.count) trails")
+        return response.trails
     }
 
+    struct TrailsResponse: Codable {
+        let trails: [[String: String]]
+    }
+    
+    
     func fetchAllTrailsNames() async throws -> [Dictionary<String, String>] {
         let endpoint = "/trails/get-all-trail-names"
         print("🔄 Fetching all trail names from \(endpoint)")
