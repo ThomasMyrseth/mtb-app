@@ -615,25 +615,17 @@ class APIService: ObservableObject {
         return response
     }
     
-    func fetchTrailsIHaveRidden(limit: Int = 100) async throws -> [Dictionary<String, String>] {
+    func fetchTrailsIHaveRidden(limit: Int = 100) async throws -> [LeaderboardTrail] {
         let endpoint = "/trails/ridden-by-me?limit=\(limit)"
         
-        let response = try await makeRequest(endpoint: endpoint, responseType: TrailsResponse.self)
-        print("📊 Retrieved \(response.trails.count) trails")
-        return response.trails
-    }
-
-    struct TrailsResponse: Codable {
-        let trails: [[String: String]]
+        let response = try await makeRequest(endpoint: endpoint, responseType: [LeaderboardTrail].self)
+        return response
     }
     
     
-    func fetchAllTrailsNames() async throws -> [Dictionary<String, String>] {
+    func fetchAllTrailsNames() async throws -> [LeaderboardTrail] {
         let endpoint = "/trails/get-all-trail-names"
-        print("🔄 Fetching all trail names from \(endpoint)")
-        let response = try await makeRequest(endpoint: endpoint, responseType: [Dictionary<String, String>].self)
-        print("✅ Received \(response.count) trail names")
-        print("📊 First 3 trails: \(response.prefix(3))")
+        let response = try await makeRequest(endpoint: endpoint, responseType: [LeaderboardTrail].self)
         return response
     }
 

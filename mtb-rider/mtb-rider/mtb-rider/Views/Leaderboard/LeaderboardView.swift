@@ -43,7 +43,7 @@ struct LeaderboardView: View {
                     .navigationBarTitleDisplayMode(.inline)
             }
         }
-        .onChange(of: selectedTrailId) { newValue in
+        .onChange(of: selectedTrailId) { newValue, _ in
             if let trailId = newValue {
                 Task {
                     await fetchLeaderboard(for: trailId)
@@ -383,32 +383,26 @@ struct ErrorView: View {
 struct TrailSearchView: View {
     @Binding var selectedTrailId: String?
     @State private var searchText = ""
-    @State private var trailsIHaveRidden: [Dictionary<String, String>] = []
-    @State private var allTrails: [Dictionary<String, String>] = []
+    @State private var trailsIHaveRidden: [LeaderboardTrail] = []
+    @State private var allTrails: [LeaderboardTrail] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
 
-    var filteredRiddenTrails: [Dictionary<String, String>] {
+    var filteredRiddenTrails: [LeaderboardTrail] {
         if searchText.isEmpty {
             return trailsIHaveRidden
         }
         return trailsIHaveRidden.filter { trail in
-            if let name = trail["name"]?.lowercased() {
-                return name.contains(searchText.lowercased())
-            }
-            return false
+            trail.name.lowercased().contains(searchText.lowercased())
         }
     }
 
-    var filteredAllTrails: [Dictionary<String, String>] {
+    var filteredAllTrails: [LeaderboardTrail] {
         if searchText.isEmpty {
             return allTrails
         }
         return allTrails.filter { trail in
-            if let name = trail["name"]?.lowercased() {
-                return name.contains(searchText.lowercased())
-            }
-            return false
+            trail.name.lowercased().contains(searchText.lowercased())
         }
     }
 
@@ -454,25 +448,26 @@ struct TrailSearchView: View {
                 .padding()
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .center, spacing: 16) {
                         // Trails I've Ridden Section
                         if !filteredRiddenTrails.isEmpty {
-                            VStack(alignment: .leading, spacing: 8) {
+                            VStack(alignment: .center, spacing: 8) {
                                 Text("Trails You've Ridden")
                                     .font(.headline)
-                                    .padding(.horizontal)
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 8)
 
                                 ForEach(filteredRiddenTrails, id: \.self) { trail in
-                                    TrailRow(
-                                        name: trail["name"] ?? "Unknown",
-                                        id: trail["id"] ?? "",
-                                        hasRidden: true
-                                    )
+                                    TrailRow(trail: trail)
                                     .onTapGesture {
-                                        selectedTrailId = trail["id"]
+                                        selectedTrailId = trail.id
                                     }
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 8)
                                 }
                             }
+                            .background(.gray.opacity(0.3))
+                            .cornerRadius(10)
                         }
 
                         // All Other Trails Section
@@ -485,14 +480,10 @@ struct TrailSearchView: View {
 
                                 ForEach(filteredAllTrails, id: \.self) { trail in
                                     // Don't show trails that are already in "ridden" section
-                                    if !trailsIHaveRidden.contains(where: { $0["id"] == trail["id"] }) {
-                                        TrailRow(
-                                            name: trail["name"] ?? "Unknown",
-                                            id: trail["id"] ?? "",
-                                            hasRidden: false
-                                        )
+                                    if !trailsIHaveRidden.contains(where: { $0.id == trail.id }) {
+                                        TrailRow(trail: trail)
                                         .onTapGesture {
-                                            selectedTrailId = trail["id"]
+                                            selectedTrailId = trail.id
                                         }
                                     }
                                 }
@@ -518,10 +509,7 @@ struct TrailSearchView: View {
 
             trailsIHaveRidden = try await riddenTrails
             allTrails = try await allTrailNames
-
-            print("🏔️ Trails I have ridden: \(trailsIHaveRidden)")
-            print("📍 All trail names: \(allTrails)")
-            print("📊 Ridden count: \(trailsIHaveRidden.count), All count: \(allTrails.count)")
+            
         } catch {
             print("❌ Error fetching trails: \(error)")
             errorMessage = error.localizedDescription
@@ -533,27 +521,69 @@ struct TrailSearchView: View {
 
 // MARK: - Trail Row
 struct TrailRow: View {
-    let name: String
-    let id: String
-    let hasRidden: Bool
+    let trail :LeaderboardTrail
+    
+    func convertMsToHoursMinutesSeconds(ms: Int) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.hour, .minute, .second]
+        formatter.unitsStyle = .full
+        formatter.zeroFormattingBehavior = .dropLeading
+        
+        let seconds = Double(ms) / 1000.0
+        
+        // Get formatted string and customize it
+        if let formatted = formatter.string(from: seconds) {
+            return formatted
+                .replacingOccurrences(of: " hours", with: "hr")
+                .replacingOccurrences(of: " hour", with: "hr")
+                .replacingOccurrences(of: " minutes", with: "min")
+                .replacingOccurrences(of: " minute", with: "min")
+                .replacingOccurrences(of: " seconds", with: "sec")
+                .replacingOccurrences(of: " second", with: "sec")
+                .replacingOccurrences(of: ",", with: "")
+        }
+        
+        return "0sec"
+    }
 
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                Text(name)
+                Text(trail.name)
                     .font(.body)
                     .fontWeight(.medium)
 
-                Text(id)
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
+                if (trail.myPosition != nil) {
+                    Text("\(String(trail.myPosition!)) place")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+                if (trail.myTimeMs != nil && trail.bestTimeMs != nil) {
+                    Text("Me: \(convertMsToHoursMinutesSeconds(ms: trail.myTimeMs!)) | World Record: \(convertMsToHoursMinutesSeconds(ms: trail.bestTimeMs!))")
+                        .font(.caption)
+                }
+                else if (trail.bestTimeMs != nil) {
+                    Text("World record: \(convertMsToHoursMinutesSeconds(ms: trail.bestTimeMs!))")
+                        .font(.caption)
+                }
             }
 
             Spacer()
 
-            if hasRidden {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundColor(.green)
+            if trail.hasRidden {
+                if (trail.myPosition==1) {
+                    Text("🥇")
+                }
+                else if (trail.myPosition==2) {
+                    Text("🥈")
+                }
+                else if (trail.myPosition==3) {
+                    Text("🥉")
+                }
+                else {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(.green)
+                }
             }
 
             Image(systemName: "chevron.right")

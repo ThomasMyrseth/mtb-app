@@ -605,7 +605,7 @@ def getTrailsIHaveRidden():
 
     try:
         trails = RidesAtTrailsOperations.getTrailsIHaveRidden(user_id, limit)
-        return jsonify({"trails": trails}), 200
+        return jsonify(trails), 200
     except Exception as e:
         print(f"❌ Error fetching trails ridden by user {user_id}: {e}")
         return jsonify({
@@ -624,7 +624,7 @@ def get_all_trail_names():
 
     try:
         trail_names = TrailOperations.getAllTrailIdsAndNames()
-        print(f"✅ Returning {len(trail_names)} trail names: {trail_names[:3] if len(trail_names) > 3 else trail_names}...")
+        print(f"✅ Returning {len(trail_names)} trail names")
         return jsonify(trail_names), 200
     except Exception as e:
         print(f"❌ Error fetching trail names: {e}")

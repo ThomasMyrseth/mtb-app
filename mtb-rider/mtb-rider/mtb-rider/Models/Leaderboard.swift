@@ -28,3 +28,22 @@ struct Leaderboard: Codable, Equatable {
         self.myPosition = try values.decodeIfPresent(Int.self, forKey: .myPosition)
     }
 }
+
+
+struct LeaderboardTrail: Codable, Equatable, Identifiable, Hashable {
+    let id: String
+    let name: String
+    let hasRidden: Bool
+    let myPosition: Int?
+    let bestTimeMs: Int?
+    let myTimeMs: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case hasRidden = "has_ridden"
+        case myPosition = "my_position"
+        case bestTimeMs = "best_time_ms"
+        case myTimeMs = "my_time_ms"
+    }
+}
