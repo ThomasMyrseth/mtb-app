@@ -106,7 +106,7 @@ private struct LoadedLeaderBoardTrailView: View {
                         .cornerRadius(12)
                     }
 
-                    // Times Comparison Card
+                    // Times Comparison Card (when user has ridden)
                     if let myTimeMs = trailInfo.myTimeMs,
                        let bestTimeMs = trailInfo.bestTimeMs {
                         VStack(spacing: 8) {
@@ -140,6 +140,29 @@ private struct LoadedLeaderBoardTrailView: View {
                                             .fontWeight(.semibold)
                                     }
                                 }
+                            }
+                        }
+                        .padding(16)
+                        .background(Color(.systemGray6))
+                        .cornerRadius(12)
+                    } else if let bestTimeMs = trailInfo.bestTimeMs {
+                        // Best Time Only Card (when user hasn't ridden)
+                        VStack(spacing: 8) {
+                            HStack {
+                                Image(systemName: "crown.fill")
+                                    .font(.title3)
+                                    .foregroundColor(.yellow)
+
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("World Record")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                    Text(convertMsToHoursMinutesSeconds(ms: bestTimeMs))
+                                        .font(.title3)
+                                        .fontWeight(.bold)
+                                }
+
+                                Spacer()
                             }
                         }
                         .padding(16)
@@ -212,7 +235,7 @@ private struct LoadedLeaderBoardTrailView: View {
                     .padding(.horizontal)
                 }
 
-                // Best Run Section
+                // Best Run Section or Empty State
                 if fastestPost != nil, let currentUser = authService.currentUser {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
@@ -244,6 +267,9 @@ private struct LoadedLeaderBoardTrailView: View {
                     .cornerRadius(12)
                     .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
                     .padding(.horizontal)
+                } else {
+                    // No rides yet - Be the first!
+                    BeTheFirstCard(trailInfo: trailInfo, fullScreenMap: $fullScreenMap)
                 }
 
                 Spacer(minLength: 20)
@@ -254,6 +280,106 @@ private struct LoadedLeaderBoardTrailView: View {
             if let user = selectedUser {
                 UserProfileView(user: user)
             }
+        }
+    }
+}
+
+// MARK: - Be The First Card
+private struct BeTheFirstCard: View {
+    let trailInfo: LeaderboardTrailInfo
+    @Binding var fullScreenMap: Bool
+    @Environment(\.colorScheme) var colorScheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            // Header
+            VStack(spacing: 12) {
+                Image(systemName: "flag.checkered")
+                    .font(.system(size: 50))
+                    .foregroundColor(.blue)
+
+                Text("Be the First!")
+                    .font(.title2)
+                    .fontWeight(.bold)
+
+                Text("No one has ridden this trail yet. Be the first to set a time and claim the record!")
+                    .font(.body)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical)
+
+            // Trail info
+            VStack(spacing: 12) {
+                Text(trailInfo.trail.description)
+                    .font(.body)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
+
+                // Trail badges
+                HStack(spacing: 12) {
+                    // Difficulty badge
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(difficultyColor(for: trailInfo.trail.difficultyLevel))
+                            .frame(width: 8, height: 8)
+                        Text(trailInfo.trail.difficultyLevel.displayName)
+                            .font(.caption)
+                            .fontWeight(.medium)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(difficultyColor(for: trailInfo.trail.difficultyLevel).opacity(0.15))
+                    .cornerRadius(8)
+
+                    // Style badge
+                    HStack(spacing: 4) {
+                        Image(systemName: "bicycle")
+                            .font(.caption2)
+                        Text(trailInfo.trail.styleType.displayName)
+                            .font(.caption)
+                            .fontWeight(.medium)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Color.blue.opacity(0.15))
+                    .foregroundColor(.blue)
+                    .cornerRadius(8)
+                }
+            }
+
+            // Call to Action
+            VStack(spacing: 8) {
+                HStack(spacing: 12) {
+                    Image(systemName: "star.fill")
+                        .foregroundColor(.yellow)
+                    Text("Record a ride on this trail to become the first!")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+                .padding()
+                .background(Color.blue.opacity(0.1))
+                .cornerRadius(10)
+            }
+            .padding(.horizontal)
+        }
+        .padding(.vertical, 20)
+        .background(Color(.systemBackground))
+        .cornerRadius(12)
+        .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
+        .padding(.horizontal)
+    }
+
+    private func difficultyColor(for difficulty: TrailDifficulty) -> Color {
+        switch difficulty {
+        case .beginner: return .green
+        case .intermediate: return .blue
+        case .advanced: return .orange
+        case .expert: return .red
+        case .unknown: return .gray
         }
     }
 }

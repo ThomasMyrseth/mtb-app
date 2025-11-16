@@ -488,10 +488,10 @@ struct TrailSearchView: View {
                                 ForEach(filteredAllTrails, id: \.self) { trail in
                                     // Don't show trails that are already in "ridden" section
                                     if !trailsIHaveRidden.contains(where: { $0.id == trail.id }) {
-                                        TrailRow(trail: trail)
-                                        .onTapGesture {
-                                            selectedTrailId = trail.id
+                                        NavigationLink(destination: LeaderBoardTrailView(trailId: trail.id, trailName: trail.name)) {
+                                            TrailRow(trail: trail)
                                         }
+                                        .buttonStyle(PlainButtonStyle())
                                     }
                                 }
                             }
@@ -560,6 +560,7 @@ struct TrailRow: View {
                 Text(trail.name)
                     .font(.body)
                     .fontWeight(.medium)
+
 
                 if (trail.myPosition != nil) {
                     Text("\(String(trail.myPosition!)) place")
