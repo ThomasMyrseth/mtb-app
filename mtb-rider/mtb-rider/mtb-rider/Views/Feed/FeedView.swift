@@ -107,6 +107,16 @@ class FeedViewModel: ObservableObject {
     func loadFeed() async {
         guard !isLoading else { return }
 
+        let cacheFeedPosts = Cache.shared.feedPosts
+        let cacheMyLatestPost = Cache.shared.myLatestPost
+        
+        if (cacheFeedPosts != nil && cacheMyLatestPost != nil) {
+            isLoading = false
+            self.posts = cacheFeedPosts!
+            self.myLatestPost = cacheMyLatestPost!
+            return
+        }
+        
         isLoading = true
         errorMessage = nil
 

@@ -113,13 +113,6 @@ struct MapView: View {
 
             currentBounds = context.rect
 
-            // Print bounds for debugging - you can replace this with your data fetch logic
-            // print("Camera bounds changed:")
-            //print("  - Center: \(context.region.center.latitude), \(context.region.center.longitude)")
-            //print("  - Span: \(context.region.span.latitudeDelta)° lat, \(context.region.span.longitudeDelta)° lon")
-            //print("  - Rect origin: \(context.rect.origin)")
-            //print("  - Rect size: \(context.rect.size)")
-
             // fetch new trails at most every ten seconds
             if Date().timeIntervalSince(previousTrailFetch) > 10 {
                 self.previousTrailFetch = Date()
@@ -151,8 +144,6 @@ struct MapView: View {
                     let segments = getRideSegmentColor(rideData: nRD.rideData)
                     rideDataSegments.append(contentsOf: segments)
                 }
-
-                print("received \(rideDataSegments.count) grouped ride segments (optimized from \(nearbyRideData.reduce(0) { $0 + $1.rideData.count }) total points)")
                 
                 
                 await MainActor.run {

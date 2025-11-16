@@ -89,52 +89,7 @@ def sync_norwegian_trails():
     """
     return sync_trails_in_bounds()
 
-@trails.route('/', methods=['GET'])
-@requireSupabaseAuth
-def get_trails():
-    """
-    Get all trails with optional filtering
-    Query parameters:
-    - limit: number of trails to return (default: 100)
-    - offset: number of trails to skip (default: 0)
-    - search: search query for name/description
-    - difficulty: filter by difficulty (easy, moderate, hard)
-    - style: filter by style (xc, enduro, dh, etc.)
-    """
-    try:
-        # Get query parameters
-        limit = int(request.args.get('limit', 100))
-        offset = int(request.args.get('offset', 0))
-        search = request.args.get('search')
-        difficulty = request.args.get('difficulty')
-        style = request.args.get('style')
-        
-        # Search with filters if provided
-        if search or difficulty or style:
-            trails_data = TrailOperations.search_trails(
-                query=search or '',
-                difficulty=difficulty,
-                style=style
-            )
-        else:
-            # Get all trails with pagination
-            trails_data = TrailOperations.get_all_trails(limit=limit, offset=offset)
 
-        print(f"searched trails data, found {len(trails_data)} trails")
-        
-        return jsonify({
-            "success": True,
-            "trails": trails_data,
-            "count": len(trails_data)
-        }), 200
-        
-    except Exception as e:
-        print(f"Error fetching trails: {e}")
-        return jsonify({
-            "success": False,
-            "message": "Error fetching trails",
-            "error": str(e)
-        }), 500
 
 @trails.route('/<trail_id>', methods=['GET'])
 @requireSupabaseAuth

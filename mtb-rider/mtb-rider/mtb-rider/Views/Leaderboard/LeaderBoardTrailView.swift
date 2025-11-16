@@ -16,16 +16,22 @@ struct LeaderBoardTrailView: View {
 
 
     private func fetchLeaderboard() async {
-        isLoading = true
+        // Check if we have cached data for this specific trail
+        let hasCachedData = Cache.shared.trailLeaderBoardInfo?.first(where: { $0.trail.id.uuidString == trailId }) != nil
+
+        // Only show loading if we don't have cached data
+        if !hasCachedData {
+            isLoading = true
+        }
         errorMessage = nil
-        
+
         do {
             trailInfo = try await APIService.shared.fetchTrailLeaderboardInfo(trailId: trailId, limit: 100)
         } catch {
             errorMessage = error.localizedDescription
             print("Error: \(error)")
         }
-        
+
         isLoading = false
     }
     

@@ -4,7 +4,7 @@ struct ProfileView: View {
     @EnvironmentObject var authService: AuthService
     @EnvironmentObject var rideService: RideService
     @State private var posts: [Post] = []
-    @State private var isLoading = true
+    @State private var isLoading =  false
     @State private var showingSettings = false
     
 
