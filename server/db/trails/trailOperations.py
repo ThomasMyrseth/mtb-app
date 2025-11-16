@@ -476,3 +476,24 @@ class TrailOperations:
             # Fallback to old method if spatial query fails
             print("Falling back to non-spatial query...")
             return TrailOperations.get_all_trails(limit=1000)
+
+    @staticmethod
+    def getAllTrailIdsAndNames():
+        try:
+            res = supabase.rpc('get_all_trails_with_best_times').execute()
+            print(f"🔍 DEBUG: res.data type: {type(res.data)}")
+            print(f"🔍 DEBUG: res.data content (first 100 chars): {str(res.data)[:100]}")
+
+            # When PostgreSQL RETURNS jsonb, Supabase returns the jsonb value directly in res.data
+            # But since our function returns a single jsonb value (which is an array), we need to check the structure
+            data = res.data if res.data else []
+
+            # If res.data is a list with a single element that's also a list, unwrap it
+            if isinstance(data, list) and len(data) == 1 and isinstance(data[0], list):
+                print("🔍 DEBUG: Unwrapping nested array")
+                return data[0]
+
+            return data
+        except Exception as e:
+            print(f"Error getting trail IDs and names: {e}")
+            return []

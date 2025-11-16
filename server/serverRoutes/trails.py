@@ -1,5 +1,6 @@
 from flask import request, jsonify, Blueprint
 from auth.tokenUtils import requireSupabaseAuth
+from serverRoutes import user
 from services.osmService import OSMService
 from db.trails.trailOperations import TrailOperations
 from services.trailDetectionService import TrailDetectionService
@@ -588,5 +589,47 @@ def detect_trails_for_ride():
         return jsonify({
             "success": False,
             "message": "Error detecting trails for ride",
+            "error": str(e)
+        }), 500
+    
+
+@trails.route('/ridden-by-me', methods=['GET'])
+@requireSupabaseAuth
+def getTrailsIHaveRidden():
+    """
+    Get trails that the user has ridden
+    Returns a list of trail objects
+    """
+    user_id = request.uid
+    limit = int(request.args.get('limit', 100))
+
+    try:
+        trails = RidesAtTrailsOperations.getTrailsIHaveRidden(user_id, limit)
+        return jsonify(trails), 200
+    except Exception as e:
+        print(f"❌ Error fetching trails ridden by user {user_id}: {e}")
+        return jsonify({
+            "success": False,
+            "message": "Error fetching trails ridden by user",
+            "error": str(e)
+        }), 500
+    
+@trails.route('/get-all-trail-names', methods=['GET'])
+@requireSupabaseAuth
+def get_all_trail_names():
+    """
+    Get all trail names and their IDs
+    Returns a list of {id, name} objects
+    """
+
+    try:
+        trail_names = TrailOperations.getAllTrailIdsAndNames()
+        print(f"✅ Returning {len(trail_names)} trail names")
+        return jsonify(trail_names), 200
+    except Exception as e:
+        print(f"❌ Error fetching trail names: {e}")
+        return jsonify({
+            "success": False,
+            "message": "Error fetching trail names",
             "error": str(e)
         }), 500

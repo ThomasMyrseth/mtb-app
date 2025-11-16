@@ -11,7 +11,7 @@ protocol Uploadable {}
 class APIService: ObservableObject {
     static let shared = APIService()
 
-    private let baseURL = "http://10.52.198.142:8080"
+    private let baseURL = "http://10.52.233.94:8080"
     @Published var accessToken: String?
     @Published var refreshToken: String?
 
@@ -433,6 +433,14 @@ class APIService: ObservableObject {
         ]
         let _: EmptyResponse = try await makeMultipartRequest(endpoint: endpoint, method: .PUT, formFields: form, files: [imageURI], responseType: EmptyResponse.self)
     }
+    
+    // MARK: - Leaderboard Methods
+    func getLeaderBoardFor(trailId: String, limit: Int = 30) async throws -> Leaderboard {
+        let endpoint = "/leaderboard?trail_id=\(trailId)&limit=\(limit)"
+        let leaderboard: Leaderboard = try await makeRequest(endpoint: endpoint, responseType: Leaderboard.self)
+
+        return leaderboard
+    }
 
 
     // MARK: - Ride Methods
@@ -606,6 +614,26 @@ class APIService: ObservableObject {
         let response: NearbyTrailsResponse = try await makeRequest(endpoint: endpoint, responseType: NearbyTrailsResponse.self)
         return response
     }
+    
+    func fetchTrailsIHaveRidden(limit: Int = 100) async throws -> [LeaderboardTrail] {
+        let endpoint = "/trails/ridden-by-me?limit=\(limit)"
+        
+        let response = try await makeRequest(endpoint: endpoint, responseType: [LeaderboardTrail].self)
+        return response
+    }
+    
+    
+    func fetchAllTrailsNames() async throws -> [LeaderboardTrail] {
+        let endpoint = "/trails/get-all-trail-names"
+        let response = try await makeRequest(endpoint: endpoint, responseType: [LeaderboardTrail].self)
+        return response
+    }
+    
+    func fetchTrailLeaderboardInfo(trailId: String, limit: Int = 100) async throws -> LeaderboardTrailInfo {
+        let endpoint = "/leaderboard/leaderboard-view-for?trail_id=\(trailId)&limit=\(limit)"
+        let response = try await makeRequest(endpoint: endpoint, responseType: LeaderboardTrailInfo.self)
+        return response
+    }
 
     // MARK: - Friends/Followers Methods
 
@@ -629,13 +657,6 @@ class APIService: ObservableObject {
     func unfollowUser(userId: String) async throws {
         let endpoint = "/followers?user_id=eq.\(userId)"
         let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .DELETE, responseType: EmptyResponse.self)
-    }
-
-    // MARK: - Leaderboard Methods
-
-    func fetchLeaderboard(timeframe: LeaderboardTimeframe = .allTime, limit: Int = 50) async throws -> [LeaderboardEntry] {
-        let endpoint = "/leaderboard?timeframe=\(timeframe.rawValue)&limit=\(limit)"
-        return try await makeRequest(endpoint: endpoint, responseType: [LeaderboardEntry].self)
     }
 
     // MARK: - Image Upload
@@ -787,21 +808,5 @@ enum LeaderboardTimeframe: String, CaseIterable {
         case .year: return "This Year"
         case .allTime: return "All Time"
         }
-    }
-}
-
-struct LeaderboardEntry: Codable, Identifiable {
-    let id: String
-    let user: User
-    let totalDistance: Double
-    let totalRides: Int
-    let rank: Int
-
-    enum CodingKeys: String, CodingKey {
-        case id
-        case user
-        case totalDistance = "total_distance"
-        case totalRides = "total_rides"
-        case rank
     }
 }

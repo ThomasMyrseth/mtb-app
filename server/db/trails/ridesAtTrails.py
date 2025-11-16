@@ -1,3 +1,4 @@
+from flask import jsonify
 from db.createClient import supabase
 from typing import List, Dict, Any, Optional
 import json
@@ -265,3 +266,16 @@ class RidesAtTrailsOperations:
                 'styles': {},
                 'trail_names': []
             }
+
+    @staticmethod
+    def getTrailsIHaveRidden(userId: str, limit : Optional[int] = 100):
+        try:
+            # Use RPC function to get trails user has ridden
+            res = supabase.rpc('get_trails_ridden_by_user', {'user_id': userId, 'number_of_trails_limit': limit}).execute()
+
+            # RPC returns JSON array directly
+            data = res.data
+            return data
+        
+        except Exception as e:
+            raise Exception(f"Error getting trails for user {userId}: {e}")
