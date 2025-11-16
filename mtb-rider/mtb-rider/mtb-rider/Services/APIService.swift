@@ -236,6 +236,10 @@ class APIService: ObservableObject {
             self.refreshToken = response.refresh_token
             self.saveTokensToKeychain()
         }
+        
+        //get the current user the moment we log in and store it in cache
+        let user :User = try await getCurrentUser()
+        Cache.shared.currentUser = user
 
         return response
     }
@@ -267,6 +271,10 @@ class APIService: ObservableObject {
             self.refreshToken = response.refresh_token
             self.saveTokensToKeychain()
         }
+        
+        //get the currentUser as soon as we have registered
+        let user = try await getCurrentUser()
+        Cache.shared.currentUser = user
 
         return response
     }
@@ -358,8 +366,21 @@ class APIService: ObservableObject {
     }
 
     func getCurrentUser() async throws -> User {
+        let cachedUser = Cache.shared.currentUser
+
+        if (cachedUser != nil) {
+            return cachedUser!
+        }
+
         let endpoint = "/user/me"
-        return try await makeRequest(endpoint: endpoint, responseType: User.self)
+        let user = try await makeRequest(endpoint: endpoint, responseType: User.self)
+
+        // Store in cache
+        await MainActor.run {
+            Cache.shared.currentUser = user
+        }
+
+        return user
     }
 
     // MARK: - Feed Methods
@@ -370,9 +391,22 @@ class APIService: ObservableObject {
     }
     
     func fetchFeed() async throws -> FeedResponse {
+
+        let cachedMyLatestPost = Cache.shared.myLatestPost
+        let cachedPosts = Cache.shared.feedPosts
+
+        if (cachedMyLatestPost != nil && cachedPosts != nil) {
+            return FeedResponse(myLatestPost: cachedMyLatestPost!, posts: cachedPosts!)
+        }
+
         let endpoint = "/feed/my-feed"
         let res = try await makeRequest(endpoint: endpoint, responseType: FeedResponse.self)
-        
+
+        // Store in cache
+        await MainActor.run {
+            Cache.shared.myLatestPost = res.myLatestPost
+            Cache.shared.feedPosts = res.posts
+        }
 
         return res
     }
@@ -410,8 +444,21 @@ class APIService: ObservableObject {
     }
     
     func getMyRides() async throws -> [Post] {
+
+        let cachedMyRides = Cache.shared.allMyPosts
+
+        if (cachedMyRides != nil) {
+            return cachedMyRides!
+        }
+
         let endpoint = "/feed/my-posts"
         let rides :[Post] = try await makeRequest(endpoint: endpoint, responseType: [Post].self)
+
+        // Store in cache
+        await MainActor.run {
+            Cache.shared.allMyPosts = rides
+        }
+
         return rides
     }
 
@@ -433,19 +480,9 @@ class APIService: ObservableObject {
         ]
         let _: EmptyResponse = try await makeMultipartRequest(endpoint: endpoint, method: .PUT, formFields: form, files: [imageURI], responseType: EmptyResponse.self)
     }
-    
-    // MARK: - Leaderboard Methods
-    func getLeaderBoardFor(trailId: String, limit: Int = 30) async throws -> Leaderboard {
-        let endpoint = "/leaderboard?trail_id=\(trailId)&limit=\(limit)"
-        let leaderboard: Leaderboard = try await makeRequest(endpoint: endpoint, responseType: Leaderboard.self)
-
-        return leaderboard
-    }
 
 
     // MARK: - Ride Methods
-
-
 
     struct RideUpload: Codable {
         let title :String
@@ -590,65 +627,166 @@ class APIService: ObservableObject {
         print("✅ Successfully uploaded ride with new trail")
         return result
     }
-
-    func fetchRides(limit: Int = 20, offset: Int = 0) async throws -> [Ride] {
-        let endpoint = "/rides?limit=\(limit)&offset=\(offset)"
-        return try await makeRequest(endpoint: endpoint, responseType: [Ride].self)
-    }
     
     func fetchNearbyRides(latitude: Double, longitude: Double, radius: Double = 10000) async throws -> [NearbyRidesResponse] {
+
+        // Check if cached response exists and matches the requested location
+        if let cachedResponse = Cache.shared.nearbyRidesResponse {
+            let isSameLocation = abs(cachedResponse.searchCenter.lat - latitude) < 0.001 &&
+                                 abs(cachedResponse.searchCenter.lng - longitude) < 0.001
+            let isSameRadius = abs(cachedResponse.searchRadiusMeters - radius) < 1.0
+
+            if isSameLocation && isSameRadius {
+                return cachedResponse.rides
+            }
+        }
+
         let endpoint = "/ride/nearby?lat=\(latitude)&lng=\(longitude)&radius=\(radius)"
         let response = try await makeRequest(endpoint: endpoint, responseType: NearbyRidesAPIResponse.self)
+
+        // Store in cache
+        await MainActor.run {
+            Cache.shared.nearbyRidesResponse = response
+        }
+
         return response.rides
     }
+    
+    // MARK: - Leaderboard Methods
+    func getLeaderBoardFor(trailId: String, limit: Int = 30) async throws -> Leaderboard {
+
+        // Filter cached leaderboards by trailId
+        let cachedLeaderboard = Cache.shared.leaderboards?.first(where: { $0.trail.id.uuidString == trailId })
+
+        if let cachedLeaderboard = cachedLeaderboard {
+            print("cached leaderboard")
+            return cachedLeaderboard
+        }
+
+        let endpoint = "/leaderboard?trail_id=\(trailId)&limit=\(limit)"
+        let leaderboard: Leaderboard = try await makeRequest(endpoint: endpoint, responseType: Leaderboard.self)
+
+        // Store in cache
+        await MainActor.run {
+            if Cache.shared.leaderboards == nil {
+                print("cahce was nil")
+                Cache.shared.leaderboards = [leaderboard]
+            } else {
+                // Remove existing entry for this trail if any, then add new one
+                print("appending new leaderboard")
+                Cache.shared.leaderboards?.removeAll(where: { $0.trail.id.uuidString == trailId })
+                Cache.shared.leaderboards?.append(leaderboard)
+            }
+        }
+
+        return leaderboard
+    }
+
+
 
     // MARK: - Trail Methods
 
-    func fetchTrails(limit: Int = 100) async throws -> [Trail] {
-        let endpoint = "/trails?limit=\(limit)"
-        return try await makeRequest(endpoint: endpoint, responseType: [Trail].self)
-    }
-
     func fetchNearbyTrails(latitude: Double, longitude: Double, radius: Double = 10000) async throws -> NearbyTrailsResponse {
+
+        // Check if cached response exists and matches the requested location
+        if let cachedResponse = Cache.shared.nearbyTrails {
+            let isSameLocation = abs(cachedResponse.searchCenter.lat - latitude) < 0.001 &&
+                                 abs(cachedResponse.searchCenter.lng - longitude) < 0.001
+            let isSameRadius = abs(cachedResponse.searchRadiusMeters - radius) < 1.0
+
+            if isSameLocation && isSameRadius {
+                return cachedResponse
+            }
+        }
+
         let endpoint = "/trails/nearby?lat=\(latitude)&lng=\(longitude)&radius=\(radius)"
         let response: NearbyTrailsResponse = try await makeRequest(endpoint: endpoint, responseType: NearbyTrailsResponse.self)
+
+        // Store in cache
+        await MainActor.run {
+            Cache.shared.nearbyTrails = response
+        }
+
         return response
     }
     
     func fetchTrailsIHaveRidden(limit: Int = 100) async throws -> [LeaderboardTrail] {
+        let cachedNearbyTrailsIHaveRidden = Cache.shared.nearbyTrailsIHaveRidden
+
+        if (cachedNearbyTrailsIHaveRidden != nil) {
+            return cachedNearbyTrailsIHaveRidden!
+        }
+
         let endpoint = "/trails/ridden-by-me?limit=\(limit)"
-        
         let response = try await makeRequest(endpoint: endpoint, responseType: [LeaderboardTrail].self)
+
+        // Store in cache
+        await MainActor.run {
+            Cache.shared.nearbyTrailsIHaveRidden = response
+        }
+
         return response
     }
     
     
     func fetchAllTrailsNames() async throws -> [LeaderboardTrail] {
+        let cached = Cache.shared.allTrailNames
+
+        if (cached != nil) {
+            print("✅ Using cached trail names")
+            return cached!
+        }
+
         let endpoint = "/trails/get-all-trail-names"
         let response = try await makeRequest(endpoint: endpoint, responseType: [LeaderboardTrail].self)
+
+        // Store in cache
+        await MainActor.run {
+            print("💾 Storing trail names in cache")
+            Cache.shared.allTrailNames = response
+        }
+
         return response
     }
     
     func fetchTrailLeaderboardInfo(trailId: String, limit: Int = 100) async throws -> LeaderboardTrailInfo {
+
+        let cached = Cache.shared.trailLeaderBoardInfo?.first(where: { $0.trail.id.uuidString == trailId })
+        if (cached != nil) {
+            return cached!
+        }
+
         let endpoint = "/leaderboard/leaderboard-view-for?trail_id=\(trailId)&limit=\(limit)"
         let response = try await makeRequest(endpoint: endpoint, responseType: LeaderboardTrailInfo.self)
+
+        // Store in cache
+        await MainActor.run {
+            if Cache.shared.trailLeaderBoardInfo == nil {
+                Cache.shared.trailLeaderBoardInfo = [response]
+            } else {
+                // Remove existing entry for this trail if any, then add new one
+                Cache.shared.trailLeaderBoardInfo?.removeAll(where: { $0.trail.id.uuidString == trailId })
+                Cache.shared.trailLeaderBoardInfo?.append(response)
+            }
+        }
+
         return response
     }
 
     // MARK: - Friends/Followers Methods
 
     func fetchFollowers(userId: String) async throws -> [User] {
-        let endpoint = "/followers?user_id=eq.\(userId)"
+        let endpoint = "follow/followers?user_id=eq.\(userId)"
         return try await makeRequest(endpoint: endpoint, responseType: [User].self)
     }
 
     func fetchFollowing(userId: String) async throws -> [User] {
-        let endpoint = "/following?user_id=eq.\(userId)"
+        let endpoint = "follow/following?user_id=eq.\(userId)"
         return try await makeRequest(endpoint: endpoint, responseType: [User].self)
     }
 
     func followUser(userId: String) async throws {
-        let endpoint = "/followers"
+        let endpoint = "follow/followers"
         let body = ["user_id": userId]
         let data = try JSONSerialization.data(withJSONObject: body)
         let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .POST, body: data, responseType: EmptyResponse.self)

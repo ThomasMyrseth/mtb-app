@@ -100,12 +100,6 @@ func convertRideIntoChartData(rideData: [RideData]) -> ([SpeedDataPoint], [Altit
         speedPoints.append(speedDataPoint)
         altitudePoints.append(altitudeDataPoint)
     }
-    
-
-    
-    print("charting: \(rideData.count) points")
-    print("Speedpoint: \(speedPoints)")
-    print("altitude point; \(altitudePoints)")
 
 
     return (speedPoints, altitudePoints)

@@ -134,7 +134,7 @@ def syncRidesRoute():
 
 from db.rides.getRides import get_public_rides_within_distance
 @ride.route('/nearby', methods=['GET'])
-# @requireSupabaseAuth  
+@requireSupabaseAuth  
 def get_nearby_rides():
     """
     Get trails within a distance from a point

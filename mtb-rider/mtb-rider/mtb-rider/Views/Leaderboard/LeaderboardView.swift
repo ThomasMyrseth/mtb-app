@@ -53,7 +53,13 @@ struct LeaderboardView: View {
     }
 
     private func fetchLeaderboard(for trailId: String) async {
-        isLoading = true
+        // Check if we have cached data for this specific trail
+        let hasCachedData = Cache.shared.leaderboards?.first(where: { $0.trail.id.uuidString == trailId }) != nil
+
+        // Only show loading if we don't have cached data
+        if !hasCachedData {
+            isLoading = true
+        }
         errorMessage = nil
 
         do {
@@ -507,7 +513,13 @@ struct TrailSearchView: View {
     }
 
     private func fetchTrails() async {
-        isLoading = true
+        // Check if we have cached data first
+        let hasCachedData = Cache.shared.nearbyTrailsIHaveRidden != nil && Cache.shared.allTrailNames != nil
+
+        // Only show loading if we don't have cached data
+        if !hasCachedData {
+            isLoading = true
+        }
         errorMessage = nil
 
         do {
@@ -516,7 +528,7 @@ struct TrailSearchView: View {
 
             trailsIHaveRidden = try await riddenTrails
             allTrails = try await allTrailNames
-            
+
         } catch {
             print("❌ Error fetching trails: \(error)")
             errorMessage = error.localizedDescription
