@@ -43,7 +43,8 @@ def get_leaderboard_view_for_user():
 
     try:
         leaderboard_view = getLeaderboardViewForUser(user_id, limit, trail_id)
-        print("sending over: \n", leaderboard_view)
+        #print the structure of the data:
+        # print(f"✅ Retrieved leaderboard view for user {user_id} on trail {trail_id}: {leaderboard_view}")
         return jsonify(leaderboard_view), 200
 
     except Exception as e:
