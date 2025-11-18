@@ -16,6 +16,7 @@ authBP = Blueprint('auth', __name__, url_prefix='/auth')
 
 
 from db.user.insertNewUser import insertNewUser, upload_profile_picture
+from db.user.upsertUser import upsertNewUser
 from db.user.getUser import getUserByEmail
 
 APPLE_SIGNIN_AUDIENCE = os.getenv("APPLE_SIGNIN_AUDIENCE", "com.thomas.mtb-rider")
@@ -330,12 +331,12 @@ def completeSignupRoute():
     """
     data = request.get_json()
     user_id = request.uid
-    firstname = data.get("firstname")
-    lastname = data.get("lastname")
-    nationality = data.get("nationality")
-    location = data.get("location")
-    bio = data.get("bio", "")
-    profile_picture = request.files.get("profile_picture")
+    firstname = data.get("firstname", None)
+    lastname = data.get("lastname", None)
+    nationality = data.get("nationality", None)
+    location = data.get("location", None)
+    bio = data.get("bio", None)
+    profile_picture = request.files.get("profile_picture", None)
 
     if not firstname or not lastname:
         return jsonify({"msg": "Missing required fields"}), 400
@@ -350,7 +351,7 @@ def completeSignupRoute():
         
     #insert the user
     try:
-        insertNewUser(
+        upsertNewUser(
             user_id=user_id,
             email="",
             firstname=firstname,
@@ -358,10 +359,10 @@ def completeSignupRoute():
             nationality=nationality,
             location=location,
             bio=bio,
-            profile_image_url=profile_picture_url if profile_picture else ""
+            profile_image_url=profile_picture_url
         )
     except Exception as e:
-        print(f"Error inserting new user in DB: {e}")
-        return jsonify({"msg": "Error inserting new user", "error": str(e)}), 500
+        print(f"Error upserting new user in DB: {e}")
+        return jsonify({"msg": "Error upserting new user", "error": str(e)}), 500
     
     return jsonify({"msg": "Signup completed successfully"}), 200

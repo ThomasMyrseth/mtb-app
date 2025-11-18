@@ -51,7 +51,7 @@ extension SignInWithAppleManager: ASAuthorizationControllerDelegate {
             print("User ID:", userIdentifier)
             print("Name:", fullName ?? "Unknown")
             print("Email:", email ?? "Unknown")
-            APIService.shared.appleSingin(identityToken: <#T##String#>, apple_user_id: <#T##String#>, email: <#T##String#>, fullName: <#T##String#>)
+            let continueUrl :String = APIService.shared.appleSingin(identityToken: identityToken, apple_user_id: userIdentifier, email: email, fullName: fullName)
 
             //callback function
             completion?(userIdentifier, fullName, email)

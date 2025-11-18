@@ -57,12 +57,12 @@ def upload_profile_picture(user_id: str, image: FileStorage) -> str:
 
     # Upload to Supabase storage
     try:
-        supabase.storage.from_("profile_pictures").upload(path, file_bytes, content_type=mimetype)
+        supabase.storage.from_("profile-images").upload(path, file_bytes, content_type=mimetype)
     except Exception as e:
         raise ValueError(f"Failed to upload image to storage: {e}")
 
     # Get the public URL
-    result = supabase.storage.from_("profile_pictures").get_public_url(path)
+    result = supabase.storage.from_("profile-images").get_public_url(path)
     public_url = result.get('public_url')
     if not public_url:
         raise ValueError("Failed to get public URL from Supabase")
