@@ -1,17 +1,21 @@
 
 import os
+import profile
+import re
 from weakref import ref
 from flask import request, jsonify, make_response, Blueprint
 from flask import request, jsonify
+from google_crc32c import exc
 from supabase import AuthApiError
 
+from auth.tokenUtils import requireSupabaseAuth
 from db.createClient import supabase
 from db.user.getUser import getUser
 
 authBP = Blueprint('auth', __name__, url_prefix='/auth')
 
 
-from db.user.insertNewUser import insertNewUser
+from db.user.insertNewUser import insertNewUser, upload_profile_picture
 from db.user.getUser import getUserByEmail
 
 APPLE_SIGNIN_AUDIENCE = os.getenv("APPLE_SIGNIN_AUDIENCE", "com.thomas.mtb-rider")
@@ -214,9 +218,6 @@ def loginRoute():
     )
     return resp
 
-import jwt
-import requests
-from jwt import PyJWKClient
 
 @authBP.route('/apple', methods=['POST'])
 def appleSignInRoute():
@@ -267,13 +268,15 @@ def appleSignInRoute():
 
             user_id = response.user.id
 
-            insertNewUser(
-                user_id,
-                email,
-                full_name or "",
-                "",   # last name unknown
-                "Apple User"
-            )
+            try:
+                insertNewUser(user_id=user_id, email=email, firstname=full_name, lastname="")
+            except Exception as e:
+                print(f"Error inserting new user in DB: {e}")
+                return jsonify({"msg": "Error inserting new user", "error": str(e)}), 500
+            print(f"New user registered: {user_id}")
+            user = response.user
+
+            return jsonify({"next_url": "/auth/complete-signup"}), 200
         else:
             # User exists -> log them in
             response = supabase.auth.sign_in_with_password({
@@ -316,3 +319,49 @@ def appleSignInRoute():
     except Exception as e:
         print("Apple auth error:", e)
         return jsonify({"msg": "Apple authentication failed", "error": str(e)}), 500
+    
+
+@authBP.route('/complete-signup', methods=['POST'])
+@requireSupabaseAuth
+def completeSignupRoute():
+    """
+    This route is called after a new user registers via Apple Sign In.
+    It allows the user to complete their profile by providing additional information.
+    """
+    data = request.get_json()
+    user_id = request.uid
+    firstname = data.get("firstname")
+    lastname = data.get("lastname")
+    nationality = data.get("nationality")
+    location = data.get("location")
+    bio = data.get("bio", "")
+    profile_picture = request.files.get("profile_picture")
+
+    if not firstname or not lastname:
+        return jsonify({"msg": "Missing required fields"}), 400
+    
+    #first upload the profile picture if provided
+    if profile_picture:
+        try:
+            profile_picture_url = upload_profile_picture(user_id, profile_picture)
+        except Exception as e:
+            print(f"Error uploading profile picture: {e}")
+            return jsonify({"msg": "Error uploading profile picture", "error": str(e)}), 500
+        
+    #insert the user
+    try:
+        insertNewUser(
+            user_id=user_id,
+            email="",
+            firstname=firstname,
+            lastname=lastname,
+            nationality=nationality,
+            location=location,
+            bio=bio,
+            profile_image_url=profile_picture_url if profile_picture else ""
+        )
+    except Exception as e:
+        print(f"Error inserting new user in DB: {e}")
+        return jsonify({"msg": "Error inserting new user", "error": str(e)}), 500
+    
+    return jsonify({"msg": "Signup completed successfully"}), 200

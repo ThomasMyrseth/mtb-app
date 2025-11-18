@@ -278,6 +278,10 @@ class APIService: ObservableObject {
 
         return response
     }
+    
+    func appleSingin(identityToken :String, apple_user_id :String, email: String, fullName :String) {
+        
+    }
 
     func logout() {
         accessToken = nil
