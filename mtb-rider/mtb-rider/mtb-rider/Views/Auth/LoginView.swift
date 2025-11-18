@@ -8,6 +8,12 @@ struct LoginView: View {
     @State private var password = ""
     @State private var showingAlert = false
     @State private var alertMessage = ""
+    @State private var continueUrl :String? = nil
+    
+    
+    func onCompleteAppleSignin(user :String?, fullname :String?, email :String?, continueUrl :String?) {
+        self.continueUrl = continueUrl
+    }
 
     var body: some View {
         ScrollView {
@@ -72,6 +78,11 @@ struct LoginView: View {
 
                 }
                 .padding(.horizontal, 20)
+                
+                
+                //log in with apple
+                AppleSignInButton(onComplete: onCompleteAppleSignin)
+                //TODO: handle the next screenene
 
                 Spacer(minLength: 40)
 

@@ -279,8 +279,28 @@ class APIService: ObservableObject {
         return response
     }
     
-    func appleSingin(identityToken :String, apple_user_id :String, email: String, fullName :String) {
+    func appleSignin(identityToken :String, appleUserId :String, email: String, fullName :String) async throws -> AppleLoginResponse {
+        let endpoint = "/auth/apple"
+        var body = ["identityToken": identityToken, "appleUserId": appleUserId, "email": email, "fullName": fullName]
+        let data = try JSONSerialization.data(withJSONObject: body)
+        let response :AppleLoginResponse = try await makeRequest(
+            endpoint: endpoint,
+            method: .POST,
+            responseType: AppleLoginResponse.self
+        )
         
+        // Store the access token
+        await MainActor.run {
+            self.accessToken = response.access_token
+            self.refreshToken = response.refresh_token
+            self.saveTokensToKeychain()
+        }
+        
+        //get the currentUser as soon as we have registered
+        let user = try await getCurrentUser()
+        Cache.shared.currentUser = user
+        
+        return response
     }
 
     func logout() {
@@ -935,6 +955,15 @@ struct LoginResponse: Codable {
     let access_token: String
     let refresh_token: String?
 }
+
+struct AppleLoginResponse: Codable {
+    let msg: String
+    let user: User
+    let access_token: String
+    let refresh_token: String?
+    let continue_url: String?
+}
+
 
 
 enum LeaderboardTimeframe: String, CaseIterable {

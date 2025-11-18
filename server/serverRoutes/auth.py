@@ -222,6 +222,9 @@ def loginRoute():
 
 @authBP.route('/apple', methods=['POST'])
 def appleSignInRoute():
+
+    is_new_user :bool = False
+
     try:
         data = request.get_json()
         identity_token = data.get("identity_token")
@@ -254,6 +257,7 @@ def appleSignInRoute():
         # 2. CHECK IF USER ALREADY EXISTS IN SUPABASE
         user_row = getUserByEmail(email) #returns None if not found
         if not user_row:
+            is_new_user = True
             # 3. REGISTER USER IN SUPABASE (no password!)
             response = supabase.auth.sign_up({
                 "email": email,
@@ -277,7 +281,6 @@ def appleSignInRoute():
             print(f"New user registered: {user_id}")
             user = response.user
 
-            return jsonify({"next_url": "/auth/complete-signup"}), 200
         else:
             # User exists -> log them in
             response = supabase.auth.sign_in_with_password({
@@ -298,13 +301,18 @@ def appleSignInRoute():
             **(user.user_metadata or {})
         }
 
-        # Send response
-        resp = make_response(jsonify({
+        response = {
             "msg": "Apple login successful",
             "user": user_dict,
             "access_token": access_token,
-            "refresh_token": refresh_token
-        }), 200)
+            "refresh_token": refresh_token,
+        }
+
+        if is_new_user:
+            response["is_new_user"] = True
+
+        # Send response
+        resp = make_response(jsonify(response), 200)
 
         resp.set_cookie(
             "refresh_token",

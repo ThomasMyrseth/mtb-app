@@ -16,6 +16,7 @@ class SignInWithAppleManager: NSObject, ObservableObject {
     private override init() {}
 
     @Published var appleUserID: String?
+    // Updated completion to include continueUrl
     var completion: ((String?, String?, String?) -> Void)?
 
     func startSignInWithAppleFlow(completion: @escaping (String?, String?, String?) -> Void) {
@@ -37,42 +38,47 @@ extension SignInWithAppleManager: ASAuthorizationControllerDelegate {
     func authorizationController(controller: ASAuthorizationController,
                                  didCompleteWithAuthorization authorization: ASAuthorization) {
 
-        if let credential = authorization.credential as? ASAuthorizationAppleIDCredential {
+        guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+              let identityTokenData = credential.identityToken,
+              let identityToken = String(data: identityTokenData, encoding: .utf8) else {
+            // Failed to get token
+            DispatchQueue.main.async {
+                self.completion?(nil, nil, nil)
+            }
+            return
+        }
 
-            let identityToken = credential.identityToken
-            let userIdentifier = credential.user
-            let fullName = credential.fullName?.givenName
-            let email = credential.email
+        let userIdentifier = credential.user
+        let fullName = credential.fullName?.givenName ?? ""
+        let email = credential.email ?? ""
 
-            self.appleUserID = userIdentifier
+        self.appleUserID = userIdentifier
 
-            //contact backend
-            print("APPLE LOGIN SUCCESS")
-            print("User ID:", userIdentifier)
-            print("Name:", fullName ?? "Unknown")
-            print("Email:", email ?? "Unknown")
-            let continueUrl :String = APIService.shared.appleSingin(identityToken: identityToken, apple_user_id: userIdentifier, email: email, fullName: fullName)
-
-            //callback function
-            completion?(userIdentifier, fullName, email)
+        
+        DispatchQueue.main.async {
+            self.completion?(userIdentifier, fullName, email)
         }
     }
 
     func authorizationController(controller: ASAuthorizationController,
                                  didCompleteWithError error: Error) {
         print("Sign in with Apple error:", error.localizedDescription)
-        completion?(nil, nil, nil)
+        DispatchQueue.main.async {
+            self.completion?(nil, nil, nil)
+        }
     }
 }
 
 extension SignInWithAppleManager: ASAuthorizationControllerPresentationContextProviding {
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
-        return UIApplication.shared.windows.first!
+        // iOS 15+ safe way
+        return UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first?.windows.first { $0.isKeyWindow } ?? UIWindow()
     }
 }
 
-
-
+// Optional: check Apple credential state
 func checkAppleCredentialState(userID: String) {
     let provider = ASAuthorizationAppleIDProvider()
     provider.getCredentialState(forUserID: userID) { state, error in
@@ -88,6 +94,3 @@ func checkAppleCredentialState(userID: String) {
         }
     }
 }
-
-
-
