@@ -14,17 +14,23 @@ struct mtb_riderApp: App {
     @StateObject private var newLocationManager = NewLocationManager.shared
     @StateObject private var rideService = RideService.shared
     @StateObject private var databaseService = DatabaseService.shared
+    @AppStorage("hasSeenOnboarding") var hasSeenOnboarding :Bool = false
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .environmentObject(authService)
-                .environmentObject(newLocationManager)
-                .environmentObject(rideService)
-                .environmentObject(databaseService)
-                .task {
-                    await initializeApp()
-                }
+            if (hasSeenOnboarding) {
+                ContentView()
+                    .environmentObject(authService)
+                    .environmentObject(newLocationManager)
+                    .environmentObject(rideService)
+                    .environmentObject(databaseService)
+                    .task {
+                        await initializeApp()
+                    }
+            }
+            else {
+                OnboardingWrapperView()
+            }
         }
     }
 
