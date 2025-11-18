@@ -39,17 +39,20 @@ extension SignInWithAppleManager: ASAuthorizationControllerDelegate {
 
         if let credential = authorization.credential as? ASAuthorizationAppleIDCredential {
 
+            let identityToken = credential.identityToken
             let userIdentifier = credential.user
             let fullName = credential.fullName?.givenName
             let email = credential.email
 
             self.appleUserID = userIdentifier
 
+            //contact backend
             print("APPLE LOGIN SUCCESS")
             print("User ID:", userIdentifier)
             print("Name:", fullName ?? "Unknown")
             print("Email:", email ?? "Unknown")
 
+            //callback function
             completion?(userIdentifier, fullName, email)
         }
     }

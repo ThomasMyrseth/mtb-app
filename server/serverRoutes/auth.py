@@ -1,4 +1,5 @@
 
+import os
 from weakref import ref
 from flask import request, jsonify, make_response, Blueprint
 from flask import request, jsonify
@@ -12,6 +13,8 @@ authBP = Blueprint('auth', __name__, url_prefix='/auth')
 
 from db.user.insertNewUser import insertNewUser
 from db.user.getUser import getUserByEmail
+
+APPLE_SIGNIN_AUDIENCE = os.getenv("APPLE_SIGNIN_AUDIENCE", "com.thomas.mtb-rider")
 
 @authBP.route('/register', methods=['POST'])
 def registerNewUserRoute():
@@ -211,3 +214,105 @@ def loginRoute():
     )
     return resp
 
+import jwt
+import requests
+from jwt import PyJWKClient
+
+@authBP.route('/apple', methods=['POST'])
+def appleSignInRoute():
+    try:
+        data = request.get_json()
+        identity_token = data.get("identity_token")
+        apple_user_id = data.get("apple_user_id")
+        email = data.get("email")
+        full_name = data.get("full_name")
+
+        if not identity_token or not apple_user_id:
+            return jsonify({"msg": "Missing identity_token or apple_user_id"}), 400
+
+        # 1. VERIFY APPLE JWT SIGNATURE
+        apple_keys_url = "https://appleid.apple.com/auth/keys"
+        jwks_client = PyJWKClient(apple_keys_url)
+        signing_key = jwks_client.get_signing_key_from_jwt(identity_token)
+
+        decoded = jwt.decode(
+            identity_token,
+            signing_key.key,
+            algorithms=["RS256"],
+            audience=APPLE_SIGNIN_AUDIENCE,   # IMPORTANT
+            issuer="https://appleid.apple.com"
+        )
+
+        # Extract the real Apple user ID
+        real_apple_sub = decoded["sub"]
+
+        if real_apple_sub != apple_user_id:
+            return jsonify({"msg": "Invalid Apple user ID"}), 401
+
+        # 2. CHECK IF USER ALREADY EXISTS IN SUPABASE
+        user_row = getUserByEmail(email) #returns None if not found
+        if not user_row:
+            # 3. REGISTER USER IN SUPABASE (no password!)
+            response = supabase.auth.sign_up({
+                "email": email,
+                "password": apple_user_id,  # safe, never used
+                "options": {
+                    "data": {
+                        "firstname": full_name or "",
+                        "login_provider": "apple",
+                        "apple_user_id": apple_user_id
+                    }
+                }
+            })
+
+            user_id = response.user.id
+
+            insertNewUser(
+                user_id,
+                email,
+                full_name or "",
+                "",   # last name unknown
+                "Apple User"
+            )
+        else:
+            # User exists -> log them in
+            response = supabase.auth.sign_in_with_password({
+                "email": email,
+                "password": apple_user_id
+            })
+
+        session = response.session
+        access_token = session.access_token
+        refresh_token = session.refresh_token
+        expires_in = session.expires_in
+
+        user = response.user
+
+        user_dict = {
+            "id": user.id,
+            "email": user.email,
+            **(user.user_metadata or {})
+        }
+
+        # Send response
+        resp = make_response(jsonify({
+            "msg": "Apple login successful",
+            "user": user_dict,
+            "access_token": access_token,
+            "refresh_token": refresh_token
+        }), 200)
+
+        resp.set_cookie(
+            "refresh_token",
+            refresh_token,
+            secure=True,
+            httponly=True,
+            samesite="lax",
+            max_age=expires_in * 2
+        )
+
+        return resp
+
+    except Exception as e:
+        print("Apple auth error:", e)
+        return jsonify({"msg": "Apple authentication failed", "error": str(e)}), 500
