@@ -330,9 +330,9 @@ def appleSignInRoute():
         return jsonify({"msg": "Apple authentication failed", "error": str(e)}), 500
     
 
-@authBP.route('/complete-signup', methods=['POST'])
-@requireSupabaseAuth
-def completeSignupRoute():
+# @authBP.route('/apple/continue', methods=['POST'])
+# @requireSupabaseAuth
+# def completeSignupRoute():
     """
     This route is called after a new user registers via Apple Sign In.
     It allows the user to complete their profile by providing additional information.

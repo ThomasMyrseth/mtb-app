@@ -302,6 +302,7 @@ class APIService: ObservableObject {
         
         return response
     }
+    
 
     func logout() {
         accessToken = nil
@@ -493,7 +494,7 @@ class APIService: ObservableObject {
         return try await makeRequest(endpoint: endpoint, responseType: User.self)
     }
     
-    func updateProfile(firstname: String, lastname :String, bio: String, nationality: String, location: String, imageURI :URL) async throws {
+    func updateProfile(firstname: String, lastname :String, bio: String, nationality: String, location: String, imageURI :URL?) async throws {
         let endpoint = "/user/"
         let form: [String: String] = [
             "firstname": firstname,
@@ -502,7 +503,8 @@ class APIService: ObservableObject {
             "nationality": nationality,
             "location": location
         ]
-        let _: EmptyResponse = try await makeMultipartRequest(endpoint: endpoint, method: .PUT, formFields: form, files: [imageURI], responseType: EmptyResponse.self)
+        let files = imageURI != nil ? [imageURI!] : []
+        let _: EmptyResponse = try await makeMultipartRequest(endpoint: endpoint, method: .PUT, formFields: form, files: files, responseType: EmptyResponse.self)
     }
 
 
