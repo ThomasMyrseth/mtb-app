@@ -107,7 +107,9 @@ class AuthService: ObservableObject {
 
             await MainActor.run {
                 self.currentUser = user
-                self.isAuthenticated = true
+                if (!isNewUser) {
+                    self.isAuthenticated = true
+                }
             }
 
             return (user, isNewUser)

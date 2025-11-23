@@ -182,7 +182,7 @@ struct ContinueSignupWithAppleView: View {
 
                 await MainActor.run {
                     isLoading = false
-                    // Navigate to the main app or handle success
+                    AuthService.shared.isAuthenticated = true
                 }
             } catch {
                 await MainActor.run {

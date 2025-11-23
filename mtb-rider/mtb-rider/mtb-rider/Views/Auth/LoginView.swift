@@ -10,7 +10,6 @@ struct LoginView: View {
     @State private var alertMessage = ""
     @State private var continueSignup :Bool = false
     @State private var showContinueSignup = false
-    @State private var goToFeed :Bool = false
     
     
     func onCompleteAppleSignin(user: String?, fullname: String?, isNewUser: Bool) {
@@ -18,11 +17,6 @@ struct LoginView: View {
         if isNewUser {
             print("sending the user to showContinueSignup")
             showContinueSignup = true
-        }
-        //user is trying to log in, send them to the feed
-        else {
-            print("sending the user to goToFeed")
-            goToFeed=true
         }
     }
     
