@@ -8,13 +8,13 @@ struct LoginView: View {
     @State private var password = ""
     @State private var showingAlert = false
     @State private var alertMessage = ""
-    @State private var continueUrl: String? = nil
+    @State private var continueSignup :Bool = false
     @State private var showContinueSignup = false
 
 
-    func onCompleteAppleSignin(user: String?, fullname: String?, email: String?, continueUrl: String?) {
-        self.continueUrl = continueUrl
-        if continueUrl != nil {
+    func onCompleteAppleSignin(user: String?, fullname: String?, isNewUser: Bool) {
+        self.continueSignup = isNewUser
+        if self.continueSignup {
             showContinueSignup = true
         }
     }
@@ -146,7 +146,7 @@ struct LoginView: View {
         }
         .navigationBarHidden(true)
         .sheet(isPresented: $showContinueSignup) {
-            if let url = continueUrl {
+            if continueSignup {
                 ContinueSignupWithAppleView()
             }
         }

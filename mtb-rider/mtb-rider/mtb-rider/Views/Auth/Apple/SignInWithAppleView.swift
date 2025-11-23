@@ -9,7 +9,8 @@ import SwiftUI
 import AuthenticationServices
 
 struct AppleSignInButton: View {
-    var onComplete: (String?, String?, String?, String?) -> Void
+    @EnvironmentObject var authService: AuthService
+    var onComplete: (String?, String?, Bool) -> Void
 
     var body: some View {
         SignInWithAppleButton(
@@ -27,31 +28,30 @@ struct AppleSignInButton: View {
                         let fullName = credential.fullName?.givenName
                         let email = credential.email
 
-                        // Call your backend asynchronously
+                        // Call through AuthService instead of APIService directly
                         Task {
                             do {
-                                let response = try await APIService.shared.appleSignin(
+                                let (user, isNewUser) = try await authService.signInWithApple(
                                     identityToken: identityToken,
                                     appleUserId: userIdentifier,
                                     email: email ?? "",
                                     fullName: fullName ?? ""
                                 )
 
-                                // Pass continueUrl from backend
                                 DispatchQueue.main.async {
-                                    onComplete(userIdentifier, fullName, email, response.continue_url)
+                                    onComplete(userIdentifier, fullName, isNewUser)
                                 }
                             } catch {
                                 print("Apple login error:", error)
                                 DispatchQueue.main.async {
-                                    onComplete(nil, nil, nil, nil)
+                                    onComplete(nil, nil, false)
                                 }
                             }
                         }
                     }
                 case .failure(let error):
                     print("Apple login failed:", error.localizedDescription)
-                    onComplete(nil, nil, nil, nil)
+                    onComplete(nil, nil, false)
                 }
             }
         )

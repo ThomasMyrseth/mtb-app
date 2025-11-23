@@ -11,7 +11,7 @@ protocol Uploadable {}
 class APIService: ObservableObject {
     static let shared = APIService()
 
-    private let baseURL = "http://10.52.232.232:8080"
+    private let baseURL = "http://10.52.200.120:8080"
     @Published var accessToken: String?
     @Published var refreshToken: String?
 
@@ -281,12 +281,13 @@ class APIService: ObservableObject {
     
     func appleSignin(identityToken :String, appleUserId :String, email: String, fullName :String) async throws -> AppleLoginResponse {
         let endpoint = "/auth/apple"
-        var body = ["identityToken": identityToken, "appleUserId": appleUserId, "email": email, "fullName": fullName]
+        var body = ["identity_token": identityToken, "apple_user_id": appleUserId, "email": email, "full_name": fullName]
         let data = try JSONSerialization.data(withJSONObject: body)
         let response :AppleLoginResponse = try await makeRequest(
             endpoint: endpoint,
             method: .POST,
-            responseType: AppleLoginResponse.self
+            responseType: AppleLoginResponse.self,
+            requiresAuth: false
         )
         
         // Store the access token
@@ -963,7 +964,7 @@ struct AppleLoginResponse: Codable {
     let user: User
     let access_token: String
     let refresh_token: String?
-    let continue_url: String?
+    let is_new_user: Bool?
 }
 
 

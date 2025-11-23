@@ -1,16 +1,14 @@
 
 import os
-import profile
-import re
-from weakref import ref
 from flask import request, jsonify, make_response, Blueprint
 from flask import request, jsonify
-from google_crc32c import exc
 from supabase import AuthApiError
+import jwt
+from jwt import PyJWKClient
 
 from auth.tokenUtils import requireSupabaseAuth
 from db.createClient import supabase
-from db.user.getUser import getUser
+from db.user.getUser import checkIfUserExists, getUser
 
 authBP = Blueprint('auth', __name__, url_prefix='/auth')
 
@@ -254,19 +252,35 @@ def appleSignInRoute():
         if real_apple_sub != apple_user_id:
             return jsonify({"msg": "Invalid Apple user ID"}), 401
 
-        # 2. CHECK IF USER ALREADY EXISTS IN SUPABASE
-        user_row = getUserByEmail(email) #returns None if not found
-        if not user_row:
+        # 2. CHECK IF USER ALREADY EXISTS IN SUPABASE AUTH
+        # Try to find user by apple_user_id using sign_in_with_password
+        # Use apple_user_id as both email and password for Apple users
+        apple_email = f"{apple_user_id}@appleid.private"
+
+        try:
+            # Try to sign in existing user
+            response = supabase.auth.sign_in_with_password({
+                "email": apple_email,
+                "password": apple_user_id
+            })
+            # User exists - successful login
+            is_new_user = False
+            print(f"Existing Apple user logged in: {response.user.id}")
+
+        except AuthApiError as auth_err:
+            # User doesn't exist - create new account
             is_new_user = True
-            # 3. REGISTER USER IN SUPABASE (no password!)
+            print(f"Creating new Apple user with email: {apple_email}")
+
             response = supabase.auth.sign_up({
-                "email": email,
-                "password": apple_user_id,  # safe, never used
+                "email": apple_email,
+                "password": apple_user_id,
                 "options": {
                     "data": {
                         "firstname": full_name or "",
                         "login_provider": "apple",
-                        "apple_user_id": apple_user_id
+                        "apple_user_id": apple_user_id,
+                        "apple_email": email if email else ""
                     }
                 }
             })
@@ -274,19 +288,13 @@ def appleSignInRoute():
             user_id = response.user.id
 
             try:
-                insertNewUser(user_id=user_id, email=email, firstname=full_name, lastname="")
+                # Store actual email if provided, otherwise use apple private email
+                user_email = email if email else apple_email
+                insertNewUser(user_id=user_id, email=user_email, firstname=full_name or "Apple User", lastname="")
             except Exception as e:
                 print(f"Error inserting new user in DB: {e}")
                 return jsonify({"msg": "Error inserting new user", "error": str(e)}), 500
-            print(f"New user registered: {user_id}")
-            user = response.user
-
-        else:
-            # User exists -> log them in
-            response = supabase.auth.sign_in_with_password({
-                "email": email,
-                "password": apple_user_id
-            })
+            print(f"New Apple user registered: {user_id}")
 
         session = response.session
         access_token = session.access_token
@@ -301,7 +309,7 @@ def appleSignInRoute():
             **(user.user_metadata or {})
         }
 
-        response = {
+        response_data = {
             "msg": "Apple login successful",
             "user": user_dict,
             "access_token": access_token,
@@ -309,10 +317,10 @@ def appleSignInRoute():
         }
 
         if is_new_user:
-            response["is_new_user"] = True
+            response_data["is_new_user"] = True
 
         # Send response
-        resp = make_response(jsonify(response), 200)
+        resp = make_response(jsonify(response_data), 200)
 
         resp.set_cookie(
             "refresh_token",
@@ -330,9 +338,9 @@ def appleSignInRoute():
         return jsonify({"msg": "Apple authentication failed", "error": str(e)}), 500
     
 
-# @authBP.route('/apple/continue', methods=['POST'])
-# @requireSupabaseAuth
-# def completeSignupRoute():
+@authBP.route('/apple/continue', methods=['POST'])
+@requireSupabaseAuth
+def completeSignupRoute():
     """
     This route is called after a new user registers via Apple Sign In.
     It allows the user to complete their profile by providing additional information.

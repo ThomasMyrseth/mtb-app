@@ -16,7 +16,6 @@ class SignInWithAppleManager: NSObject, ObservableObject {
     private override init() {}
 
     @Published var appleUserID: String?
-    // Updated completion to include continueUrl
     var completion: ((String?, String?, String?) -> Void)?
 
     func startSignInWithAppleFlow(completion: @escaping (String?, String?, String?) -> Void) {
