@@ -184,7 +184,7 @@ struct MakeNewTrailPublicView: View {
                 context: context
             )
 
-            print("✅ Successfully created trail and uploaded ride: \(post)")
+            print("✅ Successfully created trail and uploaded ride")
 
             // Dismiss all sheets to return to feed
             await MainActor.run {

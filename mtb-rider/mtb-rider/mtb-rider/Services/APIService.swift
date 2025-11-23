@@ -281,11 +281,12 @@ class APIService: ObservableObject {
     
     func appleSignin(identityToken :String, appleUserId :String, email: String, fullName :String) async throws -> AppleLoginResponse {
         let endpoint = "/auth/apple"
-        var body = ["identity_token": identityToken, "apple_user_id": appleUserId, "email": email, "full_name": fullName]
+        let body = ["identity_token": identityToken, "apple_user_id": appleUserId, "email": email, "full_name": fullName]
         let data = try JSONSerialization.data(withJSONObject: body)
         let response :AppleLoginResponse = try await makeRequest(
             endpoint: endpoint,
             method: .POST,
+            body: data,
             responseType: AppleLoginResponse.self,
             requiresAuth: false
         )

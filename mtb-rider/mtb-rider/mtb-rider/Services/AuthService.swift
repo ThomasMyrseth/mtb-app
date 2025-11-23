@@ -94,6 +94,7 @@ class AuthService: ObservableObject {
         defer { isLoading = false }
 
         do {
+            print("signing in with apple: identityToken: \(identityToken), userid: \(appleUserId), email: \(email), fullName: \(fullName)")
             let response = try await apiService.appleSignin(
                 identityToken: identityToken,
                 appleUserId: appleUserId,

@@ -245,7 +245,6 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
             return // Invalid heading
         }
         currentHeading = newHeading
-        print("New heading: true=\(newHeading.trueHeading)°, accuracy=\(newHeading.headingAccuracy)°")
     }
 
     // MARK: - Motion Updates

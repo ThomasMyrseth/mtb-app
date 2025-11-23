@@ -31,7 +31,7 @@ struct AppleSignInButton: View {
                         // Call through AuthService instead of APIService directly
                         Task {
                             do {
-                                let (user, isNewUser) = try await authService.signInWithApple(
+                                let (_, isNewUser) = try await authService.signInWithApple(
                                     identityToken: identityToken,
                                     appleUserId: userIdentifier,
                                     email: email ?? "",

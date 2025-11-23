@@ -3,22 +3,29 @@ import SwiftUI
 struct LoginView: View {
     @EnvironmentObject var authService: AuthService
     @Binding var showingSignUp: Bool
-
+    
     @State private var email = ""
     @State private var password = ""
     @State private var showingAlert = false
     @State private var alertMessage = ""
     @State private var continueSignup :Bool = false
     @State private var showContinueSignup = false
-
-
+    @State private var goToFeed :Bool = false
+    
+    
     func onCompleteAppleSignin(user: String?, fullname: String?, isNewUser: Bool) {
         self.continueSignup = isNewUser
-        if self.continueSignup {
+        if isNewUser {
+            print("sending the user to showContinueSignup")
             showContinueSignup = true
         }
+        //user is trying to log in, send them to the feed
+        else {
+            print("sending the user to goToFeed")
+            goToFeed=true
+        }
     }
-
+    
     var body: some View {
         ZStack {
             // Gradient background matching OnboardingView
@@ -28,7 +35,7 @@ struct LoginView: View {
                 endPoint: .bottomTrailing
             )
             .ignoresSafeArea()
-
+            
             ScrollView {
                 VStack(spacing: 30) {
                     // App Logo/Title
@@ -37,18 +44,18 @@ struct LoginView: View {
                             .font(.system(size: 80))
                             .foregroundColor(.white)
                             .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
-
+                        
                         Text("MTB Rider")
                             .font(.largeTitle)
                             .fontWeight(.bold)
                             .foregroundColor(.white)
-
+                        
                         Text("Track your mountain biking adventures")
                             .font(.subheadline)
                             .foregroundColor(.white.opacity(0.9))
                     }
                     .padding(.top, 60)
-
+                    
                     // Login Form
                     VStack(spacing: 20) {
                         VStack(alignment: .leading, spacing: 8) {
@@ -56,7 +63,7 @@ struct LoginView: View {
                                 .font(.subheadline)
                                 .fontWeight(.semibold)
                                 .foregroundColor(.white.opacity(0.9))
-
+                            
                             TextField("Enter your email", text: $email)
                                 .padding()
                                 .background(Color.white.opacity(0.9))
@@ -64,19 +71,19 @@ struct LoginView: View {
                                 .autocapitalization(.none)
                                 .keyboardType(.emailAddress)
                         }
-
+                        
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Password")
                                 .font(.subheadline)
                                 .fontWeight(.semibold)
                                 .foregroundColor(.white.opacity(0.9))
-
+                            
                             SecureField("Enter your password", text: $password)
                                 .padding()
                                 .background(Color.white.opacity(0.9))
                                 .cornerRadius(12)
                         }
-
+                        
                         // Login Button
                         Button(action: signIn) {
                             HStack {
@@ -99,10 +106,10 @@ struct LoginView: View {
                         }
                         .disabled(authService.isLoading || !isFormValid)
                         .opacity((authService.isLoading || !isFormValid) ? 0.6 : 1.0)
-
+                        
                     }
                     .padding(.horizontal, 30)
-
+                    
                     // Divider
                     HStack {
                         Rectangle()
@@ -118,18 +125,18 @@ struct LoginView: View {
                             .frame(height: 1)
                     }
                     .padding(.horizontal, 30)
-
+                    
                     // Sign in with Apple
                     AppleSignInButton(onComplete: onCompleteAppleSignin)
                         .padding(.horizontal, 30)
-
+                    
                     Spacer(minLength: 40)
-
+                    
                     // Sign Up Link
                     VStack(spacing: 10) {
                         Text("Don't have an account?")
                             .foregroundColor(.white.opacity(0.9))
-
+                        
                         Button("Sign Up") {
                             showingSignUp = false
                         }
@@ -154,6 +161,11 @@ struct LoginView: View {
             Button("OK") { }
         } message: {
             Text(alertMessage)
+        }
+        
+        //go to the feed if gotToFeed=true
+        .navigationDestination(isPresented: $goToFeed) {
+            FeedView()
         }
     }
 

@@ -17,7 +17,10 @@ from db.user.insertNewUser import insertNewUser, upload_profile_picture
 from db.user.upsertUser import upsertNewUser
 from db.user.getUser import getUserByEmail
 
-APPLE_SIGNIN_AUDIENCE = os.getenv("APPLE_SIGNIN_AUDIENCE", "com.thomas.mtb-rider")
+APPLE_SIGNIN_AUDIENCE = os.getenv("APPLE_SIGNIN_AUDIENCE", None)
+
+if (not APPLE_SIGNIN_AUDIENCE) or (APPLE_SIGNIN_AUDIENCE == "no_service_id"):
+    raise Exception("WARNING: APPLE_SIGNIN_AUDIENCE is not set correctly. Apple Sign In may fail.")
 
 @authBP.route('/register', methods=['POST'])
 def registerNewUserRoute():
@@ -230,6 +233,8 @@ def appleSignInRoute():
         email = data.get("email")
         full_name = data.get("full_name")
 
+        print(f"received apple sign-in request: identity token: {identity_token}, apple_user_id: {apple_user_id}, email: {email}, full_name: {full_name}")
+
         if not identity_token or not apple_user_id:
             return jsonify({"msg": "Missing identity_token or apple_user_id"}), 400
 
@@ -278,6 +283,7 @@ def appleSignInRoute():
                 "options": {
                     "data": {
                         "firstname": full_name or "",
+                        "lastname": "",
                         "login_provider": "apple",
                         "apple_user_id": apple_user_id,
                         "apple_email": email if email else ""
@@ -303,11 +309,36 @@ def appleSignInRoute():
 
         user = response.user
 
+        # Fetch user profile from database
+        try:
+            user_profile = getUser(user.id)
+            if not user_profile:
+                # For new users, profile might not be fully populated yet
+                user_profile = {
+                    "firstname": full_name or "Apple User",
+                    "lastname": "",
+                    "nationality": "Antarctica",
+                    "profile_image_url": "",
+                    "bio": "Riding every single day",
+                    "location": "Antarctica"
+                }
+        except Exception as e:
+            print(f"Error retrieving user profile: {e}")
+            user_profile = {
+                "firstname": full_name or "Apple User",
+                "lastname": "",
+                "nationality": "Antarctica",
+                "profile_image_url": "",
+                "bio": "Riding every single day",
+                "location": "Antarctica"
+            }
+
         user_dict = {
             "id": user.id,
             "email": user.email,
-            **(user.user_metadata or {})
+            **(user_profile or {})
         }
+
 
         response_data = {
             "msg": "Apple login successful",
@@ -316,8 +347,9 @@ def appleSignInRoute():
             "refresh_token": refresh_token,
         }
 
-        if is_new_user:
-            response_data["is_new_user"] = True
+        response_data["is_new_user"] = is_new_user
+
+        print("sending is new user: ", is_new_user)
 
         # Send response
         resp = make_response(jsonify(response_data), 200)

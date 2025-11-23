@@ -1,7 +1,8 @@
+from typing import Optional
 from werkzeug.datastructures import FileStorage
 from db.createClient import supabase
 
-def insertNewUser(user_id: str, email: str, firstname: str, lastname: str, nationality: str, profile_image_url :str="", bio :str ="", location :str = "Antarctica"):
+def insertNewUser(user_id: str, email: str, firstname: str, lastname: str, nationality: str="Banana country", profile_image_url :str="", bio :str ="Riding every single day", location :str = "Antarctica"):
     """
     Inserts a new user into the 'users' table in Supabase.
     
