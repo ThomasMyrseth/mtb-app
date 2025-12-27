@@ -4,18 +4,19 @@ from flask import request, jsonify, make_response, Blueprint
 from flask import request, jsonify
 from supabase import AuthApiError
 import jwt
-from jwt import PyJWKClient
+import secrets
+import requests
+from jwt.algorithms import RSAAlgorithm
 
 from auth.tokenUtils import requireSupabaseAuth
 from db.createClient import supabase
-from db.user.getUser import checkIfUserExists, getUser
+from db.user.getUser import getUser
 
 authBP = Blueprint('auth', __name__, url_prefix='/auth')
 
 
 from db.user.insertNewUser import insertNewUser, upload_profile_picture
 from db.user.upsertUser import upsertNewUser
-from db.user.getUser import getUserByEmail
 
 APPLE_SIGNIN_AUDIENCE = os.getenv("APPLE_SIGNIN_AUDIENCE", None)
 
@@ -240,14 +241,21 @@ def appleSignInRoute():
 
         # 1. VERIFY APPLE JWT SIGNATURE
         apple_keys_url = "https://appleid.apple.com/auth/keys"
-        jwks_client = PyJWKClient(apple_keys_url)
-        signing_key = jwks_client.get_signing_key_from_jwt(identity_token)
+        
+
+        jwks = requests.get(apple_keys_url, timeout=5).json()
+
+        unverified_header = jwt.get_unverified_header(identity_token)
+        kid = unverified_header["kid"]
+
+        key = next(k for k in jwks["keys"] if k["kid"] == kid)
+        public_key = RSAAlgorithm.from_jwk(key)
 
         decoded = jwt.decode(
             identity_token,
-            signing_key.key,
+            public_key,
             algorithms=["RS256"],
-            audience=APPLE_SIGNIN_AUDIENCE,   # IMPORTANT
+            audience=APPLE_SIGNIN_AUDIENCE,
             issuer="https://appleid.apple.com"
         )
 
@@ -279,7 +287,7 @@ def appleSignInRoute():
 
             response = supabase.auth.sign_up({
                 "email": apple_email,
-                "password": apple_user_id,
+                "password": secrets.token_urlsafe(32),       
                 "options": {
                     "data": {
                         "firstname": full_name or "",
@@ -355,7 +363,7 @@ def appleSignInRoute():
         resp = make_response(jsonify(response_data), 200)
 
         resp.set_cookie(
-            "refresh_token",
+            # "refresh_token",
             refresh_token,
             secure=True,
             httponly=True,

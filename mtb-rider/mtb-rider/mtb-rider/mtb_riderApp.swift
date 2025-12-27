@@ -30,6 +30,10 @@ struct mtb_riderApp: App {
             }
             else {
                 OnboardingWrapperView()
+                    .environmentObject(authService)
+                    .environmentObject(newLocationManager)
+                    .environmentObject(rideService)
+                    .environmentObject(databaseService)
             }
         }
     }

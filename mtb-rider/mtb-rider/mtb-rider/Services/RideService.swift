@@ -178,7 +178,7 @@ class RideService: ObservableObject {
             )
 
             switch result {
-            case .success(let post):
+            case .success(_):
                 print("✅ Ride uploaded successfully")
                 self.currentRide = nil
 

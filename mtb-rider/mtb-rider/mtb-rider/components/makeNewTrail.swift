@@ -175,7 +175,7 @@ struct MakeNewTrailPublicView: View {
             // Create trail coordinates from rideData
             let coordinates = context.rideData.map { [$0.longitude, $0.latitude] }
 
-            let post = try await uploadRideAndNewTrail(
+            _ = try await uploadRideAndNewTrail(
                 trailName: trailName,
                 trailDescription: trailDescription,
                 difficulty: difficulty,

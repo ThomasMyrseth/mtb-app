@@ -10,7 +10,7 @@ struct LoginView: View {
     @State private var alertMessage = ""
     @State private var continueSignup :Bool = false
     @State private var showContinueSignup = false
-    
+    @State private var goToFeed :Bool = false
     
     func onCompleteAppleSignin(user: String?, fullname: String?, isNewUser: Bool) {
         self.continueSignup = isNewUser
