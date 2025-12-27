@@ -1,9 +1,5 @@
-import os
 import logging
-from turtle import pos
-from typing import List, Dict, Optional, Any
-
-from click import group
+from typing import List, Dict, Any
 from db.createClient import supabase
 
 def getMyRides(user_id: str) -> List[Dict[str, Any]]:

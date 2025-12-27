@@ -1,5 +1,3 @@
-from operator import ge
-from turtle import up
 from flask import request, jsonify, Blueprint
 from flask import request, jsonify
 from auth.tokenUtils import requireSupabaseAuth

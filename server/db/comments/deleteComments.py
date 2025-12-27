@@ -1,9 +1,3 @@
-import os
-import logging
-from turtle import pos
-from typing import List, Dict, Optional, Any
-
-from click import group
 from db.createClient import supabase
 
 
