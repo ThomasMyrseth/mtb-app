@@ -89,6 +89,37 @@ class AuthService: ObservableObject {
         print("✅ User signed out successfully")
     }
 
+    func signInWithApple(identityToken: String, appleUserId: String, email: String, fullName: String) async throws -> (User, Bool) {
+        isLoading = true
+        defer { isLoading = false }
+
+        do {
+            print("signing in with apple: identityToken: \(identityToken), userid: \(appleUserId), email: \(email), fullName: \(fullName)")
+            let response = try await apiService.appleSignin(
+                identityToken: identityToken,
+                appleUserId: appleUserId,
+                email: email,
+                fullName: fullName
+            )
+
+            let user = response.user
+            let isNewUser = response.is_new_user ?? false
+
+            await MainActor.run {
+                self.currentUser = user
+                if (!isNewUser) {
+                    self.isAuthenticated = true
+                }
+            }
+
+            return (user, isNewUser)
+
+        } catch {
+            print("❌ Apple sign in failed: \(error)")
+            throw AuthError.signInFailed
+        }
+    }
+
 
     // MARK: - Private Methods
 

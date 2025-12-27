@@ -178,8 +178,8 @@ class RideService: ObservableObject {
             )
 
             switch result {
-            case .success(let post):
-                print("✅ Ride uploaded successfully: \(post)")
+            case .success(_):
+                print("✅ Ride uploaded successfully")
                 self.currentRide = nil
 
             case .noTrailsDetected:
@@ -255,7 +255,6 @@ class RideService: ObservableObject {
             // Update ride statistics (this will will also update currentLocation)
             print("updating topspeed and distance")
             updateRideStatistics(with: location)
-            print("✅ Inserted location \(location.coordinate.latitude), \(location.coordinate.longitude) into database")
 
         } catch {
             print("❌ Failed to save location data: \(error)")

@@ -320,7 +320,6 @@ struct RecentRidesSection: View {
     let onUserTap: (User) -> Void
 
     var body: some View {
-        print("received posts: \(posts)")
         
         return VStack(alignment: .leading, spacing: 16) {
             HStack {

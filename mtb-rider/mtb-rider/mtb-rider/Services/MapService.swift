@@ -34,8 +34,6 @@ class MapService: ObservableObject {
         
         let nearbyRideData = try await APIService.shared.fetchNearbyRides(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude, radius: 1000)
         
-        print("mapservoce ridedata: \(nearbyRideData.count)")
-        
         return nearbyRideData
     }
 

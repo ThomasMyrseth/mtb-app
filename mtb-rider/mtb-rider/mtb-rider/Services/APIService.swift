@@ -11,7 +11,7 @@ protocol Uploadable {}
 class APIService: ObservableObject {
     static let shared = APIService()
 
-    private let baseURL = "http://10.52.232.232:8080"
+    private let baseURL = "http://127.0.0.1:8080"
     @Published var accessToken: String?
     @Published var refreshToken: String?
 
@@ -278,6 +278,33 @@ class APIService: ObservableObject {
 
         return response
     }
+    
+    func appleSignin(identityToken :String, appleUserId :String, email: String, fullName :String) async throws -> AppleLoginResponse {
+        let endpoint = "/auth/apple"
+        let body = ["identity_token": identityToken, "apple_user_id": appleUserId, "email": email, "full_name": fullName]
+        let data = try JSONSerialization.data(withJSONObject: body)
+        let response :AppleLoginResponse = try await makeRequest(
+            endpoint: endpoint,
+            method: .POST,
+            body: data,
+            responseType: AppleLoginResponse.self,
+            requiresAuth: false
+        )
+        
+        // Store the access token
+        await MainActor.run {
+            self.accessToken = response.access_token
+            self.refreshToken = response.refresh_token
+            self.saveTokensToKeychain()
+        }
+        
+        //get the currentUser as soon as we have registered
+        let user = try await getCurrentUser()
+        Cache.shared.currentUser = user
+        
+        return response
+    }
+    
 
     func logout() {
         accessToken = nil
@@ -469,7 +496,7 @@ class APIService: ObservableObject {
         return try await makeRequest(endpoint: endpoint, responseType: User.self)
     }
     
-    func updateProfile(firstname: String, lastname :String, bio: String, nationality: String, location: String, imageURI :URL) async throws {
+    func updateProfile(firstname: String, lastname :String, bio: String, nationality: String, location: String, imageURI :URL?) async throws {
         let endpoint = "/user/"
         let form: [String: String] = [
             "firstname": firstname,
@@ -478,7 +505,8 @@ class APIService: ObservableObject {
             "nationality": nationality,
             "location": location
         ]
-        let _: EmptyResponse = try await makeMultipartRequest(endpoint: endpoint, method: .PUT, formFields: form, files: [imageURI], responseType: EmptyResponse.self)
+        let files = imageURI != nil ? [imageURI!] : []
+        let _: EmptyResponse = try await makeMultipartRequest(endpoint: endpoint, method: .PUT, formFields: form, files: files, responseType: EmptyResponse.self)
     }
 
 
@@ -931,6 +959,15 @@ struct LoginResponse: Codable {
     let access_token: String
     let refresh_token: String?
 }
+
+struct AppleLoginResponse: Codable {
+    let msg: String
+    let user: User
+    let access_token: String
+    let refresh_token: String?
+    let is_new_user: Bool?
+}
+
 
 
 enum LeaderboardTimeframe: String, CaseIterable {

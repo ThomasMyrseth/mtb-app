@@ -1,17 +1,27 @@
 
-from weakref import ref
+import os
 from flask import request, jsonify, make_response, Blueprint
 from flask import request, jsonify
 from supabase import AuthApiError
+import jwt
+import secrets
+import requests
+from jwt.algorithms import RSAAlgorithm
 
+from auth.tokenUtils import requireSupabaseAuth
 from db.createClient import supabase
 from db.user.getUser import getUser
 
 authBP = Blueprint('auth', __name__, url_prefix='/auth')
 
 
-from db.user.insertNewUser import insertNewUser
-from db.user.getUser import getUserByEmail
+from db.user.insertNewUser import insertNewUser, upload_profile_picture
+from db.user.upsertUser import upsertNewUser
+
+APPLE_SIGNIN_AUDIENCE = os.getenv("APPLE_SIGNIN_AUDIENCE", None)
+
+if (not APPLE_SIGNIN_AUDIENCE) or (APPLE_SIGNIN_AUDIENCE == "no_service_id"):
+    raise Exception("WARNING: APPLE_SIGNIN_AUDIENCE is not set correctly. Apple Sign In may fail.")
 
 @authBP.route('/register', methods=['POST'])
 def registerNewUserRoute():
@@ -211,3 +221,204 @@ def loginRoute():
     )
     return resp
 
+
+@authBP.route('/apple', methods=['POST'])
+def appleSignInRoute():
+
+    is_new_user :bool = False
+
+    try:
+        data = request.get_json()
+        identity_token = data.get("identity_token")
+        apple_user_id = data.get("apple_user_id")
+        email = data.get("email")
+        full_name = data.get("full_name")
+
+        print(f"received apple sign-in request: identity token: {identity_token}, apple_user_id: {apple_user_id}, email: {email}, full_name: {full_name}")
+
+        if not identity_token or not apple_user_id:
+            return jsonify({"msg": "Missing identity_token or apple_user_id"}), 400
+
+        # 1. VERIFY APPLE JWT SIGNATURE
+        apple_keys_url = "https://appleid.apple.com/auth/keys"
+        
+
+        jwks = requests.get(apple_keys_url, timeout=5).json()
+
+        unverified_header = jwt.get_unverified_header(identity_token)
+        kid = unverified_header["kid"]
+
+        key = next(k for k in jwks["keys"] if k["kid"] == kid)
+        public_key = RSAAlgorithm.from_jwk(key)
+
+        decoded = jwt.decode(
+            identity_token,
+            public_key,
+            algorithms=["RS256"],
+            audience=APPLE_SIGNIN_AUDIENCE,
+            issuer="https://appleid.apple.com"
+        )
+
+        # Extract the real Apple user ID
+        real_apple_sub = decoded["sub"]
+
+        if real_apple_sub != apple_user_id:
+            return jsonify({"msg": "Invalid Apple user ID"}), 401
+
+        # 2. CHECK IF USER ALREADY EXISTS IN SUPABASE AUTH
+        # Try to find user by apple_user_id using sign_in_with_password
+        # Use apple_user_id as both email and password for Apple users
+        apple_email = f"{apple_user_id}@appleid.private"
+
+        try:
+            # Try to sign in existing user
+            response = supabase.auth.sign_in_with_password({
+                "email": apple_email,
+                "password": apple_user_id
+            })
+            # User exists - successful login
+            is_new_user = False
+            print(f"Existing Apple user logged in: {response.user.id}")
+
+        except AuthApiError as auth_err:
+            # User doesn't exist - create new account
+            is_new_user = True
+            print(f"Creating new Apple user with email: {apple_email}")
+
+            response = supabase.auth.sign_up({
+                "email": apple_email,
+                "password": secrets.token_urlsafe(32),       
+                "options": {
+                    "data": {
+                        "firstname": full_name or "",
+                        "lastname": "",
+                        "login_provider": "apple",
+                        "apple_user_id": apple_user_id,
+                        "apple_email": email if email else ""
+                    }
+                }
+            })
+
+            user_id = response.user.id
+
+            try:
+                # Store actual email if provided, otherwise use apple private email
+                user_email = email if email else apple_email
+                insertNewUser(user_id=user_id, email=user_email, firstname=full_name or "Apple User", lastname="")
+            except Exception as e:
+                print(f"Error inserting new user in DB: {e}")
+                return jsonify({"msg": "Error inserting new user", "error": str(e)}), 500
+            print(f"New Apple user registered: {user_id}")
+
+        session = response.session
+        access_token = session.access_token
+        refresh_token = session.refresh_token
+        expires_in = session.expires_in
+
+        user = response.user
+
+        # Fetch user profile from database
+        try:
+            user_profile = getUser(user.id)
+            if not user_profile:
+                # For new users, profile might not be fully populated yet
+                user_profile = {
+                    "firstname": full_name or "Apple User",
+                    "lastname": "",
+                    "nationality": "Antarctica",
+                    "profile_image_url": "",
+                    "bio": "Riding every single day",
+                    "location": "Antarctica"
+                }
+        except Exception as e:
+            print(f"Error retrieving user profile: {e}")
+            user_profile = {
+                "firstname": full_name or "Apple User",
+                "lastname": "",
+                "nationality": "Antarctica",
+                "profile_image_url": "",
+                "bio": "Riding every single day",
+                "location": "Antarctica"
+            }
+
+        user_dict = {
+            "id": user.id,
+            "email": user.email,
+            **(user_profile or {})
+        }
+
+
+        response_data = {
+            "msg": "Apple login successful",
+            "user": user_dict,
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+        }
+
+        response_data["is_new_user"] = is_new_user
+
+        print("sending is new user: ", is_new_user)
+
+        # Send response
+        resp = make_response(jsonify(response_data), 200)
+
+        resp.set_cookie(
+            # "refresh_token",
+            refresh_token,
+            secure=True,
+            httponly=True,
+            samesite="lax",
+            max_age=expires_in * 2
+        )
+
+        return resp
+
+    except Exception as e:
+        print("Apple auth error:", e)
+        return jsonify({"msg": "Apple authentication failed", "error": str(e)}), 500
+    
+
+@authBP.route('/apple/continue', methods=['POST'])
+@requireSupabaseAuth
+def completeSignupRoute():
+    """
+    This route is called after a new user registers via Apple Sign In.
+    It allows the user to complete their profile by providing additional information.
+    """
+    data = request.get_json()
+    user_id = request.uid
+    firstname = data.get("firstname", None)
+    lastname = data.get("lastname", None)
+    nationality = data.get("nationality", None)
+    location = data.get("location", None)
+    bio = data.get("bio", None)
+    profile_picture = request.files.get("profile_picture", None)
+
+    if not firstname or not lastname:
+        return jsonify({"msg": "Missing required fields"}), 400
+    
+    #first upload the profile picture if provided
+    if profile_picture:
+        try:
+            profile_picture_url = upload_profile_picture(user_id, profile_picture)
+        except Exception as e:
+            print(f"Error uploading profile picture: {e}")
+            return jsonify({"msg": "Error uploading profile picture", "error": str(e)}), 500
+        
+    #insert the user
+    try:
+        upsertNewUser(
+            user_id=user_id,
+            email="",
+            firstname=firstname,
+            lastname=lastname,
+            nationality=nationality,
+            location=location,
+            bio=bio,
+            profile_image_url=profile_picture_url
+        )
+    except Exception as e:
+        print(f"Error upserting new user in DB: {e}")
+        return jsonify({"msg": "Error upserting new user", "error": str(e)}), 500
+    
+    return jsonify({"msg": "Signup completed successfully"}), 200

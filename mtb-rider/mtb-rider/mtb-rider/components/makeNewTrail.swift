@@ -175,7 +175,7 @@ struct MakeNewTrailPublicView: View {
             // Create trail coordinates from rideData
             let coordinates = context.rideData.map { [$0.longitude, $0.latitude] }
 
-            let post = try await uploadRideAndNewTrail(
+            _ = try await uploadRideAndNewTrail(
                 trailName: trailName,
                 trailDescription: trailDescription,
                 difficulty: difficulty,
@@ -184,7 +184,7 @@ struct MakeNewTrailPublicView: View {
                 context: context
             )
 
-            print("✅ Successfully created trail and uploaded ride: \(post)")
+            print("✅ Successfully created trail and uploaded ride")
 
             // Dismiss all sheets to return to feed
             await MainActor.run {

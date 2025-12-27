@@ -273,16 +273,13 @@ struct EditProfileView: View {
 
             Task {
                 do {
-                    // Use selected image if available, otherwise use a placeholder or existing URL
-                    let imageURI = selectedImageURL ?? URL(fileURLWithPath: "")
-
                     try await APIService.shared.updateProfile(
                         firstname: firstName,
                         lastname: lastName,
                         bio: bio,
                         nationality: nationality,
                         location: location,
-                        imageURI: imageURI
+                        imageURI: selectedImageURL
                     )
 
                     await MainActor.run {
