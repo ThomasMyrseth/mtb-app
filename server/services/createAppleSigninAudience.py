@@ -1,5 +1,8 @@
 import os
 import logging
+from dotenv import load_dotenv
+
+load_dotenv()
 
 APPLE_SIGNIN_AUDIENCE = None
 
