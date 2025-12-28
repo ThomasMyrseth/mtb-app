@@ -1,6 +1,4 @@
-import os
 import logging
-from db.createClient import supabase
 from flask import request, jsonify, make_response
 from functools import wraps
 from gotrue.errors import AuthApiError

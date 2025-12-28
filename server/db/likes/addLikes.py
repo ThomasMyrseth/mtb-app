@@ -1,14 +1,8 @@
-import os
-import logging
-from turtle import pos
-from typing import List, Dict, Optional, Any
-import uuid
-
-from click import group
-from db.createClient import supabase
+from db.createClient import get_supabase
 
 
 def addLikeToPost(rideId :str, likedByUserId: str): #rideId is the same as postId
+    supabase = get_supabase()
 
     try:
         response = supabase.rpc("add_like", { #will also update totalLikes correctly

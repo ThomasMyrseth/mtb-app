@@ -1,16 +1,18 @@
-
-import os
 from flask import request, jsonify, make_response, Blueprint
 from flask import request, jsonify
 from supabase import AuthApiError
 import jwt
 import secrets
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from jwt.algorithms import RSAAlgorithm
+import logging
 
 from auth.tokenUtils import requireSupabaseAuth
-from db.createClient import supabase
+from db.createClient import get_supabase
 from db.user.getUser import getUser
+from services.createAppleSigninAudience import get_apple_audience
 
 authBP = Blueprint('auth', __name__, url_prefix='/auth')
 
@@ -18,10 +20,25 @@ authBP = Blueprint('auth', __name__, url_prefix='/auth')
 from db.user.insertNewUser import insertNewUser, upload_profile_picture
 from db.user.upsertUser import upsertNewUser
 
-APPLE_SIGNIN_AUDIENCE = os.getenv("APPLE_SIGNIN_AUDIENCE", None)
+supabase = get_supabase()
+APPLE_SIGNIN_AUDIENCE = get_apple_audience()
 
-if (not APPLE_SIGNIN_AUDIENCE) or (APPLE_SIGNIN_AUDIENCE == "no_service_id"):
-    raise Exception("WARNING: APPLE_SIGNIN_AUDIENCE is not set correctly. Apple Sign In may fail.")
+# Configure logger
+logger = logging.getLogger(__name__)
+
+def create_requests_session_with_retry():
+    """Create a requests session with retry logic for network resilience"""
+    session = requests.Session()
+    retry_strategy = Retry(
+        total=3,
+        backoff_factor=1,
+        status_forcelist=[429, 500, 502, 503, 504],
+        allowed_methods=["GET"]
+    )
+    adapter = HTTPAdapter(max_retries=retry_strategy)
+    session.mount("http://", adapter)
+    session.mount("https://", adapter)
+    return session
 
 @authBP.route('/register', methods=['POST'])
 def registerNewUserRoute():
@@ -241,28 +258,71 @@ def appleSignInRoute():
 
         # 1. VERIFY APPLE JWT SIGNATURE
         apple_keys_url = "https://appleid.apple.com/auth/keys"
-        
 
-        jwks = requests.get(apple_keys_url, timeout=5).json()
+        logger.info(f"Fetching Apple public keys from {apple_keys_url}")
 
-        unverified_header = jwt.get_unverified_header(identity_token)
-        kid = unverified_header["kid"]
+        try:
+            session = create_requests_session_with_retry()
+            response = session.get(apple_keys_url, timeout=10)
+            response.raise_for_status()
+            jwks = response.json()
+            logger.info("Successfully fetched Apple public keys")
+        except requests.exceptions.ConnectionError as conn_err:
+            logger.error(f"DNS/Connection error when fetching Apple keys: {conn_err}")
+            return jsonify({
+                "msg": "Network error: Unable to verify Apple credentials",
+                "error": "DNS resolution or connection failed",
+                "details": str(conn_err)
+            }), 503
+        except requests.exceptions.Timeout as timeout_err:
+            logger.error(f"Timeout when fetching Apple keys: {timeout_err}")
+            return jsonify({
+                "msg": "Network timeout: Unable to verify Apple credentials",
+                "error": str(timeout_err)
+            }), 504
+        except requests.exceptions.RequestException as req_err:
+            logger.error(f"Request error when fetching Apple keys: {req_err}")
+            return jsonify({
+                "msg": "Failed to fetch Apple verification keys",
+                "error": str(req_err)
+            }), 503
+        except Exception as fetch_err:
+            logger.error(f"Unexpected error fetching Apple keys: {fetch_err}")
+            return jsonify({
+                "msg": "Unexpected error verifying Apple credentials",
+                "error": str(fetch_err)
+            }), 500
 
-        key = next(k for k in jwks["keys"] if k["kid"] == kid)
-        public_key = RSAAlgorithm.from_jwk(key)
+        try:
+            unverified_header = jwt.get_unverified_header(identity_token)
+            kid = unverified_header["kid"]
 
-        decoded = jwt.decode(
-            identity_token,
-            public_key,
-            algorithms=["RS256"],
-            audience=APPLE_SIGNIN_AUDIENCE,
-            issuer="https://appleid.apple.com"
-        )
+            key = next(k for k in jwks["keys"] if k["kid"] == kid)
+            public_key = RSAAlgorithm.from_jwk(key)
+
+            decoded = jwt.decode(
+                identity_token,
+                public_key,
+                algorithms=["RS256"],
+                audience=APPLE_SIGNIN_AUDIENCE,
+                issuer="https://appleid.apple.com"
+            )
+            logger.info("Successfully verified Apple JWT signature")
+        except jwt.InvalidTokenError as jwt_err:
+            logger.error(f"Invalid Apple JWT: {jwt_err}")
+            return jsonify({"msg": "Invalid Apple identity token", "error": str(jwt_err)}), 401
+        except StopIteration:
+            logger.error(f"Key ID {kid} not found in Apple's public keys")
+            return jsonify({"msg": "Invalid key ID in Apple token"}), 401
+        except Exception as verify_err:
+            logger.error(f"Error verifying Apple JWT: {verify_err}")
+            return jsonify({"msg": "Failed to verify Apple token", "error": str(verify_err)}), 500
 
         # Extract the real Apple user ID
         real_apple_sub = decoded["sub"]
 
         if real_apple_sub != apple_user_id:
+            logger.error(f"Apple user ID mismatch: {real_apple_sub} != {apple_user_id}")
             return jsonify({"msg": "Invalid Apple user ID"}), 401
 
         # 2. CHECK IF USER ALREADY EXISTS IN SUPABASE AUTH
@@ -363,7 +423,7 @@ def appleSignInRoute():
         resp = make_response(jsonify(response_data), 200)
 
         resp.set_cookie(
-            # "refresh_token",
+            "refresh_token",
             refresh_token,
             secure=True,
             httponly=True,
@@ -374,7 +434,7 @@ def appleSignInRoute():
         return resp
 
     except Exception as e:
-        print("Apple auth error:", e)
+        logger.error(f"Apple auth error: {e}", exc_info=True)
         return jsonify({"msg": "Apple authentication failed", "error": str(e)}), 500
     
 

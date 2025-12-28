@@ -1,10 +1,8 @@
-import os
 import logging
-from turtle import pos
-from typing import List, Dict, Optional, Any
+from typing import List, Dict, Any
+from db.createClient import get_supabase
 
-from click import group
-from db.createClient import supabase
+supabase = get_supabase()
 
 def getMyRides(user_id: str) -> List[Dict[str, Any]]:
     """
@@ -17,6 +15,7 @@ def getMyRides(user_id: str) -> List[Dict[str, Any]]:
     Returns:
         List of Post dictionaries with nested user, ride, and rideData structure
     """
+    
     try:
         resp = supabase.rpc('get_my_posts', {'input_user_id': user_id, 'number_of_posts': 20, 'post_offset': 0}).execute()
         posts = resp.data or []
