@@ -1,4 +1,5 @@
 from flask import request, jsonify, Blueprint
+import logging
 from auth.tokenUtils import requireSupabaseAuth
 from serverRoutes import user
 from services.osmService import OSMService
@@ -45,14 +46,14 @@ def sync_trails_in_bounds():
     try:
         # Fetch trails from OpenStreetMap with bounds
         osm_trails = OSMService.fetch_trails_in_bounds(bounds)
-    
+
         if not osm_trails:
             return jsonify({
                 "success": False,
                 "message": "No trails found from OpenStreetMap in specified area"
             }), 404
     except Exception as e:
-        print(f"Error fetching trails from OSM: {e}")
+        logging.error(f"Error fetching trails from OSM: {e}")
         return jsonify({
             "success": False,
             "message": "Error fetching trails from OpenStreetMap",
@@ -64,9 +65,9 @@ def sync_trails_in_bounds():
     try:
         # Insert trails into database
         result = TrailOperations.insert_trails(osm_trails)
-            
+
     except Exception as e:
-        print(f"Error inserting trails: {e}")
+        logging.error(f"Error inserting trails: {e}")
         return jsonify({
             "success": False,
             "message": "Error inserting trails into database",
@@ -108,9 +109,9 @@ def get_trail(trail_id):
             "success": True,
             "trail": trail
         }), 200
-        
+
     except Exception as e:
-        print(f"Error fetching trail {trail_id}: {e}")
+        logging.error(f"Error fetching trail {trail_id}: {e}")
         return jsonify({
             "success": False,
             "message": "Error fetching trail",
@@ -189,7 +190,7 @@ def create_trail():
         }), 201
 
     except Exception as e:
-        print(f"Error creating trail: {e}")
+        logging.error(f"Error creating trail: {e}")
         return jsonify({
             "success": False,
             "message": "Error creating trail",
@@ -269,7 +270,7 @@ def create_trail_with_ride(user_id):
         try:
             user = getUser(user_id)
         except Exception as e:
-            print(f"⚠️ Warning: Failed to fetch user data: {e}")
+            logging.error(f"Failed to fetch user data for user {user_id}: {e}")
             return jsonify({"msg": "Trail and ride created but failed to fetch user data", "error": str(e)}), 500
 
         # Return Post response
@@ -283,7 +284,7 @@ def create_trail_with_ride(user_id):
         }), 201
 
     except Exception as e:
-        print(f"💥 Error creating trail with ride: {e}")
+        logging.error(f"Error creating trail with ride: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({
@@ -331,9 +332,9 @@ def update_trail(trail_id):
             "trail": trail,
             "message": "Trail updated successfully"
         }), 200
-        
+
     except Exception as e:
-        print(f"Error updating trail {trail_id}: {e}")
+        logging.error(f"Error updating trail {trail_id}: {e}")
         return jsonify({
             "success": False,
             "message": "Error updating trail",
@@ -357,9 +358,9 @@ def delete_trail(trail_id):
             "success": True,
             "message": "Trail deleted successfully"
         }), 200
-        
+
     except Exception as e:
-        print(f"Error deleting trail {trail_id}: {e}")
+        logging.error(f"Error deleting trail {trail_id}: {e}")
         return jsonify({
             "success": False,
             "message": "Error deleting trail",
@@ -424,9 +425,9 @@ def get_nearby_trails():
             "search_center": {"lng": lng, "lat": lat},
             "search_radius_meters": distance
         }), 200
-        
+
     except Exception as e:
-        print(f"Error fetching nearby trails: {e}")
+        logging.error(f"Error fetching nearby trails at [{lng}, {lat}]: {e}")
         return jsonify({
             "success": False,
             "message": "Error fetching nearby trails",
@@ -489,12 +490,12 @@ def get_trails_in_bounds():
                 "northeast": {"lng": ne_lng, "lat": ne_lat}
             }
         }), 200
-        
+
     except Exception as e:
-        print(f"Error fetching trails in bounds: {e}")
+        logging.error(f"Error fetching trails in bounds: {e}")
         return jsonify({
             "success": False,
-            "message": "Error fetching trails in bounds", 
+            "message": "Error fetching trails in bounds",
             "error": str(e)
         }), 500
     
@@ -540,7 +541,7 @@ def detect_trails_for_ride():
             "buffer_meters": buffer_meters
         }), 200
     except Exception as e:
-        print(f"Error detecting trails for ride: {e}")
+        logging.error(f"Error detecting trails for ride: {e}")
         return jsonify({
             "success": False,
             "message": "Error detecting trails for ride",
@@ -562,7 +563,7 @@ def getTrailsIHaveRidden():
         trails = RidesAtTrailsOperations.getTrailsIHaveRidden(user_id, limit)
         return jsonify(trails), 200
     except Exception as e:
-        print(f"❌ Error fetching trails ridden by user {user_id}: {e}")
+        logging.error(f"Error fetching trails ridden by user {user_id}: {e}")
         return jsonify({
             "success": False,
             "message": "Error fetching trails ridden by user",
@@ -582,7 +583,7 @@ def get_all_trail_names():
         print(f"✅ Returning {len(trail_names)} trail names")
         return jsonify(trail_names), 200
     except Exception as e:
-        print(f"❌ Error fetching trail names: {e}")
+        logging.error(f"Error fetching trail names: {e}")
         return jsonify({
             "success": False,
             "message": "Error fetching trail names",

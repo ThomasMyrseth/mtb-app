@@ -1,4 +1,5 @@
 from flask import request, jsonify, Blueprint
+import logging
 from auth.tokenUtils import requireSupabaseAuth
 
 from db.followersAndFollowing.getFollowers import getFollowersOf
@@ -19,7 +20,7 @@ def get_followers():
             raise ValueError("Followers data is None")
         return jsonify(followers), 200
     except Exception as e:
-        print(f"Error retrieving followers: {e}")
+        logging.error(f"Error retrieving followers for user {request.uid}: {e}")
         return jsonify({"msg": "Error retrieving followers", "error": str(e)}), 500
 
 @follow.route('/following', methods=['GET'])
@@ -32,7 +33,7 @@ def get_following():
             raise ValueError("Following data is None")
         return jsonify(following), 200
     except Exception as e:
-        print(f"Error retrieving following: {e}")
+        logging.error(f"Error retrieving following for user {request.uid}: {e}")
         return jsonify({"msg": "Error retrieving following", "error": str(e)}), 500
 
 @follow.route('/follow', methods=['POST'])
@@ -51,9 +52,9 @@ def follow_user():
             "msg": "Successfully followed user",
             "relationship": result
         }), 201
-        
+
     except Exception as e:
-        print(f"Error following user: {e}")
+        logging.error(f"Error following user {user_to_follow_id}: {e}")
         return jsonify({"msg": "Error following user", "error": str(e)}), 500
 
 @follow.route('/unfollow', methods=['DELETE'])
@@ -69,9 +70,9 @@ def unfollow_user():
         
         result = removeFollowing(user_id, user_to_unfollow_id)
         return jsonify(result), 200
-        
+
     except Exception as e:
-        print(f"Error unfollowing user: {e}")
+        logging.error(f"Error unfollowing user {user_to_unfollow_id}: {e}")
         return jsonify({"msg": "Error unfollowing user", "error": str(e)}), 500
 
 @follow.route('/followers/<follower_id>', methods=['DELETE'])
@@ -83,9 +84,9 @@ def remove_follower(follower_id):
         
         result = removeFollower(follower_id, user_id)
         return jsonify(result), 200
-        
+
     except Exception as e:
-        print(f"Error removing follower: {e}")
+        logging.error(f"Error removing follower {follower_id}: {e}")
         return jsonify({"msg": "Error removing follower", "error": str(e)}), 500
 
 # Additional utility routes
@@ -99,7 +100,7 @@ def get_user_followers(target_user_id):
             raise ValueError("Followers data is None")
         return jsonify(followers), 200
     except Exception as e:
-        print(f"Error retrieving user followers: {e}")
+        logging.error(f"Error retrieving user followers for {target_user_id}: {e}")
         return jsonify({"msg": "Error retrieving user followers", "error": str(e)}), 500
 
 @follow.route('/following/<target_user_id>', methods=['GET'])
@@ -112,5 +113,5 @@ def get_user_following(target_user_id):
             raise ValueError("Following data is None")
         return jsonify(following), 200
     except Exception as e:
-        print(f"Error retrieving user following: {e}")
+        logging.error(f"Error retrieving user following for {target_user_id}: {e}")
         return jsonify({"msg": "Error retrieving user following", "error": str(e)}), 500

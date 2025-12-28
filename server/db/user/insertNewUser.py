@@ -1,5 +1,3 @@
-from typing import Optional
-import supabase
 from werkzeug.datastructures import FileStorage
 from db.createClient import get_supabase
 

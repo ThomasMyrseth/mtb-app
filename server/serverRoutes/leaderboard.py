@@ -1,4 +1,5 @@
 from operator import add
+import logging
 from flask import request, jsonify, Blueprint
 from auth.tokenUtils import requireSupabaseAuth
 
@@ -23,7 +24,7 @@ def get_top_leaderboard():
         return jsonify(leaderboard_data), 200
 
     except Exception as e:
-        print(f"Error retrieving leaderboard for trail {trailId}: {e}")
+        logging.error(f"Error retrieving leaderboard for trail {trailId}: {e}")
         return jsonify({"msg": "Error retrieving leaderboard", "error": str(e)}), 500
     
 
@@ -48,5 +49,5 @@ def get_leaderboard_view_for_user():
         return jsonify(leaderboard_view), 200
 
     except Exception as e:
-        print(f"Error retrieving leaderboard view for user {user_id}: {e}")
+        logging.error(f"Error retrieving leaderboard view for user {user_id} on trail {trail_id}: {e}")
         return jsonify({"msg": "Error retrieving leaderboard view", "error": str(e)}), 500

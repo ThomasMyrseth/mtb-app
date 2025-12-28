@@ -2,8 +2,6 @@ import logging
 from typing import List, Dict, Any
 from db.createClient import get_supabase
 
-supabase = get_supabase()
-
 def getMyRides(user_id: str) -> List[Dict[str, Any]]:
     """
     Fetch all rides for a specific user with their associated images.
@@ -15,6 +13,8 @@ def getMyRides(user_id: str) -> List[Dict[str, Any]]:
     Returns:
         List of Post dictionaries with nested user, ride, and rideData structure
     """
+
+    supabase = get_supabase()
     
     try:
         resp = supabase.rpc('get_my_posts', {'input_user_id': user_id, 'number_of_posts': 20, 'post_offset': 0}).execute()
@@ -61,6 +61,7 @@ def getUserPublicRides(target_user_id: str) -> List[Dict[str, Any]]:
     Returns:
         List of Post dictionaries with nested user, ride, and rideData structure
     """
+    supabase = get_supabase()   
     try:
         # Use the same RPC function but for the target user
         resp = supabase.rpc('get_my_posts', {'input_user_id': target_user_id, 'number_of_posts': 20, 'post_offset': 0}).execute()
@@ -110,6 +111,7 @@ def getFriendsPostsForUser(user_id: str, post_offset: int = 0, number_of_posts: 
     """
     # Step 1: Get user's latest public ride (same as regular feed)
     my_latest_post = None
+    supabase = get_supabase()
     try:
         resp = supabase.rpc('get_my_latest_post', {'user_id': user_id}).execute()
         my_latest_post = resp.data if resp.data else None
@@ -194,6 +196,7 @@ def getLatestPostsOnPlatform(user_id: str, post_offset: int = 0, number_of_posts
     Returns:
         Dictionary with myLatestPost and posts arrays
     """
+    supabase = get_supabase()
     # Step 1: Get user's latest public ride
     my_latest_post = None
     try:
@@ -259,6 +262,7 @@ def getImageUrlsForRides(user_id_ride_ids: Dict[str, List[str]]) -> Dict[str, Di
     Returns:
         Nested dictionary: {user_id: {ride_id: [image_urls]}}
     """
+    supabase = get_supabase()
     all_user_ride_images = {}
     
     # Collect all ride IDs
@@ -291,6 +295,7 @@ def getImageUrlsForRides(user_id_ride_ids: Dict[str, List[str]]) -> Dict[str, Di
     return all_user_ride_images
 
 def getAllRidesEver():
+    supabase = get_supabase()
     try:
         # Get all points ordered by ride_id
         resp = supabase.table('ride_data').select('*').order('ride_id, timestamp').execute()
@@ -317,7 +322,7 @@ def get_public_rides_within_distance(lng: float, lat: float, distance: float) ->
         lat: Latitude of the center point
         distance: Distance in meters
     """
-
+    supabase = get_supabase()
     try:
         # Call the PostGIS function for spatial query
         result = supabase.rpc('get_rides_within_distance', {
