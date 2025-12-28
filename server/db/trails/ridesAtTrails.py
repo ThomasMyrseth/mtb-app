@@ -1,5 +1,4 @@
-from flask import jsonify
-from db.createClient import supabase
+from db.createClient import get_supabase
 from typing import List, Dict, Any, Optional
 import json
 
@@ -8,6 +7,7 @@ class RidesAtTrailsOperations:
     
     @staticmethod
     def add_ride_to_trail(ride_id: str, trail_id: str) -> bool:
+        supabase = get_supabase()
         """
         Add a ride-trail relationship
         
@@ -42,6 +42,7 @@ class RidesAtTrailsOperations:
         Returns:
             Dictionary with success status and details
         """
+        supabase = get_supabase()
         try:
             # Prepare data for batch insert
             entries = [
@@ -77,6 +78,7 @@ class RidesAtTrailsOperations:
         Returns:
             List of trail records
         """
+        supabase = get_supabase()
         try:
             result = supabase.table('rides_at_trails') \
                 .select('trail_id, trails(*)') \
@@ -112,6 +114,7 @@ class RidesAtTrailsOperations:
         Returns:
             List of ride records
         """
+        supabase = get_supabase()
         try:
             result = supabase.table('rides_at_trails') \
                 .select('ride_id, ride(*)') \
@@ -142,6 +145,7 @@ class RidesAtTrailsOperations:
         Returns:
             True if successful, False otherwise
         """
+        supabase = get_supabase()
         try:
             result = supabase.table('rides_at_trails') \
                 .delete() \
@@ -166,6 +170,7 @@ class RidesAtTrailsOperations:
         Returns:
             True if successful, False otherwise
         """
+        supabase = get_supabase()
         try:
             result = supabase.table('rides_at_trails') \
                 .delete() \
@@ -190,6 +195,7 @@ class RidesAtTrailsOperations:
         Returns:
             True if successful, False otherwise
         """
+        supabase = get_supabase()
         try:
             # First remove existing associations
             supabase.table('rides_at_trails') \
@@ -269,6 +275,7 @@ class RidesAtTrailsOperations:
 
     @staticmethod
     def getTrailsIHaveRidden(userId: str, limit : Optional[int] = 100):
+        supabase = get_supabase()
         try:
             # Use RPC function to get trails user has ridden
             res = supabase.rpc('get_trails_ridden_by_user', {'user_id': userId, 'number_of_trails_limit': limit}).execute()

@@ -1,6 +1,5 @@
-from typing import Optional
 from werkzeug.datastructures import FileStorage
-from db.createClient import supabase
+from db.createClient import get_supabase
 
 def insertNewUser(user_id: str, email: str, firstname: str, lastname: str, nationality: str="Banana country", profile_image_url :str="", bio :str ="Riding every single day", location :str = "Antarctica"):
     """
@@ -15,6 +14,8 @@ def insertNewUser(user_id: str, email: str, firstname: str, lastname: str, natio
     Returns:
         dict: The response from the Supabase insert operation.
     """
+    supabase = get_supabase()
+
     response = supabase.table("users").insert({
         "id": user_id,
         "firstname": firstname,
@@ -43,7 +44,8 @@ def upload_profile_picture(user_id: str, image: FileStorage) -> str:
     Returns:
         str: Public URL for the image
     """
-
+    supabase = get_supabase()
+    
     # Check that mimetype is valid
     mimetype = image.mimetype
     if mimetype not in ['image/jpeg', 'image/png', 'image/jpg']:

@@ -1,7 +1,6 @@
 import datetime
 import uuid
-from xml.etree.ElementTree import tostring
-from db.createClient import supabase
+from db.createClient import get_supabase
 from typing import List, Dict, Any, Optional
 import json
 
@@ -19,6 +18,7 @@ class TrailOperations:
         Returns:
             Dictionary with success status and details
         """
+        supabase = get_supabase()
         try:
             # Prepare trail data for insertion
             trail_data = []
@@ -115,6 +115,7 @@ class TrailOperations:
         Returns:
             List of trail records
         """
+        supabase = get_supabase()
         try:
             result = supabase.table('trails') \
                 .select('*') \
@@ -148,6 +149,7 @@ class TrailOperations:
         Returns:
             Trail record or None if not found
         """
+        supabase = get_supabase()
         try:
             result = supabase.table('trails') \
                 .select('*') \
@@ -187,6 +189,7 @@ class TrailOperations:
         Returns:
             Created trail record or None if failed
         """
+        supabase = get_supabase()
         try:
             trail_data = {
                 'name': name,
@@ -223,6 +226,7 @@ class TrailOperations:
         Returns:
             Updated trail record or None if failed
         """
+        supabase = get_supabase()
         try:
             # Convert coordinates to JSON string if present
             if 'coordinates' in updates:
@@ -260,6 +264,7 @@ class TrailOperations:
         Returns:
             True if deleted successfully, False otherwise
         """
+        supabase = get_supabase()
         try:
             result = supabase.table('trails') \
                 .delete() \
@@ -286,6 +291,7 @@ class TrailOperations:
         Returns:
             List of matching trail records
         """
+        supabase = get_supabase()
         try:
             # Start with base query
             db_query = supabase.table('trails').select('*')
@@ -335,6 +341,7 @@ class TrailOperations:
         Returns:
             List of trails within distance, sorted by proximity
         """
+        supabase = get_supabase()
         try:
             # Call the PostGIS function for spatial query
             result = supabase.rpc('get_trails_within_distance', {
@@ -392,6 +399,7 @@ class TrailOperations:
         Returns:
             List of trails within the bounding box
         """
+        supabase = get_supabase()
         try:
             # Call the PostGIS function for bounding box query
             result = supabase.rpc('get_trails_in_bounds', {
@@ -445,6 +453,7 @@ class TrailOperations:
         Returns:
             List of trails within radius, optimized for detection processing
         """
+        supabase = get_supabase()
         try:
             # Use spatial query to get only relevant trails
             result = supabase.rpc('get_trails_within_distance', {

@@ -1,4 +1,5 @@
 import re
+import logging
 from flask import request, jsonify, Blueprint
 from auth.tokenUtils import requireSupabaseAuth
 
@@ -15,6 +16,7 @@ def get_comments(ride_id):
     try:
         comments = getCommentsFor(ride_id)
     except Exception as e:
+        logging.error(f"Error getting comments for ride {ride_id}: {e}")
         return jsonify({"error": str(e)}), 500
     
     # Enrich comments with user data
@@ -33,7 +35,7 @@ def get_comments(ride_id):
             }
             enriched_comments.append(enriched_comment)
         except Exception as e:
-            print(f"error fetching user data for comment {comment['id']}: {e}")
+            logging.error(f"Error fetching user data for comment {comment['id']}: {e}")
             continue
 
     return jsonify({"comments": enriched_comments}), 200
@@ -50,7 +52,7 @@ def add_comment():
         res = insertCommentFor(ride_id, user_id, comment, userName)
         return jsonify({"success": True}), 201
     except Exception as e:
-        print(f"error adding comment {e}")
+        logging.error(f"Error adding comment: {e}")
         return jsonify({"error": str(e)}), 500
     
 
@@ -62,4 +64,5 @@ def delete_comment(comment_id):
         res = deleteComment(comment_id, user_id)
         return jsonify({"success": True}), 200
     except Exception as e:
+        logging.error(f"Error deleting comment {comment_id}: {e}")
         return jsonify({"error": str(e)}), 500

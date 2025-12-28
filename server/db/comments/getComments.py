@@ -1,4 +1,3 @@
-import supabase
 from db.createClient import get_supabase
 
 

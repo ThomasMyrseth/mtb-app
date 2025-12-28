@@ -1,6 +1,7 @@
 
 from flask import request, jsonify, Blueprint
 from flask import request, jsonify
+import logging
 from auth.tokenUtils import requireSupabaseAuth
 
 user = Blueprint('user', __name__, url_prefix='/user')
@@ -21,7 +22,7 @@ def getUserRoute():
             return jsonify({"msg": "User not found"}), 404
         return jsonify(user), 200
     except Exception as e:
-        print(f"Error retrieving user: {e}")
+        logging.error(f"Error retrieving user {userId}: {e}")
         return jsonify({"msg": "Error retrieving user", "error": str(e)}), 500
 
 @user.route('/<target_user_id>', methods=['GET'])
@@ -35,7 +36,7 @@ def getSpecificUserRoute(target_user_id):
             return jsonify({"msg": "User not found"}), 404
         return jsonify(user_profile), 200
     except Exception as e:
-        print(f"Error retrieving user {target_user_id}: {e}")
+        logging.error(f"Error retrieving user {target_user_id}: {e}")
         return jsonify({"msg": "Error retrieving user", "error": str(e)}), 500
 
 from db.rides.getRides import getUserPublicRides
@@ -48,7 +49,7 @@ def getUserRidesRoute(target_user_id):
         rides = getUserPublicRides(target_user_id)
         return jsonify(rides), 200
     except Exception as e:
-        print(f"Error retrieving rides for user {target_user_id}: {e}")
+        logging.error(f"Error retrieving rides for user {target_user_id}: {e}")
         return jsonify({"msg": "Error retrieving user rides", "error": str(e)}), 500
 
 from db.user.updateUser import updateUser
@@ -86,5 +87,5 @@ def updateUserRoute():
         updateUser(userId, firstname=firstname, lastname=lastname, nationality=nationality, bio=bio, location=location, profileImage=profileImagePath)
         return jsonify({"msg": "User updated successfully"}), 200
     except Exception as e:
-        print(f"Error updating user {userId}: {e}")
+        logging.error(f"Error updating user {userId}: {e}")
         return jsonify({"msg": "Error updating user", "error": str(e)}), 500

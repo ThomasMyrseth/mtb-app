@@ -1,4 +1,4 @@
-from db.createClient import supabase
+from db.createClient import get_supabase
 
 def getUser(user_id):
     """
@@ -55,6 +55,7 @@ def checkIfUserExists(user_id :str):
     
     Returns: bool
     """
+    supabase = get_supabase()
     response = supabase.table("users").select("*").eq("id", user_id).execute()
     
     if response.data:

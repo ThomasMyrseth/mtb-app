@@ -1,6 +1,6 @@
 
 from typing import Optional
-from db.createClient import supabase
+from db.createClient import get_supabase
 
 def upsertNewUser(user_id: str, email: Optional[str]=None, firstname: Optional[str]=None, lastname: Optional[str]=None, nationality: Optional[str]=None, profile_image_url :Optional[str]=None, bio :Optional[str]=None, location :Optional[str] = "Antarctica"):
     """
@@ -15,6 +15,7 @@ def upsertNewUser(user_id: str, email: Optional[str]=None, firstname: Optional[s
     Returns:
         dict: The response from the Supabase insert operation.
     """
+    supabase = get_supabase()
     
     #construct the data dictionary with only provided fields
     data = {"id": user_id}

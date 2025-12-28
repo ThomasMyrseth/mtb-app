@@ -1,4 +1,5 @@
 from operator import add
+import logging
 from flask import request, jsonify, Blueprint
 from auth.tokenUtils import requireSupabaseAuth
 
@@ -12,6 +13,7 @@ def get_likes(ride_id):
         likes = getLikesFor(ride_id)
         return jsonify(likes), 200
     except Exception as e:
+        logging.error(f"Error getting likes for ride {ride_id}: {e}")
         return jsonify({"error": str(e)}), 500
     
 from db.likes.addLikes import addLikeToPost
@@ -25,7 +27,7 @@ def add_like():
         res = addLikeToPost(post_id, user_id)
         return jsonify(res), 201
     except Exception as e:
-        print(f"error liking post {e}")
+        logging.error(f"Error liking post {post_id}: {e}")
         return jsonify({"error": str(e)}), 500
 
 @likes.route('/', methods=['DELETE'])
@@ -37,5 +39,5 @@ def remove_like():
         res = removeLikeFromPost(ride_id, user_id)
         return jsonify(res), 200
     except Exception as e:
-        print(f"error unliking post: {e}")
+        logging.error(f"Error unliking post {ride_id}: {e}")
         return jsonify({"error": str(e)}), 500

@@ -12,16 +12,13 @@ import logging
 from auth.tokenUtils import requireSupabaseAuth
 from db.createClient import get_supabase
 from db.user.getUser import getUser
-from services.createAppleSigninAudience import get_apple_audience
+from services.createAppleSigninAudience import APPLE_SIGNIN_AUDIENCE, get_apple_audience
 
 authBP = Blueprint('auth', __name__, url_prefix='/auth')
 
 
 from db.user.insertNewUser import insertNewUser, upload_profile_picture
 from db.user.upsertUser import upsertNewUser
-
-supabase = get_supabase()
-APPLE_SIGNIN_AUDIENCE = get_apple_audience()
 
 # Configure logger
 logger = logging.getLogger(__name__)
@@ -57,6 +54,8 @@ def registerNewUserRoute():
     firstname = firstname.capitalize()
     lastname = lastname.capitalize()
 
+    supabase = get_supabase()
+
     # Sign up with Supabase Auth
     try:
         response = supabase.auth.sign_up({
@@ -73,7 +72,7 @@ def registerNewUserRoute():
     except AuthApiError as err:
         return jsonify({"msg": "Registration failed", "error": err.error_description}), 400
     except Exception as e:
-        print(f"Error signing up user: {e}")
+        logging.error(f"Error signing up user: {e}")
         return jsonify({"msg": "Error during sign up", "error": str(e)}), 500
 
     # Extract user and session from AuthResponse
@@ -91,10 +90,10 @@ def registerNewUserRoute():
         db_response = insertNewUser(user_id, email, firstname, lastname, nationality or "BANANA COUNTRY")
         print(f"Response from insertNewUser: {db_response}")
         if getattr(db_response, "error", None):
-            print(f"Error inserting new user in DB: {db_response.error}")
+            logging.error(f"Error inserting new user in DB: {db_response.error}")
             return jsonify({"msg": "Error inserting new user", "error": db_response.error}), 500
     except Exception as e:
-        print(f"Error inserting new user in DB: {e}")
+        logging.error(f"Error inserting new user in DB: {e}")
         return jsonify({"msg": "Error inserting new user", "error": str(e)}), 500
 
     # Serialize Supabase user to JSON-serializable dict
@@ -129,6 +128,8 @@ def refreshTokenRoute():
     if not refresh_token:
         return jsonify({"msg": "Missing refresh token"}), 401
     
+    supabase = get_supabase()
+
     try:
         refresh_result = supabase.auth.refresh_session(refresh_token)
         
@@ -179,6 +180,8 @@ def loginRoute():
     password = data.get("password")
     if not email or not password:
         return jsonify({"msg": "Email and password required"}), 400
+    
+    supabase = get_supabase()
 
     # Sign in with Supabase Auth
     try:
@@ -187,10 +190,10 @@ def loginRoute():
             "password": password,
         })
     except AuthApiError as err:
-        print(f"Login failed: {err}")
+        logging.error(f"Login failed: {err}")
         return jsonify({"msg": "Login failed", "error": err.error_description}), 401
     except Exception as e:
-        print(f"Error during login: {e}")
+        logging.error(f"Error during login: {e}")
         return jsonify({"msg": "Error during login", "error": str(e)}), 500
 
     # Extract user and session from AuthResponse
@@ -209,7 +212,7 @@ def loginRoute():
         if not user_profile:
             return jsonify({"msg": "User not found"}), 404
     except Exception as e:
-        print(f"Error retrieving user profile: {e}")
+        logging.error(f"Error retrieving user profile: {e}")
         return jsonify({"msg": "Error retrieving user profile", "error": str(e)}), 500
 
     # Serialize Supabase user to JSON-serializable dict
@@ -243,6 +246,7 @@ def loginRoute():
 def appleSignInRoute():
 
     is_new_user :bool = False
+    APPLE_SIGNIN_AUDIENCE = get_apple_audience()
 
     try:
         data = request.get_json()
@@ -330,6 +334,8 @@ def appleSignInRoute():
         # Use apple_user_id as both email and password for Apple users
         apple_email = f"{apple_user_id}@appleid.private"
 
+        supabase = get_supabase()
+
         try:
             # Try to sign in existing user
             response = supabase.auth.sign_in_with_password({
@@ -366,7 +372,7 @@ def appleSignInRoute():
                 user_email = email if email else apple_email
                 insertNewUser(user_id=user_id, email=user_email, firstname=full_name or "Apple User", lastname="")
             except Exception as e:
-                print(f"Error inserting new user in DB: {e}")
+                logging.error(f"Error inserting new user in DB: {e}")
                 return jsonify({"msg": "Error inserting new user", "error": str(e)}), 500
             print(f"New Apple user registered: {user_id}")
 
@@ -391,7 +397,7 @@ def appleSignInRoute():
                     "location": "Antarctica"
                 }
         except Exception as e:
-            print(f"Error retrieving user profile: {e}")
+            logging.error(f"Error retrieving user profile: {e}")
             user_profile = {
                 "firstname": full_name or "Apple User",
                 "lastname": "",
@@ -462,7 +468,7 @@ def completeSignupRoute():
         try:
             profile_picture_url = upload_profile_picture(user_id, profile_picture)
         except Exception as e:
-            print(f"Error uploading profile picture: {e}")
+            logging.error(f"Error uploading profile picture: {e}")
             return jsonify({"msg": "Error uploading profile picture", "error": str(e)}), 500
         
     #insert the user
@@ -478,7 +484,7 @@ def completeSignupRoute():
             profile_image_url=profile_picture_url
         )
     except Exception as e:
-        print(f"Error upserting new user in DB: {e}")
+        logging.error(f"Error upserting new user in DB: {e}")
         return jsonify({"msg": "Error upserting new user", "error": str(e)}), 500
     
     return jsonify({"msg": "Signup completed successfully"}), 200

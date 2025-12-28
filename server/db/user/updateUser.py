@@ -1,4 +1,4 @@
-from db.createClient import supabase
+from db.createClient import get_supabase
 
 def updateUser(user_id: str, email = None, firstname = None, lastname = None, nationality = None, bio = None, location = None, profileImage = None):
     """
@@ -11,6 +11,8 @@ def updateUser(user_id: str, email = None, firstname = None, lastname = None, na
         lastname (str, optional): The user's last name
         nationality (str, optional): The user's
     """
+
+    supabase = get_supabase()
 
     data = {}
     if email is not None:

@@ -2,9 +2,13 @@ import logging
 from flask import request, jsonify, make_response
 from functools import wraps
 from gotrue.errors import AuthApiError
+from db.createClient import get_supabase
 
 
 def requireSupabaseAuth(f):
+
+    supabase = get_supabase()
+    
     @wraps(f)
     def wrapper(*args, **kwargs):
         auth_header = request.headers.get("Authorization", "")

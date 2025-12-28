@@ -1,5 +1,6 @@
 from flask import request, jsonify, Blueprint
 from flask import request, jsonify
+import logging
 from auth.tokenUtils import requireSupabaseAuth
 from db.rides.getRides import getLatestPostsOnPlatform, getFriendsPostsForUser, getMyRides
 
@@ -19,10 +20,10 @@ def getMyFeedRoute():
     try:
         # Assuming you have a function to get feed for a user
         myLatestPost, posts = getLatestPostsOnPlatform(userId)
-
+        logging.info(f"Retrieved {len(posts)} feed items for user {userId}")
         return jsonify({"myLatestPost": myLatestPost, "posts": posts}), 200  # allow to send an empty list if no feed items found
     except Exception as e:
-        print(f"Error retrieving feed: {e}")
+        logging.error(f"Error retrieving feed for user {userId}: {e}")
         return jsonify({"msg": "Error retrieving feed", "error": str(e)}), 500
 
 @feed.route('/friends-feed', methods=['GET'])
@@ -41,7 +42,7 @@ def getFriendsFeedRoute():
 
         return jsonify({"myLatestPost": myLatestPost, "posts": friendsPosts}), 200
     except Exception as e:
-        print(f"Error retrieving friends feed: {e}")
+        logging.error(f"Error retrieving friends feed for user {userId}: {e}")
         return jsonify({"msg": "Error retrieving friends feed", "error": str(e)}), 500
     
 
@@ -61,5 +62,5 @@ def getMyPostsRoute():
 
         return posts, 200
     except Exception as e:
-        print(f"Error retrieving my posts: {e}")
+        logging.error(f"Error retrieving my posts for user {userId}: {e}")
         return jsonify({"msg": "Error retrieving my posts", "error": str(e)}), 500

@@ -1,5 +1,6 @@
 from flask import request, jsonify, Blueprint
 from flask import request, jsonify
+import logging
 from auth.tokenUtils import requireSupabaseAuth
 
 from db.rides.getRides import getMyRides
@@ -23,7 +24,7 @@ def getMyRidesRoute():
 
         return jsonify(rides), 200 #allow to send an empty list if no rides found
     except Exception as e:
-        print(f"Error retrieving rides: {e}")
+        logging.error(f"Error retrieving rides for user {userId}: {e}")
         return jsonify({"msg": "Error retrieving rides", "error": str(e)}), 500
     
 
@@ -35,7 +36,7 @@ def getAllRidesRoute():
         rides = getAllRidesEver()
         return jsonify(rides), 200  # allow to send an empty list if no rides found
     except Exception as e:
-        print(f"Error retrieving all rides: {e}")
+        logging.error(f"Error retrieving all rides: {e}")
         return jsonify({"msg": "Error retrieving all rides", "error": str(e)}), 500
     
 
@@ -103,7 +104,7 @@ def syncRidesRoute():
             try:
                 user = getUser(userId)
             except Exception as e:
-                print(f"⚠️ Warning: Failed to fetch user data for userId {userId}: {e}")
+                logging.error(f"Failed to fetch user data for userId {userId}: {e}")
                 return jsonify({"msg": "Ride uploaded but failed to fetch user data", "error": str(e)}), 500
             
             # Return a proper Post response (you might need to adjust this based on your uploadRide return value)
@@ -125,7 +126,7 @@ def syncRidesRoute():
             #the user will send a new request to POST /trails with the ride, uploaded files and info about the new trail
             
     except Exception as e:
-        print(f"💥 Error syncing rides: {e}")
+        logging.error(f"Error syncing rides for user {userId}: {e}")
         return jsonify({"msg": "Error syncing rides", "error": str(e)}), 500
     
 
@@ -179,7 +180,7 @@ def get_nearby_rides():
         }), 200
         
     except Exception as e:
-        print(f"Error fetching nearby trails: {e}")
+        logging.error(f"Error fetching nearby rides at [{lng}, {lat}]: {e}")
         return jsonify({
             "success": False,
             "message": "Error fetching nearby trails",
