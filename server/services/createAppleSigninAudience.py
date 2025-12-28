@@ -14,3 +14,6 @@ def get_apple_audience() -> str:
 
     APPLE_SIGNIN_AUDIENCE = value
     return value
+
+#initialise at import time
+get_apple_audience()

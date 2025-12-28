@@ -18,3 +18,6 @@ def get_supabase() -> Client:
         supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
     return supabase
+
+#initialise supabase client at import time
+get_supabase()

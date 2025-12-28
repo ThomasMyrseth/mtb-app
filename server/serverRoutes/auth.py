@@ -1,6 +1,3 @@
-
-import os
-from re import A
 from flask import request, jsonify, make_response, Blueprint
 from flask import request, jsonify
 from supabase import AuthApiError
@@ -8,11 +5,11 @@ import jwt
 import secrets
 import requests
 from jwt.algorithms import RSAAlgorithm
+import supabase
 
 from auth.tokenUtils import requireSupabaseAuth
-from db.createClient import supabase
+from db.createClient import get_supabase
 from db.user.getUser import getUser
-from services.createAppleSigninAudience import APPLE_SIGNIN_AUDIENCE
 from services.createAppleSigninAudience import get_apple_audience
 
 authBP = Blueprint('auth', __name__, url_prefix='/auth')
@@ -20,6 +17,9 @@ authBP = Blueprint('auth', __name__, url_prefix='/auth')
 
 from db.user.insertNewUser import insertNewUser, upload_profile_picture
 from db.user.upsertUser import upsertNewUser
+
+supabase = get_supabase()
+APPLE_SIGNIN_AUDIENCE = get_apple_audience()
 
 @authBP.route('/register', methods=['POST'])
 def registerNewUserRoute():
@@ -222,8 +222,6 @@ def loginRoute():
 
 @authBP.route('/apple', methods=['POST'])
 def appleSignInRoute():
-
-    APPLE_SIGNIN_AUDIENCE = get_apple_audience()
 
     is_new_user :bool = False
 
