@@ -1,7 +1,8 @@
 import logging
-from db.createClient import supabase
+from db.createClient import get_supabase
 
 def getFollowersOf(userId: str):
+    supabase = get_supabase()
     try:
         # Get all followers of the specified user
         resp = supabase.table('follows').select('*').eq('follows_user', userId).order('created_at').execute()

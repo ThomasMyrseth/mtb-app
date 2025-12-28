@@ -1,5 +1,5 @@
 import logging
-from db.createClient import supabase
+from db.createClient import get_supabase
 
 def removeFollower(follower_user_id: str, user_being_followed_id: str):
     """
@@ -9,6 +9,7 @@ def removeFollower(follower_user_id: str, user_being_followed_id: str):
         follower_user_id: The user who was doing the following
         user_being_followed_id: The user who was being followed
     """
+    supabase = get_supabase()
     try:
         # Check if the relationship exists
         existing = supabase.table('follows').select('*').eq('follower_user_id', follower_user_id).eq('user_being_followed', user_being_followed_id).execute()

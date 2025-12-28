@@ -1,8 +1,6 @@
-import os
-import logging
-from typing import List, Dict, Optional, Any, Tuple
+from typing import Dict, Optional
 
-from db.createClient import supabase
+from db.createClient import get_supabase
 
 
 def getLeaderboardEntries(trailId: str, limit: int, user_id: str) -> Dict:
@@ -16,6 +14,7 @@ def getLeaderboardEntries(trailId: str, limit: int, user_id: str) -> Dict:
         - my_position: User's position on the leaderboard (or None)
         - top_entries: List of top Post entries
     """
+    supabase = get_supabase()
     try:
         response = supabase.rpc(
             'get_trail_leaderboard',
@@ -63,6 +62,7 @@ def getLeaderboardViewForUser(userId: str, limit: int, trail_id: Optional[str] =
         - best_time_ride_id: Ride ID of the best time (or None)
         - my_time_ms: User's best time in milliseconds (or None)
     """
+    supabase = get_supabase()
     if not trail_id:
         raise ValueError("trail_id is required for getLeaderboardViewForUser")
 

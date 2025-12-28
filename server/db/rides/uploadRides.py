@@ -1,17 +1,14 @@
 import math
-import os
 import logging
-from sqlite3 import Date
-from typing import List, Dict, Optional, Any
+from typing import List, Dict, Any
 from datetime import datetime
 
-from click import File
-from httpx import get  # Import datetime class directly
-from db.createClient import supabase
+from db.createClient import get_supabase
 from time import time
 from werkzeug.datastructures import FileStorage
 
 def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]], uploaded_files: List[FileStorage], trailIds :List[str]) -> None:
+    supabase = get_supabase()
 
     try:
         # Handle timestamp conversion - your data appears to be ISO strings, not Unix timestamps
