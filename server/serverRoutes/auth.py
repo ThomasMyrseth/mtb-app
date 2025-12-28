@@ -11,6 +11,7 @@ from jwt.algorithms import RSAAlgorithm
 from auth.tokenUtils import requireSupabaseAuth
 from db.createClient import supabase
 from db.user.getUser import getUser
+import logging
 
 authBP = Blueprint('auth', __name__, url_prefix='/auth')
 
@@ -18,10 +19,14 @@ authBP = Blueprint('auth', __name__, url_prefix='/auth')
 from db.user.insertNewUser import insertNewUser, upload_profile_picture
 from db.user.upsertUser import upsertNewUser
 
-APPLE_SIGNIN_AUDIENCE = os.getenv("APPLE_SIGNIN_AUDIENCE", None)
+def get_apple_audience() -> str:
+    value = os.getenv("APPLE_SIGNIN_AUDIENCE")
 
-if (not APPLE_SIGNIN_AUDIENCE) or (APPLE_SIGNIN_AUDIENCE == "no_service_id"):
-    raise Exception("WARNING: APPLE_SIGNIN_AUDIENCE is not set correctly. Apple Sign In may fail.")
+    if not value or value == "no_service_id":
+        logging.error(f"APPLE_SIGNIN_AUDIENCE is not set correctly. ENV APPLE_SIGNIN_AUDIENCE is: {str(value)}")
+        raise RuntimeError(f"APPLE_SIGNIN_AUDIENCE is not set correctly. ENV APPLE_SIGNIN_AUDIENCE is: {str(value)}")
+
+    return value
 
 @authBP.route('/register', methods=['POST'])
 def registerNewUserRoute():
