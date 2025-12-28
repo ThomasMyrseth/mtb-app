@@ -3,13 +3,14 @@ from db.createClient import get_supabase
 def getUser(user_id):
     """
     Retrieves a user from the 'users' table in Supabase by user_id.
-    
+
     Args:
         user_id (str): The unique identifier for the user.
-        
+
     Returns:
         dict: The user data if found, otherwise None.
     """
+    supabase = get_supabase()
     response = supabase.table("users").select("*").eq("id", user_id).execute()
     
     if response.data:
@@ -19,10 +20,11 @@ def getUser(user_id):
 def getAllUsers():
     """
     Retrieves all users from the 'users' table in Supabase.
-    
+
     Returns:
         list: A list of all users.
     """
+    supabase = get_supabase()
     response = supabase.table("users").select("*").execute()
     
     if response.data:
@@ -32,13 +34,14 @@ def getAllUsers():
 def getUserByEmail(email):
     """
     Retrieves a user from the 'users' table in Supabase by email.
-    
+
     Args:
         email (str): The user's email address.
-        
+
     Returns:
         dict: The user data if found, otherwise None.
     """
+    supabase = get_supabase()
     response = supabase.table("users").select("*").eq("email", email).execute()
     
     if response.data:
