@@ -11,7 +11,7 @@ protocol Uploadable {}
 class APIService: ObservableObject {
     static let shared = APIService()
 
-    private let baseURL = "http://127.0.0.1:8080"
+    private let baseURL = "https://mtb-rider-server-165012395286.europe-north1.run.app"
     @Published var accessToken: String?
     @Published var refreshToken: String?
 
