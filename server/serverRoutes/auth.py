@@ -1,5 +1,6 @@
 
 import os
+from re import A
 from flask import request, jsonify, make_response, Blueprint
 from flask import request, jsonify
 from supabase import AuthApiError
@@ -11,22 +12,14 @@ from jwt.algorithms import RSAAlgorithm
 from auth.tokenUtils import requireSupabaseAuth
 from db.createClient import supabase
 from db.user.getUser import getUser
-import logging
+from services.createAppleSigninAudience import APPLE_SIGNIN_AUDIENCE
+from services.createAppleSigninAudience import get_apple_audience
 
 authBP = Blueprint('auth', __name__, url_prefix='/auth')
 
 
 from db.user.insertNewUser import insertNewUser, upload_profile_picture
 from db.user.upsertUser import upsertNewUser
-
-def get_apple_audience() -> str:
-    value = os.getenv("APPLE_SIGNIN_AUDIENCE")
-
-    if not value or value == "no_service_id":
-        logging.error(f"APPLE_SIGNIN_AUDIENCE is not set correctly. ENV APPLE_SIGNIN_AUDIENCE is: {str(value)}")
-        raise RuntimeError(f"APPLE_SIGNIN_AUDIENCE is not set correctly. ENV APPLE_SIGNIN_AUDIENCE is: {str(value)}")
-
-    return value
 
 @authBP.route('/register', methods=['POST'])
 def registerNewUserRoute():
@@ -229,6 +222,8 @@ def loginRoute():
 
 @authBP.route('/apple', methods=['POST'])
 def appleSignInRoute():
+
+    APPLE_SIGNIN_AUDIENCE = get_apple_audience()
 
     is_new_user :bool = False
 
