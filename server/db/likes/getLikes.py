@@ -1,7 +1,9 @@
-from db.createClient import supabase
+from db.createClient import get_supabase
 
 
 def getLikesFor(rideId :str):
+
+    supabase = get_supabase()
 
     try:
         response = supabase.table('likes').select('*').eq('ride_id', rideId).execute()

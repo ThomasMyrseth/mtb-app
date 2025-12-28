@@ -1,7 +1,8 @@
-from db.createClient import supabase
+from db.createClient import get_supabase
 
 
 def deleteComment(comment_id :str, user_id: str):
+    supabase = get_supabase()
 
     try:
         response = supabase.table('comments').delete().eq('id', comment_id, 'user_id', user_id).execute()

@@ -1,7 +1,9 @@
-from db.createClient import supabase
+import supabase
+from db.createClient import get_supabase
 
 
 def getCommentsFor(rideId :str):
+    supabase = get_supabase()
 
     try:
         response = supabase.table('comments').select('*').eq('ride_id', rideId).execute()

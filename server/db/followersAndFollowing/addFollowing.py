@@ -1,5 +1,5 @@
 import logging
-from db.createClient import supabase
+from db.createClient import get_supabase
 
 def addFollowing(user_id: str, user_to_follow_id: str):
     """
@@ -10,6 +10,8 @@ def addFollowing(user_id: str, user_to_follow_id: str):
         user_id: The user who wants to follow someone
         user_to_follow_id: The user to be followed
     """
+    supabase = get_supabase()
+    
     try:
         # Check if the relationship already exists
         existing = supabase.table('follows').select('*').eq('follows_user', user_id).eq('user_being_followed', user_to_follow_id).execute()

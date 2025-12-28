@@ -2,7 +2,7 @@ from typing import Optional
 from supabase import create_client, Client
 import os
 
-supabase: Client
+supabase: Optional[Client] = None
 
 
 def get_supabase() -> Client:
