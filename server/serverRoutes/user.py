@@ -12,14 +12,17 @@ from db.user.getUser import getUser
 def getUserRoute():
 
     userId = request.uid
-    
+
     if not userId:
         return jsonify({"msg": "Missing userId"}), 400
-    
+
     try:
+        logging.info(f"Fetching user data for userId: {userId}")
         user = getUser(userId)
         if not user:
+            logging.warning(f"User {userId} not found in database")
             return jsonify({"msg": "User not found"}), 404
+        logging.info(f"Successfully retrieved user {userId}")
         return jsonify(user), 200
     except Exception as e:
         logging.error(f"Error retrieving user {userId}: {e}")
