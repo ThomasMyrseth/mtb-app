@@ -244,10 +244,10 @@ def loginRoute():
 
 #used for logging in or signing up ONCE with apple signin, when they open the app forthe first time
 from services.appleSignIn import verify_apple_token, get_or_create_user, issue_supabase_session
-@authBP.route("/auth/apple", methods=["POST"])
+@authBP.route("/apple", methods=["POST"])
 def apple_auth():
     token = request.json["identityToken"]
-    email = request.json.get("email")
+    email = request.json.get("email", None)
 
     payload = verify_apple_token(token)
     apple_sub = payload["sub"]

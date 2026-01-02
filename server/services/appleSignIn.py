@@ -37,7 +37,7 @@ example paylod:
 """
 
 
-def get_or_create_user(apple_sub, email):
+def get_or_create_user(apple_sub, email=None):
     supabase = get_supabase()
 
     users = supabase.auth.admin.list_users(
@@ -45,9 +45,13 @@ def get_or_create_user(apple_sub, email):
     )
 
 
-    #user alreadu exists
+    #user already exists
     if users.users:
         return users.users[0].id
+    
+    #user doesnt exists, but email is none. throw error
+    if email is None:
+        raise ValueError("Email is required for new Apple Sign-UP user")
 
     #make new user
     user = supabase.auth.admin.create_user({

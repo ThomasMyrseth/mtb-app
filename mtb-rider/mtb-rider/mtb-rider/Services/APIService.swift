@@ -279,9 +279,9 @@ class APIService: ObservableObject {
         return response
     }
     
-    func appleSignin(identityToken :String, appleUserId :String, email: String, fullName :String) async throws -> AppleLoginResponse {
+    func appleSignin(identity_token :String, email :String? = nil) async throws -> AppleLoginResponse {
         let endpoint = "/auth/apple"
-        let body = ["identity_token": identityToken, "apple_user_id": appleUserId, "email": email, "full_name": fullName]
+        let body = ["identityToken": identity_token]
         let data = try JSONSerialization.data(withJSONObject: body)
         let response :AppleLoginResponse = try await makeRequest(
             endpoint: endpoint,

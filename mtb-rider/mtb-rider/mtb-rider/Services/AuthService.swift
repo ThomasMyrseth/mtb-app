@@ -5,29 +5,29 @@ import AuthenticationServices
 
 class AuthService: ObservableObject {
     static let shared = AuthService()
-
+    
     private let apiService = APIService.shared
-
+    
     @Published var currentUser: User?
     @Published var isAuthenticated = false
     @Published var isLoading = false
-
+    
     private var cancellables = Set<AnyCancellable>()
-
+    
     private init() {
         // Listen for API service authentication changes
         setupAuthListener()
-
+        
         // Check if user is already logged in
         checkCurrentUser()
     }
-
+    
     // MARK: - Authentication Methods
-
+    
     func signUp(email: String, password: String, firstName: String, lastName: String) async throws -> User {
         isLoading = true
         defer { isLoading = false }
-
+        
         do {
             let response = try await apiService.register(
                 email: email,
@@ -35,97 +35,66 @@ class AuthService: ObservableObject {
                 firstName: firstName,
                 lastName: lastName
             )
-
+            
             let user = response.user
-
+            
             await MainActor.run {
                 self.currentUser = user
                 self.isAuthenticated = true
             }
-
+            
             return user
-
+            
         } catch {
             print("❌ Sign up failed: \(error)")
             throw AuthError.signUpFailed
         }
     }
-
+    
     func signIn(email: String, password: String) async throws -> User {
         isLoading = true
         defer { isLoading = false }
-
+        
         do {
             let response = try await apiService.login(
                 email: email,
                 password: password
             )
-
+            
             let user = response.user
-
+            
             await MainActor.run {
                 self.currentUser = user
                 self.isAuthenticated = true
             }
-
+            
             return user
-
+            
         } catch {
             print("❌ Sign in failed: \(error)")
             throw AuthError.signInFailed
         }
     }
-
+    
     func signOut() async throws {
         isLoading = true
         defer { isLoading = false }
-
+        
         // Clear tokens and user data
         apiService.logout()
-
+        
         await MainActor.run {
             self.currentUser = nil
             self.isAuthenticated = false
         }
-
+        
         print("✅ User signed out successfully")
     }
-
-    func OLDsignInWithApple(identityToken: String, appleUserId: String, email: String, fullName: String) async throws -> (User, Bool) {
-        isLoading = true
-        defer { isLoading = false }
-
-        do {
-            print("signing in with apple: identityToken: \(identityToken), userid: \(appleUserId), email: \(email), fullName: \(fullName)")
-            let response = try await apiService.appleSignin(
-                identityToken: identityToken,
-                appleUserId: appleUserId,
-                email: email,
-                fullName: fullName
-            )
-
-            let user = response.user
-            let isNewUser = response.is_new_user ?? false
-
-            await MainActor.run {
-                self.currentUser = user
-                if (!isNewUser) {
-                    self.isAuthenticated = true
-                }
-            }
-
-            return (user, isNewUser)
-
-        } catch {
-            print("❌ Apple sign in failed: \(error)")
-            throw AuthError.signInFailed
-        }
-    }
-
+    
     func signInWithApple() {
         let request = ASAuthorizationAppleIDProvider().createRequest()
         request.requestedScopes = [.email, .fullName]
-
+        
         let controller = ASAuthorizationController(authorizationRequests: [request])
         controller.delegate = self
         controller.presentationContextProvider = self
@@ -135,13 +104,18 @@ class AuthService: ObservableObject {
     func authorizationController(
         controller: ASAuthorizationController,
         didCompleteWithAuthorization authorization: ASAuthorization
-    ) {
+    ) async {
         guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
               let identityToken = credential.identityToken,
               let tokenString = String(data: identityToken, encoding: .utf8)
         else { return }
-
-        // Send tokenString to Flask
+        
+        try:
+            let email = credential.email  // Optional
+        await APIService.shared.appleSignin(identity_token: tokenString, email: email)
+        catch:
+            print("❌ Failed to sign in with Apple: \(error)")
+            return false
     }
 
 
