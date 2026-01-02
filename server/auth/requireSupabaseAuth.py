@@ -20,10 +20,10 @@ def requireSupabaseAuth(f):
             logging.warning(f"JWT verification failed: {str(e)}")
             return jsonify({"msg": "Invalid or expired token"}), 401
 
-        # Attach user info
-        g.user_id = payload["sub"]
-        g.email = payload.get("email")
-        g.role = payload.get("role") # e.g., "authenticated"
+        # Attach user info to request object
+        request.uid = payload["sub"]
+        request.email = payload.get("email")
+        request.role = payload.get("role") # e.g., "authenticated"
 
         return f(*args, **kwargs)
 
