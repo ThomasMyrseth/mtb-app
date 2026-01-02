@@ -44,4 +44,15 @@ final class SupabaseManager {
     func getAccessToken() async -> String? {
         await session?.accessToken
     }
+
+    // Sign in with Apple using native Supabase integration
+    func signInWithApple(identityToken: String) async throws -> Session {
+        let session = try await client.auth.signInWithIdToken(
+            credentials: .init(
+                provider: .apple,
+                idToken: identityToken
+            )
+        )
+        return session
+    }
 }

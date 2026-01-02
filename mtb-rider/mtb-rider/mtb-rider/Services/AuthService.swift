@@ -93,24 +93,34 @@ class AuthService: ObservableObject {
         defer { isLoading = false }
 
         do {
-            let response = try await apiService.appleSignin(
-                identity_token: identityToken,
-                email: email.isEmpty ? nil : email
-            )
+            // Use native Supabase Apple Sign In
+            _ = try await SupabaseManager.shared.signInWithApple(identityToken: identityToken)
 
-            let isNewUser = response.is_new_user ?? false
+            // Try to fetch user profile to determine if new user
+            do {
+                let user = try await apiService.getCurrentUser()
 
-            // Only set user data if returning user
-            if !isNewUser, let user = response.user {
-                await MainActor.run {
-                    self.currentUser = user
-                    self.isAuthenticated = true
+                // Check if profile is complete (has all required fields)
+                let isProfileComplete = !user.firstname.isEmpty &&
+                                       !user.lastname.isEmpty &&
+                !user.bio!.isEmpty
+
+                if isProfileComplete {
+                    // Returning user with complete profile
+                    await MainActor.run {
+                        self.currentUser = user
+                        self.isAuthenticated = true
+                    }
+                    return (user, false)
+                } else {
+                    // New user or incomplete profile
+                    return (nil, true)
                 }
-                return (user, false)
+            } catch {
+                // If getCurrentUser fails, treat as new user needing profile completion
+                print("⚠️ Could not fetch user profile, treating as new user: \(error)")
+                return (nil, true)
             }
-
-            // New user - don't set authenticated yet, wait for profile completion
-            return (nil, true)
 
         } catch {
             print("❌ Apple sign in failed: \(error)")

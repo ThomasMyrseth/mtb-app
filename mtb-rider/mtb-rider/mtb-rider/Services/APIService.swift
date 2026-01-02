@@ -11,7 +11,7 @@ protocol Uploadable {}
 class APIService: ObservableObject {
     static let shared = APIService()
 
-    private let baseURL = "https://mtb-rider-server-165012395286.europe-north1.run.app"
+    private let baseURL = "http://10.0.45.57:8080"
     @Published var accessToken: String?
     @Published var refreshToken: String?
 
@@ -274,37 +274,6 @@ class APIService: ObservableObject {
         //get the currentUser as soon as we have registered
         let user = try await getCurrentUser()
         Cache.shared.currentUser = user
-
-        return response
-    }
-
-    func appleSignin(identity_token :String, email :String? = nil) async throws -> AppleLoginResponse {
-        let endpoint = "/auth/apple"
-        var body: [String: Any] = ["identityToken": identity_token]
-        if let email = email {
-            body["email"] = email
-        }
-        let data = try JSONSerialization.data(withJSONObject: body)
-        let response :AppleLoginResponse = try await makeRequest(
-            endpoint: endpoint,
-            method: .POST,
-            body: data,
-            responseType: AppleLoginResponse.self,
-            requiresAuth: false
-        )
-        
-        // Set Supabase session
-        try await SupabaseManager.shared.setSession(
-            accessToken: response.access_token,
-            refreshToken: response.refresh_token ?? ""
-        )
-
-        // Only cache user if NOT a new user
-        // New users have incomplete profiles until they finish signup
-        if response.is_new_user == false {
-            let user = try await getCurrentUser()
-            Cache.shared.currentUser = user
-        }
 
         return response
     }
@@ -965,15 +934,6 @@ struct LoginResponse: Codable {
     let access_token: String
     let refresh_token: String?
 }
-
-struct AppleLoginResponse: Codable {
-    let msg: String
-    let user: User
-    let access_token: String
-    let refresh_token: String?
-    let is_new_user: Bool?
-}
-
 
 
 enum LeaderboardTimeframe: String, CaseIterable {

@@ -4,6 +4,7 @@ import requests
 from jose import jwt
 import os
 from db.createClient import get_supabase, get_auth_client
+import logging
 
 APPLE_ISSUER = "https://appleid.apple.com"
 APPLE_AUDIENCE = os.getenv("APPLE_SIGNIN_AUDIENCE")
@@ -40,17 +41,20 @@ example paylod:
 def get_or_create_user(apple_sub, email=None):
     supabase = get_supabase()
 
-    users = supabase.auth.admin.list_users(
-        filter=f"user_metadata->>apple_sub.eq.{apple_sub}"
-    )
+    # Check if user exists in the public.users table
+    users = supabase.table('users').select('apple_sub, id').eq('apple_sub', apple_sub).execute()
+
+    print(f"Apple Sign-In: looking for user with apple_sub {apple_sub}, found: {users}")
 
     # User already exists - returning user
-    if users.users:
-        return users.users[0].id, False
+    if users and users.data:
+        return users.data.id, False
 
     # User doesn't exist, but email is none - throw error
     if email is None:
-        raise ValueError("Email is required for new Apple Sign-UP user")
+        logging.warning(f"Apple Sign-In: No email provided for new user with apple_sub {apple_sub}")
+        # raise ValueError("Email is required for new Apple Sign-UP user")
+        email = f"TEMPORARY_EMAIL___{apple_sub}@apple.com" # TEMPORARY WORKAROUND - REMOVE LATER (!!!)
 
     # Make new user
     user = supabase.auth.admin.create_user({
@@ -92,10 +96,11 @@ def issue_supabase_session(user_id):
     auth = get_auth_client()
 
     # Generate access token for the user
-    token_response = auth.admin.generate_access_token(user_id)
+    session = auth.sign_in_with_id(user_id)
+
 
     return {
-        "access_token": token_response.access_token,
-        "refresh_token": token_response.refresh_token,
-        "expires_in": token_response.expires_in
+        "access_token": session.session.access_token,
+        "refresh_token": session.session.refresh_token,
+        "expires_in": session.session.expires_in
     }
