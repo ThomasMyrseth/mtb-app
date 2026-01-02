@@ -1,7 +1,7 @@
 from operator import add
 import logging
 from flask import request, jsonify, Blueprint
-from auth.tokenUtils import requireSupabaseAuth
+from auth.requireSupabaseAuth import requireSupabaseAuth
 
 likes = Blueprint('likes', __name__, url_prefix='/likes')
 

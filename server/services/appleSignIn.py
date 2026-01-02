@@ -4,12 +4,9 @@ import requests
 from jose import jwt
 import os
 from db.createClient import get_supabase
-from gotrue import SyncGoTrueClient
 
 APPLE_ISSUER = "https://appleid.apple.com"
 APPLE_AUDIENCE = os.getenv("APPLE_SIGNIN_AUDIENCE")
-SUPABASE_PROJECT_URL = os.getenv("SUPABASE_PROJECT_URL")
-SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
 
 def verify_apple_token(identity_token: str) -> dict:
     keys = requests.get(
@@ -71,13 +68,6 @@ def get_or_create_user(apple_sub, email):
 
 
 
-auth = SyncGoTrueClient(
-    url=f"{SUPABASE_PROJECT_URL}/auth/v1",
-    headers = {
-        "apikey": SUPABASE_SERVICE_ROLE_KEY,
-        "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}"
-    }
-)
 
 def issue_supabase_session(user_id):
     session = auth.admin.generate_access_token(user_id)
@@ -91,21 +81,3 @@ def issue_supabase_session(user_id):
         "user": {...}
     }
     """
-
-
-from flask import Blueprint, request, jsonify
-
-auth_bp = Blueprint("auth", __name__)
-
-@auth_bp.route("/auth/apple", methods=["POST"])
-def apple_auth():
-    token = request.json["identityToken"]
-    email = request.json.get("email")
-
-    payload = verify_apple_token(token)
-    apple_sub = payload["sub"]
-
-    user_id = get_or_create_user(apple_sub, email)
-    session = issue_supabase_session(user_id)
-
-    return jsonify(session), 200
