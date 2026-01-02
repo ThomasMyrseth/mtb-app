@@ -20,7 +20,7 @@ class APIService: ObservableObject {
     private let keychainManager = KeychainManager.shared
 
     private init() {
-        restoreTokensFromKeychain()
+        // Token management now handled by Supabase
     }
 
     // MARK: - Authentication State
@@ -48,7 +48,8 @@ class APIService: ObservableObject {
 
         // Add authorization header if required and token exists
         if requiresAuth {
-            guard let token = accessToken else {
+            // Get access token from Supabase (auto-refreshed)
+            guard let token = await SupabaseManager.shared.getAccessToken() else {
                 throw APIError.unauthorized
             }
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -230,13 +231,12 @@ class APIService: ObservableObject {
             requiresAuth: false
         )
 
-        // Store the access token
-        await MainActor.run {
-            self.accessToken = response.access_token
-            self.refreshToken = response.refresh_token
-            self.saveTokensToKeychain()
-        }
-        
+        // Set Supabase session for automatic token refresh
+        try await SupabaseManager.shared.setSession(
+            accessToken: response.access_token,
+            refreshToken: response.refresh_token ?? ""
+        )
+
         //get the current user the moment we log in and store it in cache
         let user :User = try await getCurrentUser()
         Cache.shared.currentUser = user
@@ -265,23 +265,25 @@ class APIService: ObservableObject {
             requiresAuth: false
         )
 
-        // Store the access token
-        await MainActor.run {
-            self.accessToken = response.access_token
-            self.refreshToken = response.refresh_token
-            self.saveTokensToKeychain()
-        }
-        
+        // Set Supabase session
+        try await SupabaseManager.shared.setSession(
+            accessToken: response.access_token,
+            refreshToken: response.refresh_token ?? ""
+        )
+
         //get the currentUser as soon as we have registered
         let user = try await getCurrentUser()
         Cache.shared.currentUser = user
 
         return response
     }
-    
+
     func appleSignin(identity_token :String, email :String? = nil) async throws -> AppleLoginResponse {
         let endpoint = "/auth/apple"
-        let body = ["identityToken": identity_token]
+        var body: [String: Any] = ["identityToken": identity_token]
+        if let email = email {
+            body["email"] = email
+        }
         let data = try JSONSerialization.data(withJSONObject: body)
         let response :AppleLoginResponse = try await makeRequest(
             endpoint: endpoint,
@@ -291,26 +293,30 @@ class APIService: ObservableObject {
             requiresAuth: false
         )
         
-        // Store the access token
-        await MainActor.run {
-            self.accessToken = response.access_token
-            self.refreshToken = response.refresh_token
-            self.saveTokensToKeychain()
+        // Set Supabase session
+        try await SupabaseManager.shared.setSession(
+            accessToken: response.access_token,
+            refreshToken: response.refresh_token ?? ""
+        )
+
+        // Only cache user if NOT a new user
+        // New users have incomplete profiles until they finish signup
+        if response.is_new_user == false {
+            let user = try await getCurrentUser()
+            Cache.shared.currentUser = user
         }
-        
-        //get the currentUser as soon as we have registered
-        let user = try await getCurrentUser()
-        Cache.shared.currentUser = user
-        
+
         return response
     }
-    
+
 
     func logout() {
-        accessToken = nil
-        refreshToken = nil
-        keychainManager.clearAllTokens()
-        print("✅ User logged out, tokens cleared from memory and Keychain")
+        Task {
+            try? await SupabaseManager.shared.signOut()
+        }
+        // Clear cached user
+        Cache.shared.currentUser = nil
+        print("✅ User logged out, Supabase session cleared")
     }
 
     // MARK: - Token Persistence Methods

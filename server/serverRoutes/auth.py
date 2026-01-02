@@ -252,7 +252,10 @@ def apple_auth():
     payload = verify_apple_token(token)
     apple_sub = payload["sub"]
 
-    user_id = get_or_create_user(apple_sub, email)
+    user_id, is_new_user = get_or_create_user(apple_sub, email)
     session = issue_supabase_session(user_id)
+
+    # Add is_new_user flag to response
+    session["is_new_user"] = is_new_user
 
     return jsonify(session), 200

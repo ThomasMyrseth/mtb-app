@@ -12,11 +12,13 @@ struct LoginView: View {
     @State private var showContinueSignup = false
     @State private var goToFeed :Bool = false
     
-    func onCompleteAppleSignin(user: String?, fullname: String?, isNewUser: Bool) {
-        self.continueSignup = isNewUser
+    func onCompleteAppleSignin(isNewUser: Bool) {
         if isNewUser {
-            print("sending the user to showContinueSignup")
+            print("New Apple user - showing profile completion")
             showContinueSignup = true
+        } else {
+            print("Returning Apple user - authentication complete")
+            // No need to set anything - AuthService already handled it
         }
     }
     

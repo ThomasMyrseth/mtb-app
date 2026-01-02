@@ -15,9 +15,6 @@ class AuthService: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     
     private init() {
-        // Listen for API service authentication changes
-        setupAuthListener()
-        
         // Check if user is already logged in
         checkCurrentUser()
     }
@@ -91,117 +88,64 @@ class AuthService: ObservableObject {
         print("✅ User signed out successfully")
     }
     
-    func signInWithApple() {
-        let request = ASAuthorizationAppleIDProvider().createRequest()
-        request.requestedScopes = [.email, .fullName]
-        
-        let controller = ASAuthorizationController(authorizationRequests: [request])
-        controller.delegate = self
-        controller.presentationContextProvider = self
-        controller.performRequests()
-    }
-    
-    func authorizationController(
-        controller: ASAuthorizationController,
-        didCompleteWithAuthorization authorization: ASAuthorization
-    ) async {
-        guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
-              let identityToken = credential.identityToken,
-              let tokenString = String(data: identityToken, encoding: .utf8)
-        else { return }
-        
-        try:
-            let email = credential.email  // Optional
-        await APIService.shared.appleSignin(identity_token: tokenString, email: email)
-        catch:
-            print("❌ Failed to sign in with Apple: \(error)")
-            return false
+    func signInWithApple(identityToken: String, email: String) async throws -> (User?, Bool) {
+        isLoading = true
+        defer { isLoading = false }
+
+        do {
+            let response = try await apiService.appleSignin(
+                identity_token: identityToken,
+                email: email.isEmpty ? nil : email
+            )
+
+            let isNewUser = response.is_new_user ?? false
+
+            // Only set user data if returning user
+            if !isNewUser, let user = response.user {
+                await MainActor.run {
+                    self.currentUser = user
+                    self.isAuthenticated = true
+                }
+                return (user, false)
+            }
+
+            // New user - don't set authenticated yet, wait for profile completion
+            return (nil, true)
+
+        } catch {
+            print("❌ Apple sign in failed: \(error)")
+            throw AuthError.signInFailed
+        }
     }
 
 
     // MARK: - Private Methods
 
-    private func setupAuthListener() {
-        // Listen for changes in API service authentication
-        apiService.$accessToken
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] token in
-                self?.isAuthenticated = (token != nil)
-                if token == nil {
-                    self?.currentUser = nil
-                }
-            }
-            .store(in: &cancellables)
-    }
-
     private func checkCurrentUser() {
-        // If we have a token, try to fetch current user
-        if apiService.isAuthenticated {
-            Task {
+        Task {
+            // Check if Supabase has a valid session by checking for access token
+            if await SupabaseManager.shared.session != nil {
                 await validateAndRestoreUser()
+            } else {
+                print("ℹ️ No session found, user needs to authenticate")
             }
-        } else {
-            print("ℹ️ No tokens found, user needs to authenticate")
         }
     }
 
     private func validateAndRestoreUser() async {
         isLoading = true
-        defer {
-            Task { @MainActor in
-                self.isLoading = false
-            }
-        }
+        defer { Task { @MainActor in self.isLoading = false } }
 
         do {
-            // Try to fetch current user with existing token
+            // Supabase automatically refreshes if needed
             let user = try await apiService.getCurrentUser()
             await MainActor.run {
                 self.currentUser = user
                 self.isAuthenticated = true
             }
             print("✅ Successfully restored user session")
-        } catch APIError.unauthorized {
-            print("⚠️ Access token expired, attempting refresh...")
-            await attemptTokenRefresh()
         } catch {
             print("❌ Failed to fetch current user: \(error)")
-            // Clear invalid tokens
-            await MainActor.run {
-                self.apiService.logout()
-                self.currentUser = nil
-                self.isAuthenticated = false
-            }
-        }
-    }
-
-    private func attemptTokenRefresh() async {
-        // Check if we have a refresh token
-        guard apiService.refreshToken != nil else {
-            print("❌ No refresh token available, user needs to re-authenticate")
-            await MainActor.run {
-                self.apiService.logout()
-                self.currentUser = nil
-                self.isAuthenticated = false
-            }
-            return
-        }
-
-        do {
-            // Try to refresh the token using the explicit refresh endpoint
-            _ = try await apiService.refreshAccessToken()
-            print("✅ Successfully refreshed access token")
-
-            // Now try to get current user with the new token
-            let user = try await apiService.getCurrentUser()
-            await MainActor.run {
-                self.currentUser = user
-                self.isAuthenticated = true
-            }
-            print("✅ Successfully restored user session after token refresh")
-        } catch {
-            print("❌ Token refresh failed: \(error)")
-            // Clear all tokens and require re-authentication
             await MainActor.run {
                 self.apiService.logout()
                 self.currentUser = nil

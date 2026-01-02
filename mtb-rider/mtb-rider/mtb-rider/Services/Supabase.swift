@@ -5,22 +5,43 @@
 //  Created by Thomas Myrseth on 02/01/2026.
 //
 
-let supabase = SupabaseClient(
-    supabaseURL: URL(string: SUPABASE_URL)!,
-    supabaseKey: SUPABASE_ANON_KEY
-)
+import Foundation
+import Supabase
 
-try await supabase.auth.setSession(
-    accessToken: response.accessToken,
-    refreshToken: response.refreshToken
-)
+final class SupabaseManager {
+    static let shared = SupabaseManager()
 
-let session = try await supabase.auth.session
+    let client: SupabaseClient
 
-if session != nil {
-    // User already logged in
-} else {
-    // Show login
+    private init() {
+        client = SupabaseClient(
+            supabaseURL: URL(string: "https://qcjodpeyjaeaivvjbujv.supabase.co")!,
+            supabaseKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFjam9kcGV5amFlYWl2dmpidWp2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTA2Nzc1MzUsImV4cCI6MjA2NjI1MzUzNX0.u-IMtxg9DwUUY4CihK1VGUaPFfA4MRuehEd8LUEHBYs"
+        )
+    }
+
+    // Set session after login/signup
+    func setSession(accessToken: String, refreshToken: String) async throws {
+        try await client.auth.setSession(
+            accessToken: accessToken,
+            refreshToken: refreshToken
+        )
+    }
+
+    // Get current session
+    var session: Session? {
+        get async {
+            try? await client.auth.session
+        }
+    }
+
+    // Sign out
+    func signOut() async throws {
+        try await client.auth.signOut()
+    }
+
+    // Get access token (auto-refreshed by Supabase)
+    func getAccessToken() async -> String? {
+        await session?.accessToken
+    }
 }
-
-try await supabase.auth.signOut()

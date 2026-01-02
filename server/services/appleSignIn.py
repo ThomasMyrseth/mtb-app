@@ -3,7 +3,7 @@ from wsgiref import headers
 import requests
 from jose import jwt
 import os
-from db.createClient import get_supabase
+from db.createClient import get_supabase, get_auth_client
 
 APPLE_ISSUER = "https://appleid.apple.com"
 APPLE_AUDIENCE = os.getenv("APPLE_SIGNIN_AUDIENCE")
@@ -44,44 +44,58 @@ def get_or_create_user(apple_sub, email=None):
         filter=f"user_metadata->>apple_sub.eq.{apple_sub}"
     )
 
-
-    #user already exists
+    # User already exists - returning user
     if users.users:
-        return users.users[0].id
-    
-    #user doesnt exists, but email is none. throw error
+        return users.users[0].id, False
+
+    # User doesn't exist, but email is none - throw error
     if email is None:
         raise ValueError("Email is required for new Apple Sign-UP user")
 
-    #make new user
+    # Make new user
     user = supabase.auth.admin.create_user({
         "email": email,
         "email_confirm": True,
         "user_metadata": {
             "provider": "apple",
-            "apple_id": apple_sub
+            "apple_sub": apple_sub
         }
     })
 
+    # Insert minimal profile - empty until they complete signup
     supabase.table("users").insert({
         "id": user.user.id,
-        "email": email
+        "email": email,
+        "firstname": "",
+        "lastname": "",
+        "bio": "",
+        "nationality": "",
+        "location": ""
     }).execute()
 
-    return user.user.id
+    return user.user.id, True
 
 
 
 
 def issue_supabase_session(user_id):
-    session = auth.admin.generate_access_token(user_id)
-    return session
     """
-    returns:
+    Issues a Supabase session for a user via admin API
+
+    Returns:
     {
         "access_token": "...",
         "refresh_token": "...",
-        "expires_in": 3600,
-        "user": {...}
+        "expires_in": 3600
     }
     """
+    auth = get_auth_client()
+
+    # Generate access token for the user
+    token_response = auth.admin.generate_access_token(user_id)
+
+    return {
+        "access_token": token_response.access_token,
+        "refresh_token": token_response.refresh_token,
+        "expires_in": token_response.expires_in
+    }

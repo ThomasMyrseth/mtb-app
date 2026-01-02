@@ -20,6 +20,8 @@ struct ContinueSignupWithAppleView: View {
 
     @State private var isLoading: Bool = false
     @State private var error: Error?
+    @State private var showValidationError: Bool = false
+    @State private var validationMessage: String = ""
 
     var body: some View {
         NavigationView {
@@ -141,7 +143,7 @@ struct ContinueSignupWithAppleView: View {
                                 Spacer()
                             }
                         }
-                        .disabled(firstname.isEmpty || lastname.isEmpty)
+                        .disabled(firstname.isEmpty || lastname.isEmpty || bio.isEmpty || nationality.isEmpty || location.isEmpty || selectedImageURL == nil)
                     }
                 }
                 .navigationTitle("Complete Your Profile")
@@ -161,27 +163,72 @@ struct ContinueSignupWithAppleView: View {
                         }
                     }
                 }
+                .alert("Validation Error", isPresented: $showValidationError) {
+                    Button("OK") { }
+                } message: {
+                    Text(validationMessage)
+                }
             }
         }
     }
 
     private func completeSignup() {
+        // Validate all required fields
+        guard !firstname.isEmpty else {
+            validationMessage = "First name is required"
+            showValidationError = true
+            return
+        }
+
+        guard !lastname.isEmpty else {
+            validationMessage = "Last name is required"
+            showValidationError = true
+            return
+        }
+
+        guard !bio.isEmpty else {
+            validationMessage = "Bio is required"
+            showValidationError = true
+            return
+        }
+
+        guard !nationality.isEmpty else {
+            validationMessage = "Nationality is required"
+            showValidationError = true
+            return
+        }
+
+        guard !location.isEmpty else {
+            validationMessage = "Home trail location is required"
+            showValidationError = true
+            return
+        }
+
+        guard selectedImageURL != nil else {
+            validationMessage = "Profile picture is required"
+            showValidationError = true
+            return
+        }
+
         isLoading = true
 
         Task {
             do {
-
                 try await APIService.shared.updateProfile(
                     firstname: firstname,
                     lastname: lastname,
-                    bio: bio.isEmpty ? "" : bio,
-                    nationality: nationality.isEmpty ? "" : nationality,
-                    location: location.isEmpty ? "" : location,
+                    bio: bio,
+                    nationality: nationality,
+                    location: location,
                     imageURI: selectedImageURL
                 )
 
+                // Fetch the complete user profile now
+                _ = try await APIService.shared.getCurrentUser()
+
                 await MainActor.run {
                     isLoading = false
+                    // Now set authenticated with complete profile
                     AuthService.shared.isAuthenticated = true
                 }
             } catch {
