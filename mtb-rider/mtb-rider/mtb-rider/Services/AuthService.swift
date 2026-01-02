@@ -1,5 +1,7 @@
 import Foundation
 import Combine
+import AuthenticationServices
+
 
 class AuthService: ObservableObject {
     static let shared = AuthService()
@@ -89,7 +91,7 @@ class AuthService: ObservableObject {
         print("✅ User signed out successfully")
     }
 
-    func signInWithApple(identityToken: String, appleUserId: String, email: String, fullName: String) async throws -> (User, Bool) {
+    func OLDsignInWithApple(identityToken: String, appleUserId: String, email: String, fullName: String) async throws -> (User, Bool) {
         isLoading = true
         defer { isLoading = false }
 
@@ -118,6 +120,28 @@ class AuthService: ObservableObject {
             print("❌ Apple sign in failed: \(error)")
             throw AuthError.signInFailed
         }
+    }
+
+    func signInWithApple() {
+        let request = ASAuthorizationAppleIDProvider().createRequest()
+        request.requestedScopes = [.email, .fullName]
+
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        controller.performRequests()
+    }
+    
+    func authorizationController(
+        controller: ASAuthorizationController,
+        didCompleteWithAuthorization authorization: ASAuthorization
+    ) {
+        guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+              let identityToken = credential.identityToken,
+              let tokenString = String(data: identityToken, encoding: .utf8)
+        else { return }
+
+        // Send tokenString to Flask
     }
 
 
