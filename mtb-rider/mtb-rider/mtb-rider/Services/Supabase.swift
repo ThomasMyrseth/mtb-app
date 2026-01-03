@@ -22,6 +22,7 @@ final class SupabaseManager {
 
     // Set session after login/signup
     func setSession(accessToken: String, refreshToken: String) async throws {
+    
         try await client.auth.setSession(
             accessToken: accessToken,
             refreshToken: refreshToken
@@ -54,10 +55,7 @@ final class SupabaseManager {
             )
         )
         
-        //set the session in the client keychain
-        let _ = KeychainHelper.save("token", for: session.accessToken) //automatically deletes existing token
-        let _ = KeychainHelper.save("refreshToken", for: session.refreshToken)
-        
+        print("signed in with apple. Session is automatically saved: \(session)")
         
         return session
     }

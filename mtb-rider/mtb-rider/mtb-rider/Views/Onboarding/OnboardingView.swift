@@ -81,9 +81,6 @@ struct OnboardingView: View {
                         .frame(height: 60)
                 }
             }
-            .navigationDestination(isPresented: $navigateToSignUp) {
-                SignUpView(showingLogin: .constant(false))
-            }
             .onAppear {
                 showTitle = true
                 showSubtitle = true

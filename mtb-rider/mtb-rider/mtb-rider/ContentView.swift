@@ -75,15 +75,10 @@ struct MainTabView: View {
 }
 
 struct AuthenticationView: View {
-    @State private var showingLogin = true
 
     var body: some View {
         NavigationView {
-            if showingLogin {
-                LoginView(showingSignUp: $showingLogin)
-            } else {
-                SignUpView(showingLogin: $showingLogin)
-            }
+            LoginView()
         }
     }
 }

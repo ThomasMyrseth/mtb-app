@@ -4,10 +4,10 @@ from jose import jwt
 from functools import lru_cache
 from cachetools import TTLCache, cached
 
-SUPABASE_PROJECT_URL = os.getenv("SUPABASE_PROJECT_URL")
+SUPABASE_PROJECT_URL = os.getenv("SUPABASE_PROJECT_URL", None)
 SUPABASE_ISSUER = f"{SUPABASE_PROJECT_URL}/auth/v1"
 SUPABASE_AUDIENCE = "authenticated"
-
+SUPABASE_JWT_SECRET = os.getenv("SUPABASE_JWT_SECRET", None)
 JWKS_URL = f"{SUPABASE_PROJECT_URL}/auth/v1/.well-known/jwks.json"
 
 
@@ -21,17 +21,17 @@ def get_jwks():
 
 
 def verify_supabase_jwt(token: str) -> dict:
-    header = jwt.get_unverified_header(token)
-    jwks = get_jwks()
-    key = next(k for k in jwks if k["kid"] == header["kid"])
 
-    if key is None:
-        raise Exception("Invalid JWT key ID")
+    if not SUPABASE_JWT_SECRET:
+        raise ValueError("SUPABASE_JWT_SECRET environment variable is not set.")
+
+    if not SUPABASE_PROJECT_URL:
+        raise ValueError("SUPABASE_PROJECT_URL environment variable is not set.")
 
     payload = jwt.decode(
         token,
-        key,
-        algorithms=["RS256"],
+        SUPABASE_JWT_SECRET,
+        algorithms=["HS256"],
         audience=SUPABASE_AUDIENCE,
         issuer=SUPABASE_ISSUER,
     )

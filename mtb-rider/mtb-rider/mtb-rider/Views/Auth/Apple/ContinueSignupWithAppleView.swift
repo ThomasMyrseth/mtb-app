@@ -143,7 +143,7 @@ struct ContinueSignupWithAppleView: View {
                                 Spacer()
                             }
                         }
-                        .disabled(firstname.isEmpty || lastname.isEmpty || bio.isEmpty || nationality.isEmpty || location.isEmpty || selectedImageURL == nil)
+                        .disabled(firstname.isEmpty || lastname.isEmpty || bio.isEmpty || nationality.isEmpty || location.isEmpty)
                     }
                 }
                 .navigationTitle("Complete Your Profile")
@@ -200,12 +200,6 @@ struct ContinueSignupWithAppleView: View {
 
         guard !location.isEmpty else {
             validationMessage = "Home trail location is required"
-            showValidationError = true
-            return
-        }
-
-        guard selectedImageURL != nil else {
-            validationMessage = "Profile picture is required"
             showValidationError = true
             return
         }

@@ -10,10 +10,11 @@ def requireSupabaseAuth(f):
         auth_header = request.headers.get("Authorization")
 
         if not auth_header or not auth_header.startswith("Bearer "):
+            print("Missing or invalid Authorization header")
             return jsonify({"msg": "Missing bearer token"}), 401
 
         token = auth_header.split(" ", 1)[1]
-
+        
         try:
             payload = verify_supabase_jwt(token)
         except Exception as e:

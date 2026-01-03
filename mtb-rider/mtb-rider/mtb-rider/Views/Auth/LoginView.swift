@@ -2,14 +2,12 @@ import SwiftUI
 
 struct LoginView: View {
     @EnvironmentObject var authService: AuthService
-    @Binding var showingSignUp: Bool
     
     @State private var email = ""
     @State private var password = ""
     @State private var showingAlert = false
     @State private var alertMessage = ""
-    @State private var continueSignup :Bool = false
-    @State private var showContinueSignup = false
+    @State private var showContinueSignup :Bool = false
     @State private var goToFeed :Bool = false
     
     func onCompleteAppleSignin(isNewUser: Bool) {
@@ -55,33 +53,12 @@ struct LoginView: View {
                     // Sign in with Apple
                     AppleSignInButton(onComplete: onCompleteAppleSignin)
                         .padding(.horizontal, 30)
-                    
-                    Spacer(minLength: 40)
-                    
-                    // Sign Up Link
-                    VStack(spacing: 10) {
-                        Text("Don't have an account?")
-                            .foregroundColor(.white.opacity(0.9))
-                        
-                        Button("Sign Up") {
-                            showingSignUp = false
-                        }
-                        .font(.headline)
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 30)
-                        .padding(.vertical, 12)
-                        .background(Color.white.opacity(0.2))
-                        .cornerRadius(10)
-                    }
-                    .padding(.bottom, 30)
                 }
             }
         }
         .navigationBarHidden(true)
         .sheet(isPresented: $showContinueSignup) {
-            if continueSignup {
-                ContinueSignupWithAppleView()
-            }
+            ContinueSignupWithAppleView()
         }
         .alert("Error", isPresented: $showingAlert) {
             Button("OK") { }
@@ -98,24 +75,11 @@ struct LoginView: View {
     private var isFormValid: Bool {
         authService.validateEmail(email) && authService.validatePassword(password)
     }
-
-    private func signIn() {
-        Task {
-            do {
-                let _ = try await authService.signIn(email: email, password: password)
-            } catch {
-                await MainActor.run {
-                    alertMessage = error.localizedDescription
-                    showingAlert = true
-                }
-            }
-        }
-    }
 }
 
 #Preview {
     NavigationView {
-        LoginView(showingSignUp: .constant(true))
+        LoginView()
             .environmentObject(AuthService.shared)
     }
 }

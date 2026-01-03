@@ -22,59 +22,6 @@ class AuthService: ObservableObject {
         checkCurrentUser()
     }
     
-    // MARK: - Authentication Methods
-    
-    func signUp(email: String, password: String, firstName: String, lastName: String) async throws -> User {
-        isLoading = true
-        defer { isLoading = false }
-        
-        do {
-            let response = try await apiService.register(
-                email: email,
-                password: password,
-                firstName: firstName,
-                lastName: lastName
-            )
-            
-            let user = response.user
-            
-            await MainActor.run {
-                self.currentUser = user
-                self.isAuthenticated = true
-            }
-            
-            return user
-            
-        } catch {
-            print("❌ Sign up failed: \(error)")
-            throw AuthError.signUpFailed
-        }
-    }
-    
-    func signIn(email: String, password: String) async throws -> User {
-        isLoading = true
-        defer { isLoading = false }
-        
-        do {
-            let response = try await apiService.login(
-                email: email,
-                password: password
-            )
-            
-            let user = response.user
-            
-            await MainActor.run {
-                self.currentUser = user
-                self.isAuthenticated = true
-            }
-            
-            return user
-            
-        } catch {
-            print("❌ Sign in failed: \(error)")
-            throw AuthError.signInFailed
-        }
-    }
     
     func signOut() async throws {
         isLoading = true
