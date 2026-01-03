@@ -1,6 +1,6 @@
 from flask import request, jsonify, Blueprint
 import logging
-from auth.tokenUtils import requireSupabaseAuth
+from auth.requireSupabaseAuth import requireSupabaseAuth
 from serverRoutes import user
 from services.osmService import OSMService
 from db.trails.trailOperations import TrailOperations

@@ -2,7 +2,7 @@
 from flask import request, jsonify, Blueprint
 from flask import request, jsonify
 import logging
-from auth.tokenUtils import requireSupabaseAuth
+from auth.requireSupabaseAuth import requireSupabaseAuth
 
 user = Blueprint('user', __name__, url_prefix='/user')
 

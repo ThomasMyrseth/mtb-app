@@ -1,7 +1,7 @@
 import re
 import logging
 from flask import request, jsonify, Blueprint
-from auth.tokenUtils import requireSupabaseAuth
+from auth.requireSupabaseAuth import requireSupabaseAuth
 
 from db.comments.getComments import getCommentsFor
 from db.comments.insertComments import insertCommentFor

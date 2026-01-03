@@ -7,55 +7,84 @@
 
 import SwiftUI
 import AuthenticationServices
+internal import Auth
 
 struct AppleSignInButton: View {
+    @Environment(\.colorScheme) var colorScheme
     @EnvironmentObject var authService: AuthService
-    var onComplete: (String?, String?, Bool) -> Void
+
+    var onComplete: (_ isNewUser :Bool?, _ error: Error?) -> Void
 
     var body: some View {
-        SignInWithAppleButton(
-            onRequest: { request in
-                request.requestedScopes = [.fullName, .email]
-            },
-            onCompletion: { result in
-                switch result {
-                case .success(let auth):
-                    if let credential = auth.credential as? ASAuthorizationAppleIDCredential,
-                       let identityTokenData = credential.identityToken,
-                       let identityToken = String(data: identityTokenData, encoding: .utf8) {
+            SignInWithAppleButton(
+                onRequest: { request in
+                    request.requestedScopes = [.fullName, .email]
+                },
+                onCompletion: { result in
+                    switch result {
+                    case .success(let authorization):
+                        if let credential = authorization.credential as? ASAuthorizationAppleIDCredential {
+                            
+                            //send data to supabase and create user, then to backedn
+                            guard let identityToken = credential.identityToken,
+                                  let idTokenString = String(data: identityToken, encoding: .utf8)
+                            else {
+                                print("Failed to get identity token")
+                                return
+                            }
+                            
+                            //send to supabase and let supabase set session + accestoken + refresh
+                            Task {
+                                do {
+                                    let session = try await SupabaseManager.shared.signInWithApple(identityToken: idTokenString)
 
-                        let userIdentifier = credential.user
-                        let fullName = credential.fullName?.givenName
-                        let email = credential.email
+                                    await MainActor.run {
+                                        let userId = session.user.id
+                                        
+                                        //check if this is a new user
+                                        Task {
+                                            do {
+                                                let userId = session.user.id
 
-                        // Call through AuthService instead of APIService directly
-                        Task {
-                            do {
-                                let (_, isNewUser) = try await authService.signInWithApple(
-                                    identityToken: identityToken,
-                                    appleUserId: userIdentifier,
-                                    email: email ?? "",
-                                    fullName: fullName ?? ""
-                                )
+                                                // Check if user exists
+                                                let response = try await APIService.shared.fetchUser(
+                                                    id: userId.uuidString
+                                                )
 
-                                DispatchQueue.main.async {
-                                    onComplete(userIdentifier, fullName, isNewUser)
-                                }
-                            } catch {
-                                print("Apple login error:", error)
-                                DispatchQueue.main.async {
-                                    onComplete(nil, nil, false)
+                                                let isNewUser = (response == nil)
+
+                                                await MainActor.run {
+                                                    onComplete(isNewUser, nil)
+                                                }
+
+                                            } catch {
+                                                await MainActor.run {
+                                                    onComplete(false, error)
+                                                }
+                                            }
+                                        }
+                                    }
+                                } catch {
+                                    print("Supabase sign-in failed:", error)
+                                    await MainActor.run {
+                                        onComplete(nil, "Supabase signIn failed with error: \(error)" as! any Error as Error)
+                                    }
                                 }
                             }
+                        } else {
+                            onComplete(nil, "Unknown error while signing in with supabase" as! any Error as Error)
                         }
+
+                    case .failure(let error):
+                        print("Apple login failed:", error.localizedDescription)
+                        onComplete(nil, "apple login failed with error: \(error.localizedDescription)" as! any Error as Error)
                     }
-                case .failure(let error):
-                    print("Apple login failed:", error.localizedDescription)
-                    onComplete(nil, nil, false)
                 }
-            }
-        )
-        .frame(height: 45)
-        .cornerRadius(8)
-    }
+            )
+            .signInWithAppleButtonStyle(
+                colorScheme == .dark ? .white : .black
+            )
+            .frame(height: 45)
+            .cornerRadius(8)
+        }
 }

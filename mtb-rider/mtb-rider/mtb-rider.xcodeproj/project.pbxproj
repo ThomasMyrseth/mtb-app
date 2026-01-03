@@ -9,6 +9,14 @@
 /* Begin PBXBuildFile section */
 		A64271502E82BD4D0005C775 /* mtb-rider Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A642714F2E82BD4D0005C775 /* mtb-rider Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A64272852E82CCC30005C775 /* SQLite in Frameworks */ = {isa = PBXBuildFile; productRef = A64271CB2E82C9FD0005C775 /* SQLite */; };
+		A6F545C62F07ADD000A2389F /* Auth in Frameworks */ = {isa = PBXBuildFile; productRef = A6F545C52F07ADD000A2389F /* Auth */; };
+		A6F545C82F07ADD000A2389F /* Functions in Frameworks */ = {isa = PBXBuildFile; productRef = A6F545C72F07ADD000A2389F /* Functions */; };
+		A6F545CA2F07ADD000A2389F /* PostgREST in Frameworks */ = {isa = PBXBuildFile; productRef = A6F545C92F07ADD000A2389F /* PostgREST */; };
+		A6F545CC2F07ADD000A2389F /* Realtime in Frameworks */ = {isa = PBXBuildFile; productRef = A6F545CB2F07ADD000A2389F /* Realtime */; };
+		A6F545CE2F07ADD000A2389F /* Storage in Frameworks */ = {isa = PBXBuildFile; productRef = A6F545CD2F07ADD000A2389F /* Storage */; };
+		A6F545D12F07AF1500A2389F /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = A6F545D02F07AF1500A2389F /* Supabase */; };
+		A6F545D32F07AF1B00A2389F /* SQLite in Frameworks */ = {isa = PBXBuildFile; productRef = A6F545D22F07AF1B00A2389F /* SQLite */; };
+		A6F545D52F07AF8C00A2389F /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = A6F545D42F07AF8C00A2389F /* Supabase */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -123,6 +131,12 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A6F545D52F07AF8C00A2389F /* Supabase in Frameworks */,
+				A6F545CE2F07ADD000A2389F /* Storage in Frameworks */,
+				A6F545CA2F07ADD000A2389F /* PostgREST in Frameworks */,
+				A6F545C82F07ADD000A2389F /* Functions in Frameworks */,
+				A6F545C62F07ADD000A2389F /* Auth in Frameworks */,
+				A6F545CC2F07ADD000A2389F /* Realtime in Frameworks */,
 				A64272852E82CCC30005C775 /* SQLite in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -145,6 +159,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A6F545D32F07AF1B00A2389F /* SQLite in Frameworks */,
+				A6F545D12F07AF1500A2389F /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -174,6 +190,7 @@
 				A64271532E82BD4D0005C775 /* mtb-rider Watch App */,
 				A64271612E82BD4E0005C775 /* mtb-rider Watch AppTests */,
 				A642716B2E82BD4E0005C775 /* mtb-rider Watch AppUITests */,
+				A6F545CF2F07AF1500A2389F /* Frameworks */,
 				A642712D2E82BD4B0005C775 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -189,6 +206,13 @@
 				A64271682E82BD4E0005C775 /* mtb-rider Watch AppUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		A6F545CF2F07AF1500A2389F /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -214,6 +238,12 @@
 			name = "mtb-rider";
 			packageProductDependencies = (
 				A64271CB2E82C9FD0005C775 /* SQLite */,
+				A6F545C52F07ADD000A2389F /* Auth */,
+				A6F545C72F07ADD000A2389F /* Functions */,
+				A6F545C92F07ADD000A2389F /* PostgREST */,
+				A6F545CB2F07ADD000A2389F /* Realtime */,
+				A6F545CD2F07ADD000A2389F /* Storage */,
+				A6F545D42F07AF8C00A2389F /* Supabase */,
 			);
 			productName = "mtb-rider";
 			productReference = A642712C2E82BD4B0005C775 /* mtb-rider.app */;
@@ -282,6 +312,8 @@
 			);
 			name = "mtb-rider Watch App";
 			packageProductDependencies = (
+				A6F545D02F07AF1500A2389F /* Supabase */,
+				A6F545D22F07AF1B00A2389F /* SQLite */,
 			);
 			productName = "mtb-rider Watch App";
 			productReference = A642714F2E82BD4D0005C775 /* mtb-rider Watch App.app */;
@@ -378,6 +410,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A64271CA2E82C9FD0005C775 /* XCRemoteSwiftPackageReference "SQLite" */,
+				A6F545C42F07ADD000A2389F /* XCRemoteSwiftPackageReference "supabase-swift" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A642712D2E82BD4B0005C775 /* Products */;
@@ -1044,6 +1077,14 @@
 				minimumVersion = 0.15.4;
 			};
 		};
+		A6F545C42F07ADD000A2389F /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.5.1;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1051,6 +1092,46 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A64271CA2E82C9FD0005C775 /* XCRemoteSwiftPackageReference "SQLite" */;
 			productName = SQLite;
+		};
+		A6F545C52F07ADD000A2389F /* Auth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A6F545C42F07ADD000A2389F /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Auth;
+		};
+		A6F545C72F07ADD000A2389F /* Functions */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A6F545C42F07ADD000A2389F /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Functions;
+		};
+		A6F545C92F07ADD000A2389F /* PostgREST */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A6F545C42F07ADD000A2389F /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = PostgREST;
+		};
+		A6F545CB2F07ADD000A2389F /* Realtime */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A6F545C42F07ADD000A2389F /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Realtime;
+		};
+		A6F545CD2F07ADD000A2389F /* Storage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A6F545C42F07ADD000A2389F /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Storage;
+		};
+		A6F545D02F07AF1500A2389F /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A6F545C42F07ADD000A2389F /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+		A6F545D22F07AF1B00A2389F /* SQLite */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A64271CA2E82C9FD0005C775 /* XCRemoteSwiftPackageReference "SQLite" */;
+			productName = SQLite;
+		};
+		A6F545D42F07AF8C00A2389F /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A6F545C42F07ADD000A2389F /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

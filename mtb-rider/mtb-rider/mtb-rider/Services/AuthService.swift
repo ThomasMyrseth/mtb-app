@@ -1,209 +1,70 @@
 import Foundation
+import Supabase
 import Combine
+import AuthenticationServices
 
 class AuthService: ObservableObject {
     static let shared = AuthService()
-
+    
     private let apiService = APIService.shared
-
+    
+    let client: SupabaseClient = SupabaseManager.shared.client
+    
     @Published var currentUser: User?
     @Published var isAuthenticated = false
     @Published var isLoading = false
 
+    
     private var cancellables = Set<AnyCancellable>()
-
+    
     private init() {
-        // Listen for API service authentication changes
-        setupAuthListener()
-
         // Check if user is already logged in
         checkCurrentUser()
     }
-
-    // MARK: - Authentication Methods
-
-    func signUp(email: String, password: String, firstName: String, lastName: String) async throws -> User {
-        isLoading = true
-        defer { isLoading = false }
-
-        do {
-            let response = try await apiService.register(
-                email: email,
-                password: password,
-                firstName: firstName,
-                lastName: lastName
-            )
-
-            let user = response.user
-
-            await MainActor.run {
-                self.currentUser = user
-                self.isAuthenticated = true
-            }
-
-            return user
-
-        } catch {
-            print("❌ Sign up failed: \(error)")
-            throw AuthError.signUpFailed
-        }
-    }
-
-    func signIn(email: String, password: String) async throws -> User {
-        isLoading = true
-        defer { isLoading = false }
-
-        do {
-            let response = try await apiService.login(
-                email: email,
-                password: password
-            )
-
-            let user = response.user
-
-            await MainActor.run {
-                self.currentUser = user
-                self.isAuthenticated = true
-            }
-
-            return user
-
-        } catch {
-            print("❌ Sign in failed: \(error)")
-            throw AuthError.signInFailed
-        }
-    }
-
+    
+    
     func signOut() async throws {
         isLoading = true
         defer { isLoading = false }
-
+        
         // Clear tokens and user data
         apiService.logout()
-
+        
         await MainActor.run {
             self.currentUser = nil
             self.isAuthenticated = false
         }
-
+        
         print("✅ User signed out successfully")
     }
-
-    func signInWithApple(identityToken: String, appleUserId: String, email: String, fullName: String) async throws -> (User, Bool) {
-        isLoading = true
-        defer { isLoading = false }
-
-        do {
-            print("signing in with apple: identityToken: \(identityToken), userid: \(appleUserId), email: \(email), fullName: \(fullName)")
-            let response = try await apiService.appleSignin(
-                identityToken: identityToken,
-                appleUserId: appleUserId,
-                email: email,
-                fullName: fullName
-            )
-
-            let user = response.user
-            let isNewUser = response.is_new_user ?? false
-
-            await MainActor.run {
-                self.currentUser = user
-                if (!isNewUser) {
-                    self.isAuthenticated = true
-                }
-            }
-
-            return (user, isNewUser)
-
-        } catch {
-            print("❌ Apple sign in failed: \(error)")
-            throw AuthError.signInFailed
-        }
-    }
-
-
+    
     // MARK: - Private Methods
 
-    private func setupAuthListener() {
-        // Listen for changes in API service authentication
-        apiService.$accessToken
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] token in
-                self?.isAuthenticated = (token != nil)
-                if token == nil {
-                    self?.currentUser = nil
-                }
-            }
-            .store(in: &cancellables)
-    }
-
     private func checkCurrentUser() {
-        // If we have a token, try to fetch current user
-        if apiService.isAuthenticated {
-            Task {
+        Task {
+            // Check if Supabase has a valid session by checking for access token
+            if await SupabaseManager.shared.session != nil {
                 await validateAndRestoreUser()
+            } else {
+                print("ℹ️ No session found, user needs to authenticate")
             }
-        } else {
-            print("ℹ️ No tokens found, user needs to authenticate")
         }
     }
 
     private func validateAndRestoreUser() async {
         isLoading = true
-        defer {
-            Task { @MainActor in
-                self.isLoading = false
-            }
-        }
+        defer { Task { @MainActor in self.isLoading = false } }
 
         do {
-            // Try to fetch current user with existing token
+            // Supabase automatically refreshes if needed
             let user = try await apiService.getCurrentUser()
             await MainActor.run {
                 self.currentUser = user
                 self.isAuthenticated = true
             }
             print("✅ Successfully restored user session")
-        } catch APIError.unauthorized {
-            print("⚠️ Access token expired, attempting refresh...")
-            await attemptTokenRefresh()
         } catch {
             print("❌ Failed to fetch current user: \(error)")
-            // Clear invalid tokens
-            await MainActor.run {
-                self.apiService.logout()
-                self.currentUser = nil
-                self.isAuthenticated = false
-            }
-        }
-    }
-
-    private func attemptTokenRefresh() async {
-        // Check if we have a refresh token
-        guard apiService.refreshToken != nil else {
-            print("❌ No refresh token available, user needs to re-authenticate")
-            await MainActor.run {
-                self.apiService.logout()
-                self.currentUser = nil
-                self.isAuthenticated = false
-            }
-            return
-        }
-
-        do {
-            // Try to refresh the token using the explicit refresh endpoint
-            _ = try await apiService.refreshAccessToken()
-            print("✅ Successfully refreshed access token")
-
-            // Now try to get current user with the new token
-            let user = try await apiService.getCurrentUser()
-            await MainActor.run {
-                self.currentUser = user
-                self.isAuthenticated = true
-            }
-            print("✅ Successfully restored user session after token refresh")
-        } catch {
-            print("❌ Token refresh failed: \(error)")
-            // Clear all tokens and require re-authentication
             await MainActor.run {
                 self.apiService.logout()
                 self.currentUser = nil

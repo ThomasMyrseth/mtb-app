@@ -1,6 +1,6 @@
 from flask import request, jsonify, Blueprint
 import logging
-from auth.tokenUtils import requireSupabaseAuth
+from auth.requireSupabaseAuth import requireSupabaseAuth
 
 from db.followersAndFollowing.getFollowers import getFollowersOf
 from db.followersAndFollowing.getFollowing import getFollowersOf as getFollowingOf

@@ -3,6 +3,8 @@ import Combine
 
 #if canImport(UIKit)
 import UIKit
+internal import Auth
+import Supabase
 #else
 import AppKit
 #endif
@@ -11,22 +13,13 @@ protocol Uploadable {}
 class APIService: ObservableObject {
     static let shared = APIService()
 
-    private let baseURL = "https://mtb-rider-server-165012395286.europe-north1.run.app"
-    @Published var accessToken: String?
-    @Published var refreshToken: String?
+    private let baseURL = "http://10.0.45.57:8080"
 
     private let session = URLSession.shared
     private var cancellables = Set<AnyCancellable>()
-    private let keychainManager = KeychainManager.shared
 
     private init() {
-        restoreTokensFromKeychain()
-    }
-
-    // MARK: - Authentication State
-
-    var isAuthenticated: Bool {
-        return accessToken != nil
+        // Token management now handled by Supabase
     }
 
     // MARK: - Generic Network Methods
@@ -48,10 +41,16 @@ class APIService: ObservableObject {
 
         // Add authorization header if required and token exists
         if requiresAuth {
-            guard let token = accessToken else {
+            guard
+                let session = try? await SupabaseManager.shared.client.auth.session
+            else {
                 throw APIError.unauthorized
             }
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+
+            request.setValue(
+                "Bearer \(session.accessToken)",
+                forHTTPHeaderField: "Authorization"
+            )
         }
 
         if let body = body {
@@ -65,18 +64,6 @@ class APIService: ObservableObject {
                 throw APIError.invalidResponse
             }
 
-            // Check for new tokens in response headers
-            if let newAccessToken = httpResponse.value(forHTTPHeaderField: "X-New-Access-Token") {
-                await MainActor.run {
-                    self.accessToken = newAccessToken
-                    if let newRefreshToken = httpResponse.value(forHTTPHeaderField: "X-New-Refresh-Token") {
-                        self.refreshToken = newRefreshToken
-                    }
-                    self.saveTokensToKeychain()
-                }
-                print("✅ Access token updated from response headers")
-            }
-
             switch httpResponse.statusCode {
             case 200...299:
                 let decoder = JSONDecoder()
@@ -85,12 +72,7 @@ class APIService: ObservableObject {
             case 300:
                 throw APIError.askUserToMakeNewTrail
             case 401:
-                // Clear token on 401 - user needs to re-authenticate
-                await MainActor.run {
-                    self.accessToken = nil
-                    self.refreshToken = nil
-                    self.keychainManager.clearAllTokens()
-                }
+                try? await SupabaseManager.shared.client.auth.signOut()
                 throw APIError.unauthorized
             case 404:
                 throw APIError.notFound
@@ -126,10 +108,18 @@ class APIService: ObservableObject {
         request.httpMethod = method.rawValue
 
         if requiresAuth {
-            guard let token = accessToken else { throw APIError.unauthorized }
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        }
+            guard
+                let session = try? await SupabaseManager.shared.client.auth.session
+            else {
+                throw APIError.unauthorized
+            }
 
+            request.setValue(
+                "Bearer \(session.accessToken)",
+                forHTTPHeaderField: "Authorization"
+            )
+        }
+        
         let boundary = UUID().uuidString
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
 
@@ -168,18 +158,6 @@ class APIService: ObservableObject {
             }
 
             print("📡 Response status: \(httpResponse.statusCode)")
-            
-            // Check for new tokens in response headers
-            if let newAccessToken = httpResponse.value(forHTTPHeaderField: "X-New-Access-Token") {
-                await MainActor.run {
-                    self.accessToken = newAccessToken
-                    if let newRefreshToken = httpResponse.value(forHTTPHeaderField: "X-New-Refresh-Token") {
-                        self.refreshToken = newRefreshToken
-                    }
-                    self.saveTokensToKeychain()
-                }
-                print("✅ Access token updated from response headers")
-            }
 
             switch httpResponse.statusCode {
             case 200...299:
@@ -191,9 +169,7 @@ class APIService: ObservableObject {
             case 300:
                 throw APIError.askUserToMakeNewTrail
             case 401:
-                await MainActor.run {
-                    self.accessToken = nil
-                }
+                try? await SupabaseManager.shared.client.auth.signOut()
                 throw APIError.unauthorized
             case 404:
                 throw APIError.notFound
@@ -213,184 +189,17 @@ class APIService: ObservableObject {
         }
     }
     
-    // MARK: - Authentication Methods
-
-    func login(email: String, password: String) async throws -> LoginResponse {
-        let endpoint = "/auth/login"
-        let body = [
-            "email": email,
-            "password": password
-        ]
-        let data = try JSONSerialization.data(withJSONObject: body)
-        let response: LoginResponse = try await makeRequest(
-            endpoint: endpoint,
-            method: .POST,
-            body: data,
-            responseType: LoginResponse.self,
-            requiresAuth: false
-        )
-
-        // Store the access token
-        await MainActor.run {
-            self.accessToken = response.access_token
-            self.refreshToken = response.refresh_token
-            self.saveTokensToKeychain()
-        }
-        
-        //get the current user the moment we log in and store it in cache
-        let user :User = try await getCurrentUser()
-        Cache.shared.currentUser = user
-
-        return response
-    }
-
-    func register(email: String, password: String, firstName: String, lastName: String, nationality: String? = nil) async throws -> LoginResponse {
-        let endpoint = "/auth/register"
-        var body: [String: Any] = [
-            "email": email,
-            "password": password,
-            "firstname": firstName,
-            "lastname": lastName
-        ]
-        if let nationality = nationality {
-            body["nationality"] = nationality
-        }
-
-        let data = try JSONSerialization.data(withJSONObject: body)
-        let response: LoginResponse = try await makeRequest(
-            endpoint: endpoint,
-            method: .POST,
-            body: data,
-            responseType: LoginResponse.self,
-            requiresAuth: false
-        )
-
-        // Store the access token
-        await MainActor.run {
-            self.accessToken = response.access_token
-            self.refreshToken = response.refresh_token
-            self.saveTokensToKeychain()
-        }
-        
-        //get the currentUser as soon as we have registered
-        let user = try await getCurrentUser()
-        Cache.shared.currentUser = user
-
-        return response
-    }
-    
-    func appleSignin(identityToken :String, appleUserId :String, email: String, fullName :String) async throws -> AppleLoginResponse {
-        let endpoint = "/auth/apple"
-        let body = ["identity_token": identityToken, "apple_user_id": appleUserId, "email": email, "full_name": fullName]
-        let data = try JSONSerialization.data(withJSONObject: body)
-        let response :AppleLoginResponse = try await makeRequest(
-            endpoint: endpoint,
-            method: .POST,
-            body: data,
-            responseType: AppleLoginResponse.self,
-            requiresAuth: false
-        )
-        
-        // Store the access token
-        await MainActor.run {
-            self.accessToken = response.access_token
-            self.refreshToken = response.refresh_token
-            self.saveTokensToKeychain()
-        }
-        
-        //get the currentUser as soon as we have registered
-        let user = try await getCurrentUser()
-        Cache.shared.currentUser = user
-        
-        return response
-    }
-    
+   
 
     func logout() {
-        accessToken = nil
-        refreshToken = nil
-        keychainManager.clearAllTokens()
-        print("✅ User logged out, tokens cleared from memory and Keychain")
+        Task {
+            try? await SupabaseManager.shared.signOut()
+        }
+        // Clear cached user
+        Cache.shared.currentUser = nil
+        print("✅ User logged out, Supabase session cleared")
     }
 
-    // MARK: - Token Persistence Methods
-
-    private func restoreTokensFromKeychain() {
-        accessToken = keychainManager.getAccessToken()
-        refreshToken = keychainManager.getRefreshToken()
-
-        if accessToken != nil {
-            print("✅ Restored access token from Keychain")
-        }
-        if refreshToken != nil {
-            print("✅ Restored refresh token from Keychain")
-        }
-    }
-
-    private func saveTokensToKeychain() {
-        if let accessToken = accessToken {
-            keychainManager.saveAccessToken(accessToken)
-        }
-        if let refreshToken = refreshToken {
-            keychainManager.saveRefreshToken(refreshToken)
-        }
-    }
-
-    func refreshAccessToken() async throws -> LoginResponse {
-        guard let refreshToken = refreshToken else {
-            throw APIError.unauthorized
-        }
-
-        // Make a custom request for refresh since it requires special header handling
-        guard let url = URL(string: "\(baseURL)/auth/refresh") else {
-            throw APIError.invalidURL
-        }
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue(refreshToken, forHTTPHeaderField: "X-Refresh-Token")
-
-        do {
-            let (data, response) = try await session.data(for: request)
-
-            guard let httpResponse = response as? HTTPURLResponse else {
-                throw APIError.invalidResponse
-            }
-
-            switch httpResponse.statusCode {
-            case 200...299:
-                let decoder = JSONDecoder()
-                decoder.dateDecodingStrategy = .iso8601
-                let refreshResponse = try decoder.decode(LoginResponse.self, from: data)
-
-                // Store the new tokens
-                await MainActor.run {
-                    self.accessToken = refreshResponse.access_token
-                    if let newRefreshToken = refreshResponse.refresh_token {
-                        self.refreshToken = newRefreshToken
-                    }
-                    self.saveTokensToKeychain()
-                }
-
-                return refreshResponse
-            case 401:
-                // Clear tokens on refresh failure
-                await MainActor.run {
-                    self.accessToken = nil
-                    self.refreshToken = nil
-                    self.keychainManager.clearAllTokens()
-                }
-                throw APIError.unauthorized
-            default:
-                throw APIError.unknownError(httpResponse.statusCode)
-            }
-        } catch let error as APIError {
-            throw error
-        } catch {
-            throw APIError.networkError(error)
-        }
-    }
 
     func getCurrentUser() async throws -> User {
         let cachedUser = Cache.shared.currentUser
@@ -491,9 +300,19 @@ class APIService: ObservableObject {
 
     // MARK: - User Methods
 
-    func fetchUser(id: String) async throws -> User {
+    func fetchUser(id: String) async throws -> User? {
         let endpoint = "/user/\(id)"
-        return try await makeRequest(endpoint: endpoint, responseType: User.self)
+
+        do {
+            let user = try await makeRequest(
+                endpoint: endpoint,
+                responseType: User.self
+            )
+            return user
+        } catch APIError.notFound {
+            // user does not exist
+            return nil
+        }
     }
     
     func updateProfile(firstname: String, lastname :String, bio: String, nationality: String, location: String, imageURI :URL?) async throws {
@@ -959,15 +778,6 @@ struct LoginResponse: Codable {
     let access_token: String
     let refresh_token: String?
 }
-
-struct AppleLoginResponse: Codable {
-    let msg: String
-    let user: User
-    let access_token: String
-    let refresh_token: String?
-    let is_new_user: Bool?
-}
-
 
 
 enum LeaderboardTimeframe: String, CaseIterable {

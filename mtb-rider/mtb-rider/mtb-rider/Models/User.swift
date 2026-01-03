@@ -3,7 +3,7 @@ import Foundation
 struct User: Codable, Identifiable, Equatable {
     let id: UUID
     let createdAt: Date
-    let email: String
+    let email: String?
     let firstname: String
     let lastname: String
     let nationality: String?
@@ -55,7 +55,7 @@ struct User: Codable, Identifiable, Equatable {
         
         self.firstname = try container.decode(String.self, forKey: .firstname)
         self.lastname = try container.decode(String.self, forKey: .lastname)
-        self.email = try container.decode(String.self, forKey: .email)
+        self.email = try container.decodeIfPresent(String.self, forKey: .email) //might be nil
         self.nationality = try container.decodeIfPresent(String.self, forKey: .nationality)
         self.profileImageUrl = try container.decodeIfPresent(String.self, forKey: .profileImageUrl)
         self.bio = try container.decodeIfPresent(String.self, forKey: .bio)
