@@ -4,6 +4,13 @@ struct UserProfileView: View {
     let user: User
     @Environment(\.dismiss) private var dismiss
 
+    @State private var posts: [Post] = []
+    @State private var currentUser: User?
+    @State private var isLoading = false
+    @State private var isFollowing = false
+    @State private var errorMessage: String?
+    @State private var showError = false
+
     var body: some View {
         NavigationView {
             ScrollView {
@@ -47,10 +54,16 @@ struct UserProfileView: View {
                             }
                         }
 
-                        Button("Follow") {
-                            // Follow user action
+                        if let currentUser = currentUser, user.id != currentUser.id {
+                            Button(isFollowing ? "Following" : "Follow") {
+                                Task {
+                                    await toggleFollow()
+                                }
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(isFollowing ? .secondary : .blue)
+                            .disabled(isLoading)
                         }
-                        .buttonStyle(.borderedProminent)
                     }
                     .padding()
 
@@ -61,10 +74,35 @@ struct UserProfileView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal)
 
-                    // Placeholder for rides
-                    Text("No public rides")
-                        .foregroundColor(.secondary)
-                        .padding()
+                    if currentUser != nil {
+                        if isLoading {
+                            ProgressView("Loading rides...")
+                                .padding()
+                        } else if posts.isEmpty {
+                            VStack(spacing: 16) {
+                                Image(systemName: "bicycle")
+                                    .font(.system(size: 40))
+                                    .foregroundColor(.gray)
+                                Text("No public rides")
+                                    .font(.headline)
+                                Text("This user hasn't shared any rides yet")
+                                    .font(.subheadline)
+                                    .foregroundColor(.secondary)
+                            }
+                            .padding()
+                        } else {
+                            LazyVStack(spacing: 16) {
+                                ForEach($posts) { $post in
+                                    FeedCardView(
+                                        post: $post,
+                                        currentUser: currentUser!,
+                                        onUserTap: { _ in }
+                                    )
+                                }
+                            }
+                            .padding(.horizontal)
+                        }
+                    }
 
                     Spacer()
                 }
@@ -78,6 +116,80 @@ struct UserProfileView: View {
                     }
                 }
             }
+            .task {
+                await loadInitialData()
+            }
+            .refreshable {
+                await loadRides()
+            }
+            .alert("Error", isPresented: $showError) {
+                Button("OK") { showError = false }
+            } message: {
+                Text(errorMessage ?? "An error occurred")
+            }
+        }
+    }
+
+    private func loadInitialData() async {
+        // Fetch current user first
+        do {
+            currentUser = try await APIService.shared.getCurrentUser(policy: .force)
+        } catch {
+            print("Failed to get current user: \(error)")
+            return
+        }
+
+        // Don't check follow status for own profile
+        guard user.id != currentUser?.id else {
+            await loadRides()
+            return
+        }
+
+        // Load follow status and rides in parallel
+        async let followStatus: Void = checkFollowStatus()
+        async let ridesData: Void = loadRides()
+        _ = await (followStatus, ridesData)
+    }
+
+    private func checkFollowStatus() async {
+        do {
+            isFollowing = try await APIService.shared.checkIfFollowing(userId: user.id.uuidString)
+        } catch {
+            print("Failed to check follow status: \(error)")
+        }
+    }
+
+    private func loadRides() async {
+        isLoading = true
+        errorMessage = nil
+
+        do {
+            posts = try await APIService.shared.fetchUserRides(userId: user.id.uuidString)
+        } catch {
+            errorMessage = "Failed to load rides"
+            showError = true
+            print("Error loading rides: \(error)")
+        }
+
+        isLoading = false
+    }
+
+    private func toggleFollow() async {
+        // Optimistic update
+        isFollowing.toggle()
+
+        do {
+            if isFollowing {
+                try await APIService.shared.followUser(userId: user.id.uuidString)
+            } else {
+                try await APIService.shared.unfollowUser(userId: user.id.uuidString)
+            }
+        } catch {
+            // Revert on error
+            isFollowing.toggle()
+            errorMessage = "Failed to update follow status"
+            showError = true
+            print("Follow toggle error: \(error)")
         }
     }
 }

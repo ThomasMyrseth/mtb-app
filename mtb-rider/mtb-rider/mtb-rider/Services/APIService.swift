@@ -13,7 +13,7 @@ protocol Uploadable {}
 class APIService: ObservableObject {
     static let shared = APIService()
 
-    private let baseURL = " http://192.168.20.202:8080"
+    private let baseURL = "http://192.168.20.202:8080"
 
     private let session = URLSession.shared
     private var cancellables = Set<AnyCancellable>()
@@ -577,15 +577,27 @@ class APIService: ObservableObject {
     }
 
     func followUser(userId: String) async throws {
-        let endpoint = "follow/followers"
+        let endpoint = "follow/follow"
         let body = ["user_id": userId]
         let data = try JSONSerialization.data(withJSONObject: body)
         let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .POST, body: data, responseType: EmptyResponse.self)
     }
 
     func unfollowUser(userId: String) async throws {
-        let endpoint = "/followers?user_id=eq.\(userId)"
-        let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .DELETE, responseType: EmptyResponse.self)
+        let endpoint = "follow/unfollow"
+        let body = ["user_id": userId]
+        let data = try JSONSerialization.data(withJSONObject: body)
+        let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .DELETE, body: data, responseType: EmptyResponse.self)
+    }
+
+    func fetchUserRides(userId: String) async throws -> [Post] {
+        let endpoint = "user/\(userId)/rides"
+        return try await makeRequest(endpoint: endpoint, responseType: [Post].self)
+    }
+
+    func checkIfFollowing(userId: String) async throws -> Bool {
+        let following = try await fetchFollowing(userId: "me")
+        return following.contains(where: { $0.id.uuidString == userId })
     }
 
     // MARK: - Image Upload
