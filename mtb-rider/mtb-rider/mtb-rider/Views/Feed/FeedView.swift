@@ -45,7 +45,6 @@ struct FeedView: View {
                 }
                 .padding(.top)
             }
-            .navigationTitle("Feed")
             .refreshable {
                 await viewModel.refreshFeed()
             }
