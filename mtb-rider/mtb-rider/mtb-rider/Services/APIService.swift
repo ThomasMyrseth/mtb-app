@@ -17,7 +17,6 @@ class APIService: ObservableObject {
 
     private let session = URLSession.shared
     private var cancellables = Set<AnyCancellable>()
-    private let keychainManager = KeychainManager.shared
 
     private init() {
         // Token management now handled by Supabase
@@ -48,8 +47,8 @@ class APIService: ObservableObject {
 
         // Add authorization header if required and token exists
         if requiresAuth {
-            // Get access token from Supabase (auto-refreshed)
-            guard let token = await SupabaseManager.shared.getAccessToken() else {
+            // Get access token from keychaon (auto-refreshed, so no need to pass over refreshtoken)
+            guard let token = KeychainHelper.read(for: "token") else {
                 throw APIError.unauthorized
             }
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -66,18 +65,6 @@ class APIService: ObservableObject {
                 throw APIError.invalidResponse
             }
 
-            // Check for new tokens in response headers
-            if let newAccessToken = httpResponse.value(forHTTPHeaderField: "X-New-Access-Token") {
-                await MainActor.run {
-                    self.accessToken = newAccessToken
-                    if let newRefreshToken = httpResponse.value(forHTTPHeaderField: "X-New-Refresh-Token") {
-                        self.refreshToken = newRefreshToken
-                    }
-                    self.saveTokensToKeychain()
-                }
-                print("✅ Access token updated from response headers")
-            }
-
             switch httpResponse.statusCode {
             case 200...299:
                 let decoder = JSONDecoder()
@@ -90,7 +77,8 @@ class APIService: ObservableObject {
                 await MainActor.run {
                     self.accessToken = nil
                     self.refreshToken = nil
-                    self.keychainManager.clearAllTokens()
+                    KeychainHelper.delete(for: "token")
+                    KeychainHelper.delete(for: "refreshToken")
                 }
                 throw APIError.unauthorized
             case 404:

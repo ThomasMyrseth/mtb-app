@@ -22,8 +22,8 @@ def requireSupabaseAuth(f):
 
         # Attach user info to request object
         request.uid = payload["sub"]
-        request.email = payload.get("email")
-        request.role = payload.get("role") # e.g., "authenticated"
+        request.email = payload.get("email", None)
+        request.role = payload.get("role", None) # e.g., "authenticated"
 
         return f(*args, **kwargs)
 

@@ -1,16 +1,19 @@
 import Foundation
+import Supabase
 import Combine
 import AuthenticationServices
-
 
 class AuthService: ObservableObject {
     static let shared = AuthService()
     
     private let apiService = APIService.shared
     
+    let client: SupabaseClient = SupabaseManager.shared.client
+    
     @Published var currentUser: User?
     @Published var isAuthenticated = false
     @Published var isLoading = false
+
     
     private var cancellables = Set<AnyCancellable>()
     
@@ -88,47 +91,6 @@ class AuthService: ObservableObject {
         print("✅ User signed out successfully")
     }
     
-    func signInWithApple(identityToken: String, email: String) async throws -> (User?, Bool) {
-        isLoading = true
-        defer { isLoading = false }
-
-        do {
-            // Use native Supabase Apple Sign In
-            _ = try await SupabaseManager.shared.signInWithApple(identityToken: identityToken)
-
-            // Try to fetch user profile to determine if new user
-            do {
-                let user = try await apiService.getCurrentUser()
-
-                // Check if profile is complete (has all required fields)
-                let isProfileComplete = !user.firstname.isEmpty &&
-                                       !user.lastname.isEmpty &&
-                !user.bio!.isEmpty
-
-                if isProfileComplete {
-                    // Returning user with complete profile
-                    await MainActor.run {
-                        self.currentUser = user
-                        self.isAuthenticated = true
-                    }
-                    return (user, false)
-                } else {
-                    // New user or incomplete profile
-                    return (nil, true)
-                }
-            } catch {
-                // If getCurrentUser fails, treat as new user needing profile completion
-                print("⚠️ Could not fetch user profile, treating as new user: \(error)")
-                return (nil, true)
-            }
-
-        } catch {
-            print("❌ Apple sign in failed: \(error)")
-            throw AuthError.signInFailed
-        }
-    }
-
-
     // MARK: - Private Methods
 
     private func checkCurrentUser() {

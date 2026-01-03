@@ -9,49 +9,66 @@ import SwiftUI
 import AuthenticationServices
 
 struct AppleSignInButton: View {
+    @Environment(\.colorScheme) var colorScheme
     @EnvironmentObject var authService: AuthService
+
+    @AppStorage("firstname") var firstname: String = ""
+    @AppStorage("lastname") var lastname: String = ""
+    @AppStorage("email") var email: String = ""
+    @AppStorage("userId") var userId: String = ""
+
     var onComplete: (Bool) -> Void
 
     var body: some View {
-        SignInWithAppleButton(
-            onRequest: { request in
-                request.requestedScopes = [.fullName, .email]
-            },
-            onCompletion: { result in
-                switch result {
-                case .success(let auth):
-                    if let credential = auth.credential as? ASAuthorizationAppleIDCredential,
-                       let identityTokenData = credential.identityToken,
-                       let identityToken = String(data: identityTokenData, encoding: .utf8) {
+        // Optionally hide button if already signed in
+        if userId.isEmpty {
+            SignInWithAppleButton(
+                onRequest: { request in
+                    request.requestedScopes = [.fullName, .email]
+                },
+                onCompletion: { async result in
+                    switch result {
+                    case .success(let authorization):
+                        if let credential = authorization.credential as? ASAuthorizationAppleIDCredential {
 
-                        let email = credential.email
+                            let userId = credential.user
+                            let email = credential.email
+                            let firstname = credential.fullName?.givenName
+                            let lastname = credential.fullName?.familyName
 
-                        // Call through AuthService
-                        Task {
-                            do {
-                                let (_, isNewUser) = try await authService.signInWithApple(
-                                    identityToken: identityToken,
-                                    email: email ?? ""
-                                )
-
-                                DispatchQueue.main.async {
-                                    onComplete(isNewUser)
-                                }
-                            } catch {
-                                print("Apple login error:", error)
-                                DispatchQueue.main.async {
-                                    onComplete(false)
-                                }
+                            self.userId = userId
+                            self.email = email ?? ""
+                            self.firstname = firstname ?? ""
+                            self.lastname = lastname ?? ""
+                            
+                            //send data to supabase and create user, then to backedn
+                            guard let identityToken = credential.identityToken,
+                                  let idTokenString = String(data: identityToken, encoding: .utf8)
+                            else {
+                                print("Failed to get identity token")
+                                onComplete(false)
+                                return
                             }
+                            
+                            //send to supabase and let supabase set session + accestoken + refresh
+                            let _ = await SupabaseManager.shared.signInWithApple(identityToken: idTokenString)
+
+                            onComplete(true)
+                        } else {
+                            onComplete(false)
                         }
+
+                    case .failure(let error):
+                        print("Apple login failed:", error.localizedDescription)
+                        onComplete(false)
                     }
-                case .failure(let error):
-                    print("Apple login failed:", error.localizedDescription)
-                    onComplete(false)
                 }
-            }
-        )
-        .frame(height: 45)
-        .cornerRadius(8)
+            )
+            .signInWithAppleButtonStyle(
+                colorScheme == .dark ? .white : .black
+            )
+            .frame(height: 45)
+            .cornerRadius(8)
+        }
     }
 }

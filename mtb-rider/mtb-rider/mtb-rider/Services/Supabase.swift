@@ -53,6 +53,12 @@ final class SupabaseManager {
                 idToken: identityToken
             )
         )
+        
+        //set the session in the client keychain
+        let _ = KeychainHelper.save("token", for: session.accessToken) //automatically deletes existing token
+        let _ = KeychainHelper.save("refreshToken", for: session.refreshToken)
+        
+        
         return session
     }
 }
