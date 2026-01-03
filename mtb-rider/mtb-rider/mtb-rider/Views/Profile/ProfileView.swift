@@ -1,12 +1,43 @@
 import SwiftUI
 
+@MainActor
+class ProfileViewModel: ObservableObject {
+    @Published var posts: [Post] = []
+    @Published var isLoading = false
+    @Published var errorMessage: String?
+
+    private let apiService = APIService.shared
+
+    enum FetchPolicy {
+        case cached
+        case force
+    }
+
+    func fetchRides(policy: FetchPolicy) async {
+        guard !isLoading else { return }
+
+        isLoading = true
+        errorMessage = nil
+        defer { isLoading = false }
+
+        do {
+            posts = try await apiService.getMyRides(
+                policy: policy == .force ? .force : .cached
+            )
+        } catch is CancellationError {
+            return  // expected
+        } catch {
+            errorMessage = error.localizedDescription
+            print("❌ Failed to fetch rides: \(error)")
+        }
+    }
+}
+
 struct ProfileView: View {
     @EnvironmentObject var authService: AuthService
     @EnvironmentObject var rideService: RideService
-    @State private var posts: [Post] = []
-    @State private var isLoading =  false
+    @StateObject private var viewModel = ProfileViewModel()
     @State private var showingSettings = false
-    
 
     var body: some View {
         NavigationView {
@@ -20,14 +51,14 @@ struct ProfileView: View {
                     }
 
                     // Stats Section
-                    ProfileStatsView(posts: $posts)
+                    ProfileStatsView(posts: $viewModel.posts)
                         .padding(.horizontal)
                         .padding(.top)
 
                     // Recent Rides Section
                     if let currentUser = authService.currentUser {
                         RecentRidesSection(
-                            posts: $posts,
+                            posts: $viewModel.posts,
                             currentUser: currentUser,
                             onUserTap: { _ in }
                         )
@@ -47,27 +78,14 @@ struct ProfileView: View {
                 }
             }
             .refreshable {
-                await loadRides()
+                await viewModel.fetchRides(policy: .force)
             }
-            .onAppear {
-                Task {
-                    await loadRides()
-                }
+            .task {
+                await viewModel.fetchRides(policy: .cached)
             }
             .sheet(isPresented: $showingSettings) {
                 SettingsView()
             }
-        }
-    }
-
-    private func loadRides() async {
-        isLoading = true
-        defer { isLoading = false }
-
-        do {
-            self.posts = try await APIService.shared.getMyRides()
-        } catch {
-            print("❌ Failed to load rides: \(error)")
         }
     }
 }
