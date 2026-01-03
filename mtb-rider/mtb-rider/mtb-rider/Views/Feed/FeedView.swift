@@ -107,21 +107,11 @@ class FeedViewModel: ObservableObject {
     func loadFeed() async {
         guard !isLoading else { return }
 
-        let cacheFeedPosts = Cache.shared.feedPosts
-        let cacheMyLatestPost = Cache.shared.myLatestPost
-        
-        if (cacheFeedPosts != nil && cacheMyLatestPost != nil) {
-            isLoading = false
-            self.posts = cacheFeedPosts!
-            self.myLatestPost = cacheMyLatestPost!
-            return
-        }
-        
         isLoading = true
         errorMessage = nil
 
         do {
-            let res = try await apiService.fetchFeed()
+            let res = try await apiService.fetchFeed(policy: .cached)
             self.posts = res.posts
             self.myLatestPost = res.myLatestPost
         } catch {
@@ -133,8 +123,19 @@ class FeedViewModel: ObservableObject {
     }
 
     func refreshFeed() async {
-        posts.removeAll()
-        await loadFeed()
+        isLoading = true
+        errorMessage = nil
+
+        do {
+            let res = try await apiService.fetchFeed(policy: .force)
+            self.posts = res.posts
+            self.myLatestPost = res.myLatestPost
+        } catch {
+            errorMessage = error.localizedDescription
+            print("❌ Failed to refresh feed: \(error)")
+        }
+
+        isLoading = false
     }
 
     func likePost(_ post: Post) async {

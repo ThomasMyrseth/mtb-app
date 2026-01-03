@@ -13,7 +13,7 @@ protocol Uploadable {}
 class APIService: ObservableObject {
     static let shared = APIService()
 
-    private let baseURL = "http://10.0.45.57:8080"
+    private let baseURL = " http://192.168.20.202:8080"
 
     private let session = URLSession.shared
     private var cancellables = Set<AnyCancellable>()
@@ -194,31 +194,30 @@ class APIService: ObservableObject {
     func logout() {
         Task {
             try? await SupabaseManager.shared.signOut()
+            // Clear cached user
+            await Cache.shared.setCurrentUser(nil)
+            print("✅ User logged out, Supabase session cleared")
         }
-        // Clear cached user
-        Cache.shared.currentUser = nil
-        print("✅ User logged out, Supabase session cleared")
     }
 
 
-    func getCurrentUser() async throws -> User {
-        let cachedUser = Cache.shared.currentUser
+    func getCurrentUser(policy: CachePolicy = .cached) async throws -> User {
 
-        if (cachedUser != nil) {
-            return cachedUser!
+        if policy == .cached,
+           let cachedUser = await Cache.shared.getCurrentUser() {
+            return cachedUser
         }
 
-        let endpoint = "/user/me"
-        let user = try await makeRequest(endpoint: endpoint, responseType: User.self)
+        let user = try await makeRequest(
+            endpoint: "/user/me",
+            responseType: User.self
+        )
 
-        // Store in cache
-        await MainActor.run {
-            Cache.shared.currentUser = user
-        }
-
+        await Cache.shared.setCurrentUser(user)
         return user
     }
-
+    
+    
     // MARK: - Feed Methods
 
     struct FeedResponse: Codable {
@@ -226,23 +225,17 @@ class APIService: ObservableObject {
         let posts: [Post]
     }
     
-    func fetchFeed() async throws -> FeedResponse {
+    func fetchFeed(policy: CachePolicy = .cached) async throws -> FeedResponse {
 
-        let cachedMyLatestPost = Cache.shared.myLatestPost
-        let cachedPosts = Cache.shared.feedPosts
-
-        if (cachedMyLatestPost != nil && cachedPosts != nil) {
-            return FeedResponse(myLatestPost: cachedMyLatestPost!, posts: cachedPosts!)
+        if policy == .cached, let cachedFeed = await Cache.shared.getFeed() {
+            return FeedResponse(myLatestPost: cachedFeed.0, posts: cachedFeed.1)
         }
 
         let endpoint = "/feed/my-feed"
         let res = try await makeRequest(endpoint: endpoint, responseType: FeedResponse.self)
 
         // Store in cache
-        await MainActor.run {
-            Cache.shared.myLatestPost = res.myLatestPost
-            Cache.shared.feedPosts = res.posts
-        }
+        await Cache.shared.setFeed(myLatestPost: res.myLatestPost, posts: res.posts)
 
         return res
     }
@@ -279,21 +272,17 @@ class APIService: ObservableObject {
         return comments
     }
     
-    func getMyRides() async throws -> [Post] {
+    func getMyRides(policy: CachePolicy = .cached) async throws -> [Post] {
 
-        let cachedMyRides = Cache.shared.allMyPosts
-
-        if (cachedMyRides != nil) {
-            return cachedMyRides!
+        if policy == .cached, let cachedMyRides = await Cache.shared.getAllMyPosts() {
+            return cachedMyRides
         }
 
         let endpoint = "/feed/my-posts"
         let rides :[Post] = try await makeRequest(endpoint: endpoint, responseType: [Post].self)
 
         // Store in cache
-        await MainActor.run {
-            Cache.shared.allMyPosts = rides
-        }
+        await Cache.shared.setAllMyPosts(rides)
 
         return rides
     }
@@ -475,37 +464,27 @@ class APIService: ObservableObject {
         return result
     }
     
-    func fetchNearbyRides(latitude: Double, longitude: Double, radius: Double = 10000) async throws -> [NearbyRidesResponse] {
+    func fetchNearbyRides(latitude: Double, longitude: Double, radius: Double = 10000, policy: CachePolicy = .cached) async throws -> [NearbyRidesResponse] {
 
         // Check if cached response exists and matches the requested location
-        if let cachedResponse = Cache.shared.nearbyRidesResponse {
-            let isSameLocation = abs(cachedResponse.searchCenter.lat - latitude) < 0.001 &&
-                                 abs(cachedResponse.searchCenter.lng - longitude) < 0.001
-            let isSameRadius = abs(cachedResponse.searchRadiusMeters - radius) < 1.0
-
-            if isSameLocation && isSameRadius {
-                return cachedResponse.rides
-            }
+        if policy == .cached, let cachedRides = await Cache.shared.getNearbyRides(latitude: latitude, longitude: longitude, radius: radius) {
+            return cachedRides
         }
 
         let endpoint = "/ride/nearby?lat=\(latitude)&lng=\(longitude)&radius=\(radius)"
         let response = try await makeRequest(endpoint: endpoint, responseType: NearbyRidesAPIResponse.self)
 
         // Store in cache
-        await MainActor.run {
-            Cache.shared.nearbyRidesResponse = response
-        }
+        await Cache.shared.setNearbyRides(response)
 
         return response.rides
     }
     
     // MARK: - Leaderboard Methods
-    func getLeaderBoardFor(trailId: String, limit: Int = 30) async throws -> Leaderboard {
+    func getLeaderBoardFor(trailId: String, limit: Int = 30, policy: CachePolicy = .cached) async throws -> Leaderboard {
 
         // Filter cached leaderboards by trailId
-        let cachedLeaderboard = Cache.shared.leaderboards?.first(where: { $0.trail.id.uuidString == trailId })
-
-        if let cachedLeaderboard = cachedLeaderboard {
+        if policy == .cached, let cachedLeaderboard = await Cache.shared.getLeaderboard(forTrailId: trailId) {
             print("cached leaderboard")
             return cachedLeaderboard
         }
@@ -514,17 +493,7 @@ class APIService: ObservableObject {
         let leaderboard: Leaderboard = try await makeRequest(endpoint: endpoint, responseType: Leaderboard.self)
 
         // Store in cache
-        await MainActor.run {
-            if Cache.shared.leaderboards == nil {
-                print("cahce was nil")
-                Cache.shared.leaderboards = [leaderboard]
-            } else {
-                // Remove existing entry for this trail if any, then add new one
-                print("appending new leaderboard")
-                Cache.shared.leaderboards?.removeAll(where: { $0.trail.id.uuidString == trailId })
-                Cache.shared.leaderboards?.append(leaderboard)
-            }
-        }
+        await Cache.shared.addOrUpdateLeaderboard(leaderboard)
 
         return leaderboard
     }
@@ -533,89 +502,64 @@ class APIService: ObservableObject {
 
     // MARK: - Trail Methods
 
-    func fetchNearbyTrails(latitude: Double, longitude: Double, radius: Double = 10000) async throws -> NearbyTrailsResponse {
+    func fetchNearbyTrails(latitude: Double, longitude: Double, radius: Double = 10000, policy: CachePolicy = .cached) async throws -> NearbyTrailsResponse {
 
         // Check if cached response exists and matches the requested location
-        if let cachedResponse = Cache.shared.nearbyTrails {
-            let isSameLocation = abs(cachedResponse.searchCenter.lat - latitude) < 0.001 &&
-                                 abs(cachedResponse.searchCenter.lng - longitude) < 0.001
-            let isSameRadius = abs(cachedResponse.searchRadiusMeters - radius) < 1.0
-
-            if isSameLocation && isSameRadius {
-                return cachedResponse
-            }
+        if policy == .cached, let cachedResponse = await Cache.shared.getNearbyTrails(latitude: latitude, longitude: longitude, radius: radius) {
+            return cachedResponse
         }
 
         let endpoint = "/trails/nearby?lat=\(latitude)&lng=\(longitude)&radius=\(radius)"
         let response: NearbyTrailsResponse = try await makeRequest(endpoint: endpoint, responseType: NearbyTrailsResponse.self)
 
         // Store in cache
-        await MainActor.run {
-            Cache.shared.nearbyTrails = response
-        }
+        await Cache.shared.setNearbyTrails(response)
 
         return response
     }
     
-    func fetchTrailsIHaveRidden(limit: Int = 100) async throws -> [LeaderboardTrail] {
-        let cachedNearbyTrailsIHaveRidden = Cache.shared.nearbyTrailsIHaveRidden
-
-        if (cachedNearbyTrailsIHaveRidden != nil) {
-            return cachedNearbyTrailsIHaveRidden!
+    func fetchTrailsIHaveRidden(limit: Int = 100, policy: CachePolicy = .cached) async throws -> [LeaderboardTrail] {
+        if policy == .cached, let cached = await Cache.shared.getNearbyTrailsIHaveRidden() {
+            return cached
         }
 
         let endpoint = "/trails/ridden-by-me?limit=\(limit)"
         let response = try await makeRequest(endpoint: endpoint, responseType: [LeaderboardTrail].self)
 
         // Store in cache
-        await MainActor.run {
-            Cache.shared.nearbyTrailsIHaveRidden = response
-        }
+        await Cache.shared.setNearbyTrailsIHaveRidden(response)
 
         return response
     }
     
     
-    func fetchAllTrailsNames() async throws -> [LeaderboardTrail] {
-        let cached = Cache.shared.allTrailNames
-
-        if (cached != nil) {
+    func fetchAllTrailsNames(policy: CachePolicy = .cached) async throws -> [LeaderboardTrail] {
+        if policy == .cached, let cached = await Cache.shared.getAllTrailNames() {
             print("✅ Using cached trail names")
-            return cached!
+            return cached
         }
 
         let endpoint = "/trails/get-all-trail-names"
         let response = try await makeRequest(endpoint: endpoint, responseType: [LeaderboardTrail].self)
 
         // Store in cache
-        await MainActor.run {
-            print("💾 Storing trail names in cache")
-            Cache.shared.allTrailNames = response
-        }
+        print("💾 Storing trail names in cache")
+        await Cache.shared.setAllTrailNames(response)
 
         return response
     }
     
-    func fetchTrailLeaderboardInfo(trailId: String, limit: Int = 100) async throws -> LeaderboardTrailInfo {
+    func fetchTrailLeaderboardInfo(trailId: String, limit: Int = 100, policy: CachePolicy = .cached) async throws -> LeaderboardTrailInfo {
 
-        let cached = Cache.shared.trailLeaderBoardInfo?.first(where: { $0.trail.id.uuidString == trailId })
-        if (cached != nil) {
-            return cached!
+        if policy == .cached, let cached = await Cache.shared.getTrailLeaderboardInfo(forTrailId: trailId) {
+            return cached
         }
 
         let endpoint = "/leaderboard/leaderboard-view-for?trail_id=\(trailId)&limit=\(limit)"
         let response = try await makeRequest(endpoint: endpoint, responseType: LeaderboardTrailInfo.self)
 
         // Store in cache
-        await MainActor.run {
-            if Cache.shared.trailLeaderBoardInfo == nil {
-                Cache.shared.trailLeaderBoardInfo = [response]
-            } else {
-                // Remove existing entry for this trail if any, then add new one
-                Cache.shared.trailLeaderBoardInfo?.removeAll(where: { $0.trail.id.uuidString == trailId })
-                Cache.shared.trailLeaderBoardInfo?.append(response)
-            }
-        }
+        await Cache.shared.addOrUpdateTrailLeaderboardInfo(response)
 
         return response
     }

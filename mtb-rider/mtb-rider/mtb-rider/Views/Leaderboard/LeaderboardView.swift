@@ -53,15 +53,6 @@ struct LeaderboardView: View {
     }
 
     private func fetchLeaderboard(for trailId: String) async {
-        // Check if we have cached data for this specific trail
-        let hasCachedData = Cache.shared.leaderboards?.first(where: { $0.trail.id.uuidString == trailId }) != nil
-
-        // Only show loading if we don't have cached data
-        if !hasCachedData {
-            isLoading = true
-        }
-        errorMessage = nil
-
         do {
             leaderboard = try await APIService.shared.getLeaderBoardFor(trailId: trailId, limit: 30)
         } catch {
@@ -513,15 +504,6 @@ struct TrailSearchView: View {
     }
 
     private func fetchTrails() async {
-        // Check if we have cached data first
-        let hasCachedData = Cache.shared.nearbyTrailsIHaveRidden != nil && Cache.shared.allTrailNames != nil
-
-        // Only show loading if we don't have cached data
-        if !hasCachedData {
-            isLoading = true
-        }
-        errorMessage = nil
-
         do {
             async let riddenTrails = APIService.shared.fetchTrailsIHaveRidden()
             async let allTrailNames = APIService.shared.fetchAllTrailsNames()
