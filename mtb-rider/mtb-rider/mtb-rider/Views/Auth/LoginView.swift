@@ -10,13 +10,22 @@ struct LoginView: View {
     @State private var showContinueSignup :Bool = false
     @State private var goToFeed :Bool = false
     
-    func onCompleteAppleSignin(isNewUser: Bool) {
+    func onCompleteAppleSignin(isNewUser: Bool?, error: Error?) {
+        if let error = error {
+            print("Apple sign-in failed:", error)
+            // show alert / toast / error UI here
+            return
+        }
+
+        guard let isNewUser = isNewUser else {
+            print("Unexpected state: isNewUser is nil without error")
+            return
+        }
+
         if isNewUser {
-            print("New Apple user - showing profile completion")
             showContinueSignup = true
         } else {
-            print("Returning Apple user - authentication complete")
-            // No need to set anything - AuthService already handled it
+            AuthService.shared.isAuthenticated = true
         }
     }
     

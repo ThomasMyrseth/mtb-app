@@ -300,9 +300,19 @@ class APIService: ObservableObject {
 
     // MARK: - User Methods
 
-    func fetchUser(id: String) async throws -> User {
+    func fetchUser(id: String) async throws -> User? {
         let endpoint = "/user/\(id)"
-        return try await makeRequest(endpoint: endpoint, responseType: User.self)
+
+        do {
+            let user = try await makeRequest(
+                endpoint: endpoint,
+                responseType: User.self
+            )
+            return user
+        } catch APIError.notFound {
+            // user does not exist
+            return nil
+        }
     }
     
     func updateProfile(firstname: String, lastname :String, bio: String, nationality: String, location: String, imageURI :URL?) async throws {

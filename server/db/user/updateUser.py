@@ -1,8 +1,9 @@
 from db.createClient import get_supabase
+from db.user.getUser import getUser
 
 def updateUser(user_id: str, email = None, firstname = None, lastname = None, nationality = None, bio = None, location = None, profileImage = None):
     """
-    Updates an existing user in the 'users' table in Supabase.
+    Updates an existing user in the 'users' or creates a new user table in Supabase.
     
     Args:
         user_id (str): The unique identifier for the user.
@@ -11,8 +12,13 @@ def updateUser(user_id: str, email = None, firstname = None, lastname = None, na
         lastname (str, optional): The user's last name
         nationality (str, optional): The user's
     """
-
+    isNewUser = False
     supabase = get_supabase()
+
+    #see if this user exists
+    user = getUser(user_id)
+    if not user:
+        isNewUser = True
 
     data = {}
     if email is not None:
@@ -43,5 +49,9 @@ def updateUser(user_id: str, email = None, firstname = None, lastname = None, na
         public_url = supabase.storage.from_("profile-images").get_public_url(storage_path)
         data["profile_image_url"] = public_url
 
-    response = supabase.table("users").update(data).eq("id", user_id).execute()
+    if isNewUser:
+        data["id"] = user_id
+        response = supabase.table("users").insert(data).execute()
+    else:
+        response = supabase.table("users").update(data).eq("id", user_id).execute()
     return response

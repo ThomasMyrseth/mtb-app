@@ -55,8 +55,6 @@ final class SupabaseManager {
             )
         )
         
-        print("signed in with apple. Session is automatically saved: \(session)")
-        
         return session
     }
 }
