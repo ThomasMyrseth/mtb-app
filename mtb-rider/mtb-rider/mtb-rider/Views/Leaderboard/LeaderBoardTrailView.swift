@@ -14,19 +14,27 @@ struct LeaderBoardTrailView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
 
-
+    @MainActor
     private func fetchLeaderboard() async {
-        // Check if we have cached data for this specific trail
-        let hasCachedData = Cache.shared.trailLeaderBoardInfo?.first(where: { $0.trail.id.uuidString == trailId }) != nil
-
-        // Only show loading if we don't have cached data
-        if !hasCachedData {
-            isLoading = true
-        }
-        errorMessage = nil
 
         do {
             trailInfo = try await APIService.shared.fetchTrailLeaderboardInfo(trailId: trailId, limit: 100)
+        } catch {
+            errorMessage = error.localizedDescription
+            print("Error: \(error)")
+        }
+
+        isLoading = false
+    }
+    
+    @MainActor
+    private func forceRefresh() async -> Void {
+        isLoading = true
+        errorMessage = nil
+        trailInfo = nil
+        
+        do {
+            trailInfo = try await APIService.shared.fetchTrailLeaderboardInfo(trailId: trailId, limit: 100, policy: .force)
         } catch {
             errorMessage = error.localizedDescription
             print("Error: \(error)")
@@ -43,10 +51,10 @@ struct LeaderBoardTrailView: View {
                 Text("Error: \(errorMessage)")
                     .foregroundColor(.red)
             } else if let trailInfo = trailInfo {
-                LoadedLeaderBoardTrailView(trailInfo: trailInfo)
+                LoadedLeaderBoardTrailView(trailInfo: trailInfo, forceRefresh: forceRefresh)
             }
         }
-        .task {
+        .task(id: trailId) {
             await fetchLeaderboard()
         }
     }
@@ -54,6 +62,7 @@ struct LeaderBoardTrailView: View {
 
 private struct LoadedLeaderBoardTrailView: View {
     let trailInfo: LeaderboardTrailInfo
+    let forceRefresh: () async -> Void
     @EnvironmentObject var authService: AuthService
     @Environment(\.colorScheme) var colorScheme
 
@@ -62,9 +71,15 @@ private struct LoadedLeaderBoardTrailView: View {
     @State private var fastestPost: Post?
     @State private var fullScreenMap = false
 
-    init(trailInfo: LeaderboardTrailInfo) {
+    init(
+        trailInfo: LeaderboardTrailInfo,
+        forceRefresh: @escaping () async -> Void
+    ) {
         self.trailInfo = trailInfo
-        _fastestPost = State(initialValue: trailInfo.rides.first { $0.id == trailInfo.bestTimeRideId })
+        _fastestPost = State(
+            initialValue: trailInfo.rides.first { $0.id == trailInfo.bestTimeRideId }
+        )
+        self.forceRefresh = forceRefresh
     }
 
     private func positionIcon(for position: Int) -> String {
@@ -286,6 +301,9 @@ private struct LoadedLeaderBoardTrailView: View {
             if let user = selectedUser {
                 UserProfileView(user: user)
             }
+        }
+        .refreshable {
+            await forceRefresh()
         }
     }
 }
