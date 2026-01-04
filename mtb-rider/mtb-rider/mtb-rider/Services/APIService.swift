@@ -132,16 +132,35 @@ class APIService: ObservableObject {
             body.append("\(value)\r\n".data(using: .utf8)!)
         }
 
-        // Add files
+        // Add files and compress them
         for fileURL in files {
             let filename = fileURL.lastPathComponent
-            let data = try Data(contentsOf: fileURL)
-            let mimeType = mimeTypeForFileExtension(fileURL.pathExtension)
+            let ext = fileURL.pathExtension.lowercased()
+            let mimeType = mimeTypeForFileExtension(ext)
+
+            var fileData: Data
+
+            if ["jpg", "jpeg", "png", "heic"].contains(ext),
+               let image = UIImage(contentsOfFile: fileURL.path),
+               let compressed = compressImage(image) {
+
+                fileData = compressed
+
+            } else {
+                // Non-image or fallback
+                fileData = try Data(contentsOf: fileURL)
+            }
 
             body.append("--\(boundary)\r\n".data(using: .utf8)!)
-            body.append("Content-Disposition: form-data; name=\"files\"; filename=\"\(filename)\"\r\n".data(using: .utf8)!)
-            body.append("Content-Type: \(mimeType)\r\n\r\n".data(using: .utf8)!)
-            body.append(data)
+            body.append(
+                "Content-Disposition: form-data; name=\"files\"; filename=\"\(filename)\"\r\n"
+                .data(using: .utf8)!
+            )
+            body.append(
+                "Content-Type: \(mimeType)\r\n\r\n"
+                .data(using: .utf8)!
+            )
+            body.append(fileData)
             body.append("\r\n".data(using: .utf8)!)
         }
 
@@ -188,6 +207,37 @@ class APIService: ObservableObject {
             throw APIError.networkError(error)
         }
     }
+    
+    
+    // MARK: image downscaling
+    func compressImage(
+        _ image: UIImage,
+        maxDimension: CGFloat = 1080,
+        quality: CGFloat = 0.75
+    ) -> Data? {
+
+        let size = image.size
+        let ratio = min(
+            maxDimension / size.width,
+            maxDimension / size.height,
+            1
+        )
+
+        let newSize = CGSize(
+            width: size.width * ratio,
+            height: size.height * ratio
+        )
+
+        let renderer = UIGraphicsImageRenderer(size: newSize)
+        let resized = renderer.image { _ in
+            image.draw(in: CGRect(origin: .zero, size: newSize))
+        }
+
+        return resized.jpegData(compressionQuality: quality)
+    }
+    
+    
+    // MARK: auth misc
     
    
 
