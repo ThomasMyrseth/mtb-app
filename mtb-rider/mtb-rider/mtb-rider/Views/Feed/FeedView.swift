@@ -3,13 +3,21 @@ import Combine
 
 struct FeedView: View {
     @StateObject private var viewModel = FeedViewModel()
-    @State private var showingProfile = false
+    @State private var showingSearch = false
+    @Namespace private var searchNamespace
     @State private var selectedUser: User?
     @State private var currentUser: User?
 
     var body: some View {
         NavigationView {
             ScrollView {
+                
+                SearchBarView(namespace: searchNamespace) {
+                    withAnimation(.spring()) {
+                        showingSearch = true
+                    }
+                }.padding(.horizontal)
+                
                 LazyVStack(spacing: 16) {
                     if let user = currentUser {
                         // Latest post
@@ -18,8 +26,18 @@ struct FeedView: View {
                                 get: { latestPost },
                                 set: { viewModel.myLatestPost = $0 },
                             ), currentUser: user) { tappedUser in
-                                selectedUser = tappedUser
-                                showingProfile = true
+                                Task {
+                                    do {
+                                        let fullUser = try await APIService.shared.fetchUser(
+                                            id: tappedUser.id.uuidString
+                                        )
+                                        await MainActor.run {
+                                            selectedUser = fullUser
+                                        }
+                                    } catch {
+                                        print("❌ Failed to fetch user:", error)
+                                    }
+                                }
                             }
                             .padding(.horizontal)
                         }
@@ -27,8 +45,18 @@ struct FeedView: View {
                         // Other posts
                         ForEach(Array(viewModel.posts.enumerated()), id: \.element.id) { index, _ in
                             FeedCardView(post: $viewModel.posts[index], currentUser: user) { tappedUser in
-                                selectedUser = tappedUser
-                                showingProfile = true
+                                Task {
+                                    do {
+                                        let fullUser = try await APIService.shared.fetchUser(
+                                            id: tappedUser.id.uuidString
+                                        )
+                                        await MainActor.run {
+                                            selectedUser = fullUser
+                                        }
+                                    } catch {
+                                        print("❌ Failed to fetch user:", error)
+                                    }
+                                }
                             }
                             .padding(.horizontal)
                         }
@@ -58,39 +86,49 @@ struct FeedView: View {
                     }
                 }
             }
-            .sheet(isPresented: $showingProfile) {
-                if let user = selectedUser {
+            .sheet(item: $selectedUser) { user in
+                NavigationView {
                     UserProfileView(user: user)
                 }
             }
         }
-    }
-}
-
-struct EmptyFeedView: View {
-    var body: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "bicycle")
-                .font(.system(size: 60))
-                .foregroundColor(.gray)
-
-            Text("No rides to show")
-                .font(.title2)
-                .fontWeight(.semibold)
-                .foregroundColor(.primary)
-
-            Text("Follow other riders or record your own ride to see content here!")
-                .font(.body)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
-
-            Button("Find Riders") {
-                // Navigate to friends/discover view
+        .overlay {
+            if showingSearch {
+                SearchOverlayView(
+                    namespace: searchNamespace,
+                    isPresented: $showingSearch,
+                    selectedUser: $selectedUser,
+                )
+                .zIndex(100)
             }
-            .buttonStyle(.borderedProminent)
         }
-        .padding(.vertical, 60)
+    }
+
+    struct EmptyFeedView: View {
+        var body: some View {
+            VStack(spacing: 20) {
+                Image(systemName: "bicycle")
+                    .font(.system(size: 60))
+                    .foregroundColor(.gray)
+                
+                Text("No rides to show")
+                    .font(.title2)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.primary)
+                
+                Text("Follow other riders or record your own ride to see content here!")
+                    .font(.body)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
+                
+                Button("Find Riders") {
+                    // Navigate to friends/discover view
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            .padding(.vertical, 60)
+        }
     }
 }
 

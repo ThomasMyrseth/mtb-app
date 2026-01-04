@@ -26,7 +26,7 @@ def addFollowing(user_id: str, user_to_follow_id: str):
         
         # Create the follow relationship
         resp = supabase.table('follows').insert({
-            'follower_user_id': user_id,
+            'follows_user': user_id,
             'user_being_followed': user_to_follow_id
         }).execute()
         

@@ -132,16 +132,35 @@ class APIService: ObservableObject {
             body.append("\(value)\r\n".data(using: .utf8)!)
         }
 
-        // Add files
+        // Add files and compress them
         for fileURL in files {
             let filename = fileURL.lastPathComponent
-            let data = try Data(contentsOf: fileURL)
-            let mimeType = mimeTypeForFileExtension(fileURL.pathExtension)
+            let ext = fileURL.pathExtension.lowercased()
+            let mimeType = mimeTypeForFileExtension(ext)
+
+            var fileData: Data
+
+            if ["jpg", "jpeg", "png", "heic"].contains(ext),
+               let image = UIImage(contentsOfFile: fileURL.path),
+               let compressed = compressImage(image) {
+
+                fileData = compressed
+
+            } else {
+                // Non-image or fallback
+                fileData = try Data(contentsOf: fileURL)
+            }
 
             body.append("--\(boundary)\r\n".data(using: .utf8)!)
-            body.append("Content-Disposition: form-data; name=\"files\"; filename=\"\(filename)\"\r\n".data(using: .utf8)!)
-            body.append("Content-Type: \(mimeType)\r\n\r\n".data(using: .utf8)!)
-            body.append(data)
+            body.append(
+                "Content-Disposition: form-data; name=\"files\"; filename=\"\(filename)\"\r\n"
+                .data(using: .utf8)!
+            )
+            body.append(
+                "Content-Type: \(mimeType)\r\n\r\n"
+                .data(using: .utf8)!
+            )
+            body.append(fileData)
             body.append("\r\n".data(using: .utf8)!)
         }
 
@@ -188,6 +207,37 @@ class APIService: ObservableObject {
             throw APIError.networkError(error)
         }
     }
+    
+    
+    // MARK: image downscaling
+    func compressImage(
+        _ image: UIImage,
+        maxDimension: CGFloat = 1080,
+        quality: CGFloat = 0.75
+    ) -> Data? {
+
+        let size = image.size
+        let ratio = min(
+            maxDimension / size.width,
+            maxDimension / size.height,
+            1
+        )
+
+        let newSize = CGSize(
+            width: size.width * ratio,
+            height: size.height * ratio
+        )
+
+        let renderer = UIGraphicsImageRenderer(size: newSize)
+        let resized = renderer.image { _ in
+            image.draw(in: CGRect(origin: .zero, size: newSize))
+        }
+
+        return resized.jpegData(compressionQuality: quality)
+    }
+    
+    
+    // MARK: auth misc
     
    
 
@@ -290,6 +340,9 @@ class APIService: ObservableObject {
     // MARK: - User Methods
 
     func fetchUser(id: String) async throws -> User? {
+        //lowercase ID
+        let id = id.lowercased()
+        
         let endpoint = "/user/\(id)"
 
         do {
@@ -315,6 +368,15 @@ class APIService: ObservableObject {
         ]
         let files = imageURI != nil ? [imageURI!] : []
         let _: EmptyResponse = try await makeMultipartRequest(endpoint: endpoint, method: .PUT, formFields: form, files: files, responseType: EmptyResponse.self)
+    }
+    
+    
+    func searchUsers(query :String) async throws -> [UserSearchResult] {
+        let endpoint = "/user/search/\(query)"
+        
+        let response = try await makeRequest(endpoint: endpoint, responseType: [UserSearchResult].self)
+        
+        return response
     }
 
 
@@ -567,31 +629,31 @@ class APIService: ObservableObject {
     // MARK: - Friends/Followers Methods
 
     func fetchFollowers(userId: String) async throws -> [User] {
-        let endpoint = "follow/followers?user_id=eq.\(userId)"
+        let endpoint = "/follow/followers/\(userId)"
         return try await makeRequest(endpoint: endpoint, responseType: [User].self)
     }
 
     func fetchFollowing(userId: String) async throws -> [User] {
-        let endpoint = "follow/following?user_id=eq.\(userId)"
+        let endpoint = "/follow/following/\(userId)"
         return try await makeRequest(endpoint: endpoint, responseType: [User].self)
     }
 
     func followUser(userId: String) async throws {
-        let endpoint = "follow/follow"
+        let endpoint = "/follow/follow"
         let body = ["user_id": userId]
         let data = try JSONSerialization.data(withJSONObject: body)
         let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .POST, body: data, responseType: EmptyResponse.self)
     }
 
     func unfollowUser(userId: String) async throws {
-        let endpoint = "follow/unfollow"
+        let endpoint = "/follow/unfollow"
         let body = ["user_id": userId]
         let data = try JSONSerialization.data(withJSONObject: body)
         let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .DELETE, body: data, responseType: EmptyResponse.self)
     }
 
     func fetchUserRides(userId: String) async throws -> [Post] {
-        let endpoint = "user/\(userId)/rides"
+        let endpoint = "/user/\(userId)/rides"
         return try await makeRequest(endpoint: endpoint, responseType: [Post].self)
     }
 

@@ -1,6 +1,6 @@
 import Foundation
 
-struct User: Codable, Identifiable, Equatable {
+struct User: Codable, Identifiable, Equatable, Hashable {
     let id: UUID
     let createdAt: Date
     let email: String?
