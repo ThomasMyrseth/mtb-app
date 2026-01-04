@@ -12,16 +12,30 @@ enum CachePolicy {
     case force
 }
 
+enum FeedType: String, CaseIterable {
+    case global = "Global"
+    case friends = "Friends"
+
+    var endpoint: String {
+        switch self {
+        case .global: return "/feed/my-feed"
+        case .friends: return "/feed/friends-feed"
+        }
+    }
+}
+
 actor Cache: ObservableObject {
     static let shared = Cache()
     
     //userInfo
     private var currentUser: User?
     private var allMyPosts: [Post]? //includes all rides that are also set to private
-    
+
     //feed info
-    private var myLatestPost: Post?
-    private var feedPosts: [Post]?
+    private var globalMyLatestPost: Post?
+    private var globalFeedPosts: [Post]?
+    private var friendsMyLatestPost: Post?
+    private var friendsFeedPosts: [Post]?
     
     //leaderboard info
     private var leaderboards :[Leaderboard]? // Changed to array to store multiple leaderboards
@@ -61,14 +75,28 @@ extension Cache {
 
 // MARK: - Feed Cache
 extension Cache {
-    func getFeed() -> (Post, [Post])? {
-        guard let myLatestPost, let feedPosts else { return nil }
-        return (myLatestPost, feedPosts)
+    func getFeed(type: FeedType) -> (Post, [Post])? {
+        switch type {
+        case .global:
+            guard let myLatestPost = globalMyLatestPost,
+                  let feedPosts = globalFeedPosts else { return nil }
+            return (myLatestPost, feedPosts)
+        case .friends:
+            guard let myLatestPost = friendsMyLatestPost,
+                  let feedPosts = friendsFeedPosts else { return nil }
+            return (myLatestPost, feedPosts)
+        }
     }
 
-    func setFeed(myLatestPost: Post, posts: [Post]) {
-        self.myLatestPost = myLatestPost
-        self.feedPosts = posts
+    func setFeed(type: FeedType, myLatestPost: Post, posts: [Post]) {
+        switch type {
+        case .global:
+            self.globalMyLatestPost = myLatestPost
+            self.globalFeedPosts = posts
+        case .friends:
+            self.friendsMyLatestPost = myLatestPost
+            self.friendsFeedPosts = posts
+        }
     }
 }
 
@@ -174,8 +202,10 @@ extension Cache {
     func clearAll() {
         currentUser = nil
         allMyPosts = nil
-        myLatestPost = nil
-        feedPosts = nil
+        globalMyLatestPost = nil
+        globalFeedPosts = nil
+        friendsMyLatestPost = nil
+        friendsFeedPosts = nil
         leaderboards = nil
         nearbyTrailsIHaveRidden = nil
         allTrailNames = nil
@@ -191,8 +221,10 @@ extension Cache {
 
     /// Clears only feed-related cache
     func clearFeedCache() {
-        myLatestPost = nil
-        feedPosts = nil
+        globalMyLatestPost = nil
+        globalFeedPosts = nil
+        friendsMyLatestPost = nil
+        friendsFeedPosts = nil
         allMyPosts = nil
     }
 

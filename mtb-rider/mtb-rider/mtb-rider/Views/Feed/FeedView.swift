@@ -11,14 +11,33 @@ struct FeedView: View {
     var body: some View {
         NavigationView {
             ScrollView {
-                
-                SearchBarView(namespace: searchNamespace) {
-                    withAnimation(.spring()) {
-                        showingSearch = true
+                VStack(spacing: 0) {
+                    // Search bar
+                    SearchBarView(namespace: searchNamespace) {
+                        withAnimation(.spring()) {
+                            showingSearch = true
+                        }
                     }
-                }.padding(.horizontal)
-                
-                LazyVStack(spacing: 16) {
+                    .padding(.horizontal)
+                    .padding(.top)
+
+                    // Feed type toggle
+                    Picker("Feed Type", selection: $viewModel.selectedFeedType) {
+                        ForEach(FeedType.allCases, id: \.self) { feedType in
+                            Text(feedType.rawValue).tag(feedType)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal)
+                    .padding(.top, 12)
+                    .onChange(of: viewModel.selectedFeedType) { oldValue, newValue in
+                        Task {
+                            await viewModel.changeFeedType(to: newValue)
+                        }
+                    }
+
+                    // Posts content
+                    LazyVStack(spacing: 16) {
                     if let user = currentUser {
                         // Latest post
                         if let latestPost = viewModel.myLatestPost {
@@ -71,7 +90,8 @@ struct FeedView: View {
                             .padding()
                     }
                 }
-                .padding(.top)
+                .padding(.top, 16)
+                }
             }
             .refreshable {
                 await viewModel.refreshFeed()
@@ -138,6 +158,7 @@ class FeedViewModel: ObservableObject {
     @Published var myLatestPost :Post? = nil
     @Published var isLoading = false
     @Published var errorMessage: String?
+    @Published var selectedFeedType: FeedType = .global
 
     private let apiService = APIService.shared
 
@@ -148,7 +169,8 @@ class FeedViewModel: ObservableObject {
         errorMessage = nil
 
         do {
-            let res = try await apiService.fetchFeed(policy: .cached)
+            print("loading feed type: \(selectedFeedType)")
+            let res = try await apiService.fetchFeed(type: selectedFeedType, policy: .cached)
             self.posts = res.posts
             self.myLatestPost = res.myLatestPost
         } catch {
@@ -164,7 +186,7 @@ class FeedViewModel: ObservableObject {
         errorMessage = nil
 
         do {
-            let res = try await apiService.fetchFeed(policy: .force)
+            let res = try await apiService.fetchFeed(type: selectedFeedType, policy: .force)
             self.posts = res.posts
             self.myLatestPost = res.myLatestPost
         } catch {
@@ -173,6 +195,12 @@ class FeedViewModel: ObservableObject {
         }
 
         isLoading = false
+    }
+
+    func changeFeedType(to newType: FeedType) async {
+        selectedFeedType = newType
+        print("changing feedType to \(selectedFeedType)")
+        await loadFeed()
     }
 
     func likePost(_ post: Post) async {

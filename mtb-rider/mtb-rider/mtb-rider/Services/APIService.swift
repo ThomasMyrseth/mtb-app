@@ -275,17 +275,17 @@ class APIService: ObservableObject {
         let posts: [Post]
     }
     
-    func fetchFeed(policy: CachePolicy = .cached) async throws -> FeedResponse {
+    func fetchFeed(type: FeedType = .global, policy: CachePolicy = .cached) async throws -> FeedResponse {
 
-        if policy == .cached, let cachedFeed = await Cache.shared.getFeed() {
+        if policy == .cached, let cachedFeed = await Cache.shared.getFeed(type: type) {
             return FeedResponse(myLatestPost: cachedFeed.0, posts: cachedFeed.1)
         }
 
-        let endpoint = "/feed/my-feed"
+        let endpoint = type.endpoint
         let res = try await makeRequest(endpoint: endpoint, responseType: FeedResponse.self)
 
-        // Store in cache
-        await Cache.shared.setFeed(myLatestPost: res.myLatestPost, posts: res.posts)
+        // Store in cache with type
+        await Cache.shared.setFeed(type: type, myLatestPost: res.myLatestPost, posts: res.posts)
 
         return res
     }
