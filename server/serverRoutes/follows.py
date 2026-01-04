@@ -23,11 +23,10 @@ def get_followers():
         logging.error(f"Error retrieving followers for user {request.uid}: {e}")
         return jsonify({"msg": "Error retrieving followers", "error": str(e)}), 500
 
-@follow.route('/following', methods=['GET'])
+@follow.route('/following/<user_id>', methods=['GET'])
 @requireSupabaseAuth
-def get_following():
+def get_following(user_id):
     try:
-        user_id = request.uid  # Get user_id from the auth decorator
         following = getFollowingOf(user_id)
         if following is None:
             raise ValueError("Following data is None")

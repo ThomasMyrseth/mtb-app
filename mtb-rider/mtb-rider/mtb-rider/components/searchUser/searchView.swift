@@ -12,6 +12,10 @@ struct SearchOverlayView: View {
 
     @StateObject private var viewModel = UserSearchViewModel()
     @FocusState private var focused: Bool
+    @Binding var selectedUser: User?
+
+    func openProfileView(for user: User) {
+    }
 
     var body: some View {
         ZStack {
@@ -51,8 +55,16 @@ struct SearchOverlayView: View {
                     LazyVStack(spacing: 8) {
                         ForEach(viewModel.results) { user in
                             UserPill(user: user) {
-                                withAnimation(.spring()) {
-                                    isPresented = false
+                                Task {
+                                    do {
+                                        let fullUser = await viewModel.getSelectedUser(userId: user.id)
+                                        selectedUser = fullUser
+                                        withAnimation(.spring()) {
+                                            isPresented = false
+                                        }
+                                    } catch {
+                                        print("❌ Failed to open profile")
+                                    }
                                 }
                             }
                         }

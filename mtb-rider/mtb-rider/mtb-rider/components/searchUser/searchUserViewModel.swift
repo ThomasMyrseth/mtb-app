@@ -37,4 +37,16 @@ final class UserSearchViewModel: ObservableObject {
             results = []
         }
     }
+    
+    func getSelectedUser(userId: UUID) async -> User? {
+        let userIdString = userId.uuidString
+    
+        do {
+            let response = try await APIService.shared.fetchUser(id: userIdString)
+            return response
+        } catch {
+            print("Could not open the profile")
+            return nil
+        }
+    }
 }

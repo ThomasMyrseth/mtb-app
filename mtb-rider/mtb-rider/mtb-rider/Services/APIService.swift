@@ -629,31 +629,31 @@ class APIService: ObservableObject {
     // MARK: - Friends/Followers Methods
 
     func fetchFollowers(userId: String) async throws -> [User] {
-        let endpoint = "follow/followers?user_id=eq.\(userId)"
+        let endpoint = "/follow/followers/\(userId)"
         return try await makeRequest(endpoint: endpoint, responseType: [User].self)
     }
 
     func fetchFollowing(userId: String) async throws -> [User] {
-        let endpoint = "follow/following?user_id=eq.\(userId)"
+        let endpoint = "/follow/following/\(userId)"
         return try await makeRequest(endpoint: endpoint, responseType: [User].self)
     }
 
     func followUser(userId: String) async throws {
-        let endpoint = "follow/follow"
+        let endpoint = "/follow/follow"
         let body = ["user_id": userId]
         let data = try JSONSerialization.data(withJSONObject: body)
         let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .POST, body: data, responseType: EmptyResponse.self)
     }
 
     func unfollowUser(userId: String) async throws {
-        let endpoint = "follow/unfollow"
+        let endpoint = "/follow/unfollow"
         let body = ["user_id": userId]
         let data = try JSONSerialization.data(withJSONObject: body)
         let _: EmptyResponse = try await makeRequest(endpoint: endpoint, method: .DELETE, body: data, responseType: EmptyResponse.self)
     }
 
     func fetchUserRides(userId: String) async throws -> [Post] {
-        let endpoint = "user/\(userId)/rides"
+        let endpoint = "/user/\(userId)/rides"
         return try await makeRequest(endpoint: endpoint, responseType: [Post].self)
     }
 
