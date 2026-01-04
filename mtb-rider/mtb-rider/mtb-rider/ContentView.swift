@@ -49,13 +49,6 @@ struct MainTabView: View {
                 }
                 .tag(2)
 
-            FriendsView()
-                .tabItem {
-                    Image(systemName: "person.2.fill")
-                    Text("Friends")
-                }
-                .tag(3)
-
             LeaderboardView()
                 .tabItem {
                     Image(systemName: "chart.bar.fill")

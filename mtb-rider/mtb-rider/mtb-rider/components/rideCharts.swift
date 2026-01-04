@@ -81,8 +81,6 @@ func convertRideIntoChartData(rideData: [RideData]) -> ([SpeedDataPoint], [Altit
     
     for rd in rideData {
         
-        print(rd)
-        
         guard rd.speed >= 0 else { print("recieved negative speed"); continue }
         
         let speedDataPoint = SpeedDataPoint(

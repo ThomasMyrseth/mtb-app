@@ -366,6 +366,15 @@ class APIService: ObservableObject {
         let files = imageURI != nil ? [imageURI!] : []
         let _: EmptyResponse = try await makeMultipartRequest(endpoint: endpoint, method: .PUT, formFields: form, files: files, responseType: EmptyResponse.self)
     }
+    
+    
+    func searchUsers(query :String) async throws -> [UserSearchResult] {
+        let endpoint = "/user/search/\(query)"
+        
+        let response = try await makeRequest(endpoint: endpoint, responseType: [UserSearchResult].self)
+        
+        return response
+    }
 
 
     // MARK: - Ride Methods

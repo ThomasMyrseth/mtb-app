@@ -1,4 +1,5 @@
 
+from math import degrees
 from flask import request, jsonify, Blueprint
 from flask import request, jsonify
 import logging
@@ -92,3 +93,21 @@ def updateUserRoute():
     except Exception as e:
         logging.error(f"Error updating user {userId}: {e}")
         return jsonify({"msg": "Error updating user", "error": str(e)}), 500
+    
+
+from db.user.searchUsernames import search_users
+@requireSupabaseAuth
+@user.route('/search/<query>', methods=['GET'])
+def searchUsernamesRoute(query):
+    """Search for users by username or name"""
+
+    q = query.strip().lower()
+    if len(q) < 2:
+        return jsonify([])
+
+    try:
+        results = search_users(q)
+        return jsonify(results), 200
+    except Exception as e:
+        logging.error(f"Error searching users with query '{q}': {e}")
+        return jsonify({"msg": "Error searching users", "error": str(e)}), 500

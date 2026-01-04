@@ -125,8 +125,7 @@ class RidesAtTrailsOperations:
             for record in result.data:
                 if record.get('ride'):
                     rides.append(record['ride'])
-
-            print("returning: ", rides)
+                    
             return rides
 
         except Exception as e:
