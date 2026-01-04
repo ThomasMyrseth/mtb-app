@@ -17,7 +17,7 @@ struct FeedView: View {
                     withAnimation(.spring()) {
                         showingSearch = true
                     }
-                }
+                }.padding(.horizontal)
                 
                 LazyVStack(spacing: 16) {
                     if let user = currentUser {

@@ -14,47 +14,63 @@ struct SearchOverlayView: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-
-            HStack {
-                Image(systemName: "magnifyingglass")
-
-                TextField("Search users", text: $viewModel.query)
-                    .focused($focused)
-                    .onChange(of: viewModel.query) {
-                        viewModel.onQueryChange()
-                    }
-
-                Button("Cancel") {
+        ZStack {
+            Color.black.opacity(0.3)
+                .ignoresSafeArea()
+                .onTapGesture {
                     withAnimation(.spring()) {
                         isPresented = false
                     }
                 }
-            }
-            .padding()
-            .background(Color.black.opacity(0.3))
-            .matchedGeometryEffect(id: "searchBar", in: namespace)
 
-            Divider()
+            VStack(spacing: 0) {
+                HStack {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundColor(.secondary)
 
-            List(viewModel.results) { user in
-                Button {
-                    // handle selection
-                    withAnimation {
-                        isPresented = false
+                    TextField("Search users", text: $viewModel.query)
+                        .focused($focused)
+                        .onChange(of: viewModel.query) {
+                            viewModel.onQueryChange()
+                        }
+
+                    Button("Cancel") {
+                        withAnimation(.spring()) {
+                            isPresented = false
+                        }
                     }
-                } label: {
-                    Text(user.fullName)
                 }
+                .padding()
+                .background(.ultraThinMaterial)
+                .cornerRadius(14)
+                .matchedGeometryEffect(id: "searchBar", in: namespace)
+                .padding(.horizontal)
+                .padding(.top, 8)
+
+                ScrollView {
+                    LazyVStack(spacing: 8) {
+                        ForEach(viewModel.results) { user in
+                            UserPill(user: user) {
+                                withAnimation(.spring()) {
+                                    isPresented = false
+                                }
+                            }
+                        }
+                    }
+                    .padding(.horizontal)
+                    .padding(.top, 8)
+                }
+                .shadow(radius: 8)
             }
         }
-        .ignoresSafeArea()
         .onAppear {
             focused = true
         }
     }
 }
     
+
+
 
 struct SearchBarView: View {
     let namespace: Namespace.ID
@@ -72,5 +88,30 @@ struct SearchBarView: View {
         .cornerRadius(14)
         .matchedGeometryEffect(id: "searchBar", in: namespace)
         .onTapGesture(perform: onTap)
+    }
+}
+
+private let columns = [
+    GridItem(.adaptive(minimum: 90), spacing: 8)
+]
+
+struct UserPill: View {
+    let user: UserSearchResult
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            Text(user.fullName)
+                .font(.subheadline)
+                .lineLimit(1)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(
+                    Capsule()
+                        .fill(.ultraThinMaterial)
+                )
+        }
+        .buttonStyle(.plain)
     }
 }
