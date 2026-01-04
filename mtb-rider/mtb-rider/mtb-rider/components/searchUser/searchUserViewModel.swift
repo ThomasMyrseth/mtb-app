@@ -10,8 +10,9 @@ import Foundation
 
 @MainActor
 final class UserSearchViewModel: ObservableObject {
-    @Published var query = ""
-    @Published var results: [User] = []
+    @Published var query: String = ""
+    @Published var results: [UserSearchResult] = []
+    @Published var isLoading = false
 
     private var searchTask: Task<Void, Never>?
 

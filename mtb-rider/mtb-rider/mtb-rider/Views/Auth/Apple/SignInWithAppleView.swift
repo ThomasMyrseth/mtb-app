@@ -40,7 +40,7 @@ struct AppleSignInButton: View {
 
                                     await MainActor.run {
                                         let userId = session.user.id
-                                        
+                                        print("logging in user with id: \(userId)")
                                         //check if this is a new user
                                         Task {
                                             do {

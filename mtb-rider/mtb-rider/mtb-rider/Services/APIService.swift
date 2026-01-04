@@ -340,6 +340,9 @@ class APIService: ObservableObject {
     // MARK: - User Methods
 
     func fetchUser(id: String) async throws -> User? {
+        //lowercase ID
+        let id = id.lowercased()
+        
         let endpoint = "/user/\(id)"
 
         do {
