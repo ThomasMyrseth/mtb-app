@@ -19,14 +19,6 @@ from flask_cors import CORS
 app = Flask(__name__)
 CORS(app)
 
-
-#get the env values
-JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
-
-app.config["JWT_SECRET_KEY"] = JWT_SECRET_KEY
-CORS(app)
-jwt = JWTManager(app)
-
 #add url paths
 app.register_blueprint(authBP)
 app.register_blueprint(user)
@@ -44,6 +36,7 @@ GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
 APPLE_SERVICE_ID = os.getenv("APPLE_SERVICE_ID")
 APPLE_CLIENT_SECRET = os.getenv("APPLE_CLIENT_SECRET")
+IS_DEV_ENVIRONMENT = os.getenv("IS_DEV_ENVIRONMENT", "false").lower() == "true"
 
 oauth = OAuth(app)
 # OAuth configuration
@@ -77,4 +70,4 @@ def me():
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 8080))
-    app.run(host="0.0.0.0", port=port, debug=True)  # Bind to all interfaces
+    app.run(host="0.0.0.0", port=port, debug=IS_DEV_ENVIRONMENT)  # Bind to all interfaces
