@@ -19,6 +19,9 @@ __pycache__/
 */firebaseAdminSDK.json
 firebaseAdminSDK.json
 
+# Ignore Swift build artifacts
+mtb-rider/.build/
+
 
 ios
 android
