@@ -18,22 +18,39 @@ class MapService: ObservableObject {
         return locationManager.currentLocation
     }
     
+    // MARK: - Location-based methods (for backward compatibility)
+
     func getNearbyTrails() async throws -> NearbyTrailsResponse {
         guard let location = getMyLocation() else {
             throw LocationError.locationNotAvailable
         }
-        let nearbyTrails = try await APIService.shared.fetchNearbyTrails(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude, radius: 1000)
-        
-        return nearbyTrails
+        return try await getNearbyTrails(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude, radius: 1000)
     }
-    
+
     func getNeabyRideData() async throws -> [NearbyRidesResponse] {
         guard let location = getMyLocation() else {
             throw LocationError.locationNotAvailable
         }
-        
-        let nearbyRideData = try await APIService.shared.fetchNearbyRides(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude, radius: 1000)
-        
+        return try await getNeabyRideData(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude, radius: 1000)
+    }
+
+    // MARK: - Coordinate-based methods (for map center fetching)
+
+    func getNearbyTrails(latitude: Double, longitude: Double, radius: Double = 1000) async throws -> NearbyTrailsResponse {
+        let nearbyTrails = try await APIService.shared.fetchNearbyTrails(
+            latitude: latitude,
+            longitude: longitude,
+            radius: radius
+        )
+        return nearbyTrails
+    }
+
+    func getNeabyRideData(latitude: Double, longitude: Double, radius: Double = 1000) async throws -> [NearbyRidesResponse] {
+        let nearbyRideData = try await APIService.shared.fetchNearbyRides(
+            latitude: latitude,
+            longitude: longitude,
+            radius: radius
+        )
         return nearbyRideData
     }
 

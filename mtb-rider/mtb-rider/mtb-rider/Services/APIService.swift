@@ -368,6 +368,7 @@ class APIService: ObservableObject {
         ]
         let files = imageURI != nil ? [imageURI!] : []
         let _: EmptyResponse = try await makeMultipartRequest(endpoint: endpoint, method: .PUT, formFields: form, files: files, responseType: EmptyResponse.self)
+        
     }
     
     

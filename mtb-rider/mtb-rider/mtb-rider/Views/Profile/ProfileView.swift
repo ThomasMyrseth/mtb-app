@@ -159,30 +159,6 @@ struct ProfileHeaderView: View {
                         .padding(.horizontal, 24)
                         .padding(.top, 4)
                 }
-
-                // Edit Profile Button
-                Button {
-                    showingEditProfile = true
-                } label: {
-                    HStack {
-                        Image(systemName: "pencil")
-                        Text("Edit Profile")
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background(
-                        LinearGradient(
-                            gradient: Gradient(colors: [.blue, .purple]),
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .cornerRadius(10)
-                }
-                .padding(.horizontal, 40)
-                .padding(.top, 8)
             }
             .padding(.bottom, 20)
         }

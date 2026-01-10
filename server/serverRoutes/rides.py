@@ -119,9 +119,11 @@ def syncRidesRoute():
         elif dont_ask_to_upload_new_trail:
             #upload the ride without a trail
             uploadRide(userId, ride, ride_data, uploaded_files, [])
+            print("ride uploaded without trail as per user preference")
             return jsonify({"message": "Ride uploaded without trail"}), 200
         
         else:  #no trail detected, ask user to specify new trail in a separate post request
+            print("No trails detected for ride, asking user to specify new trail")
             return jsonify({"message": "No trails for ride, please specify a new trail"}), 300
             #the user will send a new request to POST /trails with the ride, uploaded files and info about the new trail
             

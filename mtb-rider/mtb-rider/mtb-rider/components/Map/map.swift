@@ -9,6 +9,14 @@ import SwiftUI
 import MapKit
 import CoreLocation
 
+// Zoom levels based on map's latitudeDelta
+enum ZoomLevel {
+    case far       // delta > 0.1 (~10km view) - show clusters only
+    case medium    // 0.01 < delta < 0.1 (~1km view) - show trails, no rides
+    case close     // 0.005 < delta < 0.01 (~500m view) - show trails + simplified rides
+    case veryClose // delta < 0.005 (~250m view) - show everything with full detail
+}
+
 struct MapView: View {
     @StateObject private var locationManager = NewLocationManager.shared
     private let mapService = MapService.shared
@@ -18,6 +26,13 @@ struct MapView: View {
     @State private var rideSegments: [GroupedRideSegment] = [] //contains grouped polylines with color
     @State private var selectedTrail: Trail?
     @State private var previousTrailFetch :Date = Date()
+
+    // Zoom-aware rendering state
+    @State private var currentZoomLevel: ZoomLevel = .medium
+    @State private var latitudeDelta: Double = 0.1
+    @State private var visibleTrails: [Trail] = []
+    @State private var trailClusters: [TrailCluster] = []
+    @State private var zoomDebounceTask: Task<Void, Never>?
 
 
     var body: some View {
@@ -35,56 +50,80 @@ struct MapView: View {
                 }
             }
 
-            // Display nearby trails
-            ForEach(trails) { trail in
-                
-                //green start point
-                if let firstCoord = trail.coordinates.first {
-                    let clCoordinate = CLLocationCoordinate2D(latitude: firstCoord[1], longitude: firstCoord[0])
-                    // Add annotation at start of trail
-                    Annotation(trail.name, coordinate: clCoordinate) {
-                        ZStack {
-                            Circle()
-                                .fill(.green)
-                                .frame(width: 15, height: 15)
-                            Circle()
-                                .stroke(.white, lineWidth: 2)
-                                .frame(width: 15, height: 15)
-                        }
-                        .onTapGesture {
-                            selectedTrail = trail
-                        }
+            // Display clusters at far/medium zoom
+            ForEach(trailClusters) { cluster in
+                Annotation("\(cluster.count) trails", coordinate: cluster.coordinate) {
+                    ZStack {
+                        Circle()
+                            .fill(getClusterColor(cluster: cluster))
+                            .frame(width: getClusterSize(cluster: cluster), height: getClusterSize(cluster: cluster))
+                        Circle()
+                            .stroke(.white, lineWidth: 3)
+                            .frame(width: getClusterSize(cluster: cluster), height: getClusterSize(cluster: cluster))
+                        Text("\(cluster.count)")
+                            .font(.caption)
+                            .fontWeight(.bold)
+                            .foregroundColor(.white)
+                    }
+                    .onTapGesture {
+                        zoomToCluster(cluster)
                     }
                 }
-                
-                //red end point
-                if let lastCoord = trail.coordinates.last {
-                    let clCoordinate = CLLocationCoordinate2D(latitude: lastCoord[1], longitude: lastCoord[0])
-                    Annotation(trail.name, coordinate: clCoordinate) {
-                        ZStack {
-                            Circle()
-                                .fill(.red)
-                                .frame(width: 15, height: 15)
-                            Circle()
-                                .stroke(.white, lineWidth: 2)
-                                .frame(width: 15, height: 15)
-                        }
-                        .onTapGesture {
-                            selectedTrail = trail
-                        }
-                    }
-                }
-
-                // Draw trail path
-                MapPolyline(coordinates: trail.locationCoordinates)
-                .stroke(.blue, lineWidth: getLineWidthBasedOnPopularity(trail: trail))
             }
-            
-            
-            //display colored polylines marking rideData (optimized - grouped by color)
-            ForEach(rideSegments) { segment in
-                MapPolyline(coordinates: segment.coordinates)
-                    .stroke(segment.color, lineWidth: 3.0)
+
+            // Display individual trails (only at medium, close, veryClose zoom)
+            if currentZoomLevel != .far {
+                ForEach(visibleTrails) { trail in
+                    // Only show start/end annotations at close and veryClose zoom
+                    if currentZoomLevel == .close || currentZoomLevel == .veryClose {
+                        //green start point
+                        if let firstCoord = trail.coordinates.first {
+                            let clCoordinate = CLLocationCoordinate2D(latitude: firstCoord[1], longitude: firstCoord[0])
+                            Annotation(trail.name, coordinate: clCoordinate) {
+                                ZStack {
+                                    Circle()
+                                        .fill(.green)
+                                        .frame(width: 15, height: 15)
+                                    Circle()
+                                        .stroke(.white, lineWidth: 2)
+                                        .frame(width: 15, height: 15)
+                                }
+                                .onTapGesture {
+                                    selectedTrail = trail
+                                }
+                            }
+                        }
+
+                        //red end point
+                        if let lastCoord = trail.coordinates.last {
+                            let clCoordinate = CLLocationCoordinate2D(latitude: lastCoord[1], longitude: lastCoord[0])
+                            Annotation(trail.name, coordinate: clCoordinate) {
+                                ZStack {
+                                    Circle()
+                                        .fill(.red)
+                                        .frame(width: 15, height: 15)
+                                    Circle()
+                                        .stroke(.white, lineWidth: 2)
+                                        .frame(width: 15, height: 15)
+                                }
+                                .onTapGesture {
+                                    selectedTrail = trail
+                                }
+                            }
+                        }
+                    }
+
+                    // Draw trail path (simplified based on zoom level)
+                    MapPolyline(coordinates: getSimplifiedTrailCoordinates(trail))
+                    .stroke(.blue, lineWidth: getLineWidthBasedOnPopularity(trail: trail))
+                }
+            }
+            // Display ride data (only at close and veryClose zoom)
+            if currentZoomLevel == .close || currentZoomLevel == .veryClose {
+                ForEach(rideSegments) { segment in
+                    MapPolyline(coordinates: segment.coordinates)
+                        .stroke(segment.color, lineWidth: 3.0)
+                }
             }
             
             
@@ -97,12 +136,28 @@ struct MapView: View {
                 print("started location tracking")
             }
 
-            // Load nearby trails
+            // Load nearby trails based on map center (or user location as fallback)
             Task {
                 do {
-                    let nearbyTrails: NearbyTrailsResponse = try await mapService.getNearbyTrails()
-                    await MainActor.run {
-                        self.trails = nearbyTrails.trails
+                    if let bounds = currentBounds {
+                        // Use map center if bounds are available
+                        let center = getMapCenter(from: bounds)
+                        print("🗺️ Initial load using map center: \(String(format: "%.4f", center.latitude)), \(String(format: "%.4f", center.longitude))")
+                        let nearbyTrails: NearbyTrailsResponse = try await mapService.getNearbyTrails(
+                            latitude: center.latitude,
+                            longitude: center.longitude,
+                            radius: 1000
+                        )
+                        await MainActor.run {
+                            self.trails = nearbyTrails.trails
+                        }
+                    } else {
+                        // Fallback to user location on first load
+                        print("🗺️ Initial load using user location (no bounds yet)")
+                        let nearbyTrails: NearbyTrailsResponse = try await mapService.getNearbyTrails()
+                        await MainActor.run {
+                            self.trails = nearbyTrails.trails
+                        }
                     }
                 } catch {
                     print("Error finding trails: \(error)")
@@ -110,15 +165,22 @@ struct MapView: View {
             }
         }
         .onMapCameraChange { context in
-
             currentBounds = context.rect
+
+            // Debounce zoom level updates (300ms - increased for better performance)
+            zoomDebounceTask?.cancel()
+            zoomDebounceTask = Task {
+                try? await Task.sleep(nanoseconds: 300_000_000) // Was 200ms, now 300ms
+                await MainActor.run {
+                    updateVisibleContent(context.rect)
+                }
+            }
 
             // fetch new trails at most every ten seconds
             if Date().timeIntervalSince(previousTrailFetch) > 10 {
                 self.previousTrailFetch = Date()
                 fetchDataForBounds(context.rect)
             }
-        
         }
         .mapControls {
             MapUserLocationButton()
@@ -134,18 +196,33 @@ struct MapView: View {
     private func fetchDataForBounds(_ bounds: MKMapRect) {
         Task {
             do {
-                print("making nearby trails request...")
-                let nearbyTrails: NearbyTrailsResponse = try await mapService.getNearbyTrails()
+                // Extract map center coordinates
+                let center = getMapCenter(from: bounds)
+
+                print("🗺️ Fetching trails at map center: \(String(format: "%.4f", center.latitude)), \(String(format: "%.4f", center.longitude))")
+
+                // Fetch trails and rides based on map center (not user location)
+                let nearbyTrails: NearbyTrailsResponse = try await mapService.getNearbyTrails(
+                    latitude: center.latitude,
+                    longitude: center.longitude,
+                    radius: 1000
+                )
+
                 print("making neaby rideData request...")
-                let nearbyRideData :[NearbyRidesResponse] = try await mapService.getNeabyRideData()
-                
+                let nearbyRideData :[NearbyRidesResponse] = try await mapService.getNeabyRideData(
+                    latitude: center.latitude,
+                    longitude: center.longitude,
+                    radius: 1000
+                )
+
                 var rideDataSegments :[GroupedRideSegment] = []
                 for nRD in nearbyRideData {
-                    let segments = getRideSegmentColor(rideData: nRD.rideData)
+                    let downsampleDistance = getZoomAwareDownsampleDistance()
+                    let segments = getRideSegmentColor(rideData: nRD.rideData, minDistance: downsampleDistance)
                     rideDataSegments.append(contentsOf: segments)
                 }
-                
-                
+
+
                 await MainActor.run {
                     self.trails = nearbyTrails.trails
                     self.rideSegments = rideDataSegments
@@ -153,6 +230,17 @@ struct MapView: View {
             } catch {
                 print("Error finding trails and ridesegments: \(error)")
             }
+        }
+    }
+
+    private func getZoomAwareDownsampleDistance() -> Double {
+        switch currentZoomLevel {
+        case .close:
+            return 30.0  // Was 15m, now 30m - much more aggressive
+        case .veryClose:
+            return 20.0  // Was 10m, now 20m - still reduced
+        default:
+            return 50.0  // Was 20m, now 50m - even more aggressive fallback
         }
     }
     
@@ -169,6 +257,137 @@ struct MapView: View {
             return 7.0
         } else {
             return 10.0
+        }
+    }
+
+    // MARK: - Zoom Detection
+
+    private func calculateZoomLevel(from rect: MKMapRect) -> ZoomLevel {
+        let region = MKCoordinateRegion(rect)
+        let delta = region.span.latitudeDelta
+
+        if delta > 0.1 {
+            return .far
+        } else if delta > 0.01 {
+            return .medium
+        } else if delta > 0.005 {
+            return .close
+        } else {
+            return .veryClose
+        }
+    }
+
+    private func updateVisibleContent(_ rect: MKMapRect) {
+        let newZoomLevel = calculateZoomLevel(from: rect)
+        let region = MKCoordinateRegion(rect)
+        let newLatitudeDelta = region.span.latitudeDelta
+
+        // Update zoom level and delta
+        latitudeDelta = newLatitudeDelta
+
+        // Only update if zoom level changed (avoid unnecessary recalculations)
+        if newZoomLevel != currentZoomLevel {
+            currentZoomLevel = newZoomLevel
+            print("📍 Zoom level changed to: \(currentZoomLevel) (delta: \(String(format: "%.4f", newLatitudeDelta)))")
+        }
+
+        // Filter trails to only those visible in viewport
+        var filtered = filterTrailsInViewport(trails, bounds: rect)
+
+        // Only filter unpopular trails at far zoom (less restrictive)
+        if currentZoomLevel == .far {
+            filtered = filtered.filter { $0.riddenBy.count >= 2 }
+        }
+
+        // Apply more generous limits based on zoom level
+        let maxTrails: Int = switch currentZoomLevel {
+        case .far: 40        // Increased from 20
+        case .medium: 60     // Increased from 30
+        case .close: 80      // Increased from 50
+        case .veryClose: 150 // Increased from 100
+        }
+
+        // Sort by popularity and take top N
+        let sortedByPopularity = filtered.sorted { $0.riddenBy.count > $1.riddenBy.count }
+        visibleTrails = Array(sortedByPopularity.prefix(maxTrails))
+
+        print("📊 Showing \(visibleTrails.count) trails (max \(maxTrails) at \(currentZoomLevel) zoom)")
+
+        // Update clusters for far and medium zoom levels
+        if currentZoomLevel == .far || currentZoomLevel == .medium {
+            trailClusters = TrailClusteringUtility.clusterTrails(visibleTrails, forZoomLevel: currentZoomLevel)
+            print("📍 Created \(trailClusters.count) clusters from \(visibleTrails.count) visible trails")
+        } else {
+            trailClusters = []
+        }
+    }
+
+    private func filterTrailsInViewport(_ trails: [Trail], bounds: MKMapRect) -> [Trail] {
+        return trails.filter { trail in
+            guard let firstCoord = trail.coordinates.first else { return false }
+            let coordinate = CLLocationCoordinate2D(latitude: firstCoord[1], longitude: firstCoord[0])
+            let point = MKMapPoint(coordinate)
+            return bounds.contains(point)
+        }
+    }
+
+    // MARK: - Polyline Simplification
+
+    private func getSimplifiedTrailCoordinates(_ trail: Trail) -> [CLLocationCoordinate2D] {
+        let locations = trail.locationCoordinates.map {
+            CLLocation(latitude: $0.latitude, longitude: $0.longitude)
+        }
+
+        guard locations.count > 2 else {
+            return trail.locationCoordinates
+        }
+
+        // Moderate tolerance based on zoom level (balanced for performance)
+        let tolerance: Double = switch currentZoomLevel {
+        case .far: 50.0      // Moderate simplification for far zoom
+        case .medium: 25.0   // Light simplification for medium zoom
+        case .close: 15.0    // Minimal simplification for close zoom
+        case .veryClose: 8.0 // Near-original detail for very close zoom
+        }
+
+        let simplified = MapUtilities.simplifyPath(from: locations, tolerance: tolerance)
+        return simplified.map { $0.coordinate }
+    }
+
+    private func zoomToCluster(_ cluster: TrailCluster) {
+        let bounds = cluster.getBounds()
+        withAnimation {
+            cameraPosition = .region(bounds)
+        }
+    }
+
+    // MARK: - Map Center Helper
+
+    private func getMapCenter(from rect: MKMapRect) -> CLLocationCoordinate2D {
+        let region = MKCoordinateRegion(rect)
+        return region.center
+    }
+
+    // MARK: - Cluster Visualization
+
+    private func getClusterSize(cluster: TrailCluster) -> CGFloat {
+        // Scale cluster size based on trail count (15-40pt range)
+        let baseSize: CGFloat = 15
+        let maxSize: CGFloat = 40
+        let scaleFactor = min(CGFloat(cluster.count) / 20.0, 1.0)
+        return baseSize + (maxSize - baseSize) * scaleFactor
+    }
+
+    private func getClusterColor(cluster: TrailCluster) -> Color {
+        // Color based on average popularity
+        let avgPopularity = cluster.averagePopularity
+
+        if avgPopularity < 5 {
+            return .blue.opacity(0.6)
+        } else if avgPopularity < 20 {
+            return .blue.opacity(0.75)
+        } else {
+            return .blue.opacity(0.9)
         }
     }
 }
@@ -247,13 +466,13 @@ struct RideSegment {
     let color: Color
 }
 
-func getRideSegmentColor(rideData :[RideData]) -> [GroupedRideSegment] {
+func getRideSegmentColor(rideData :[RideData], minDistance: Double = 10.0) -> [GroupedRideSegment] {
     guard !rideData.isEmpty else { return [] }
 
     let rideId = rideData[0].rideId
 
-    // Step 1: Downsample GPS points (keep points >10m apart)
-    let downsampledData = downsampleRideData(rideData, minDistance: 10.0)
+    // Step 1: Downsample GPS points (use zoom-aware distance)
+    let downsampledData = downsampleRideData(rideData, minDistance: minDistance)
 
     guard downsampledData.count > 1 else { return [] }
 

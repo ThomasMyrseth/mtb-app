@@ -145,15 +145,21 @@ def create_trail():
     try:
         # Check if this is a multipart request with ride data
         if request.content_type and 'multipart/form-data' in request.content_type:
+            print("🏔️ Creating new trail with associated ride from multipart form data")
             return create_trail_with_ride(user_id)
 
+        
         # Original JSON format
         data = request.get_json()
+
+        print("🏔️ Creating new trail from JSON data")
+        print("recived:", data)
 
         # Validate required fields
         required_fields = ['name', 'coordinates']
         for field in required_fields:
             if not data.get(field):
+                print(f"❌ Missing required field: {field}")
                 return jsonify({
                     "success": False,
                     "message": f"Missing required field: {field}"
@@ -162,6 +168,7 @@ def create_trail():
         # Validate coordinates
         coordinates = data['coordinates']
         if not isinstance(coordinates, list) or len(coordinates) < 2:
+            print("❌ Invalid coordinates, must be at least two points")
             return jsonify({
                 "success": False,
                 "message": "Coordinates must be an array of at least 2 points"
@@ -240,9 +247,11 @@ def create_trail_with_ride(user_id):
 
         # Validate trail data
         if not trail_data.get('name'):
+            print("❌ Missing trail name")
             return jsonify({"msg": "Trail name is required"}), 400
 
         if not trail_data.get('coordinates') or len(trail_data['coordinates']) < 2:
+            print("❌ Trail coordinates must have at least 2 points")
             return jsonify({"msg": "Trail coordinates must have at least 2 points"}), 400
 
         print(f"🏔️ Creating new trail: {trail_data.get('name')}")

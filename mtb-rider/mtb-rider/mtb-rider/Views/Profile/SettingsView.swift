@@ -281,6 +281,11 @@ struct EditProfileView: View {
                         location: location,
                         imageURI: selectedImageURL
                     )
+                    
+                    Task {
+                        try? await APIService.shared.getCurrentUser(policy: .force)
+                    }
+                    
 
                     await MainActor.run {
                         isLoading = false
