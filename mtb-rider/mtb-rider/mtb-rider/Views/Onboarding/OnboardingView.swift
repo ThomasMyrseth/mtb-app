@@ -19,7 +19,10 @@ struct OnboardingView: View {
             ZStack {
                 // Gradient background
                 LinearGradient(
-                    gradient: Gradient(colors: [Color.purple.opacity(0.8), Color.blue.opacity(0.6)]),
+                    gradient: Gradient(colors: [
+                        AppColors.accentPrimary.opacity(0.8),
+                        AppColors.accentSecondary.opacity(0.6)
+                    ]),
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
@@ -29,7 +32,7 @@ struct OnboardingView: View {
                     Spacer()
 
                     // Animated content
-                    VStack(spacing: 20) {
+                    VStack(spacing: Spacing.xl) {
                         // Main title with animation
                         Text("MTB")
                             .font(.system(size: 72, weight: .black, design: .rounded))
@@ -38,7 +41,7 @@ struct OnboardingView: View {
                             .offset(x: showTitle ? 0 : -50)
                             .animation(.spring(response: 0.8, dampingFraction: 0.6, blendDuration: 0), value: showTitle)
 
-                        Text("RIDER")
+                        Text("SINGLETRACK")
                             .font(.system(size: 72, weight: .black, design: .rounded))
                             .foregroundColor(.white)
                             .opacity(showTitle ? 1 : 0)
@@ -65,11 +68,11 @@ struct OnboardingView: View {
                         Text("Let's Get Started")
                             .font(.title3)
                             .fontWeight(.bold)
-                            .foregroundColor(.purple)
+                            .foregroundColor(AppColors.accentPrimary)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 18)
                             .background(Color.white)
-                            .cornerRadius(16)
+                            .cornerRadius(Spacing.radiusLarge)
                             .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
                     }
                     .padding(.horizontal, 40)

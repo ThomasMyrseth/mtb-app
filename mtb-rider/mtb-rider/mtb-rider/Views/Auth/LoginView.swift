@@ -33,16 +33,19 @@ struct LoginView: View {
         ZStack {
             // Gradient background matching OnboardingView
             LinearGradient(
-                gradient: Gradient(colors: [Color.purple.opacity(0.8), Color.blue.opacity(0.6)]),
+                gradient: Gradient(colors: [
+                    AppColors.accentPrimary.opacity(0.8),
+                    AppColors.accentSecondary.opacity(0.6)
+                ]),
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
             .ignoresSafeArea()
             
             ScrollView {
-                VStack(spacing: 30) {
+                VStack(spacing: Spacing.xxxl) {
                     // App Logo/Title
-                    VStack(spacing: 16) {
+                    VStack(spacing: Spacing.lg) {
                         Image(systemName: "bicycle")
                             .font(.system(size: 80))
                             .foregroundColor(.white)
@@ -61,7 +64,7 @@ struct LoginView: View {
                     
                     // Sign in with Apple
                     AppleSignInButton(onComplete: onCompleteAppleSignin)
-                        .padding(.horizontal, 30)
+                        .padding(.horizontal, Spacing.xxxl)
                 }
             }
         }

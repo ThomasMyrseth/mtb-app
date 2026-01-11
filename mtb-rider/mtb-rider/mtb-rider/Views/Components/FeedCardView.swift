@@ -21,13 +21,16 @@ struct FeedCardView: View {
         let daysSinceCreatedAt = Int(floor(Date().timeIntervalSince(post.ride.startTime ?? Date()) / (60 * 60 * 24)))
         
         
-        return VStack(alignment: .leading, spacing: 4) {
+        return VStack(alignment: .leading, spacing: Spacing.sm) {
             // User Header
             UserHeaderView(user: post.user, onTap: onUserTap)
-            
+
             Text("\(daysSinceCreatedAt) days ago")
                 .font(Font.caption2)
-            
+                .foregroundColor(.secondary)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.horizontal, Spacing.lg)
+
             // Image Carousel
             if !post.ride.images.isEmpty {
                 ImageCarouselView(
@@ -36,53 +39,67 @@ struct FeedCardView: View {
                 )
                 .frame(height: 300)
             }
-            
+
             // Ride Info
             RideInfoView(post: post)
-                .padding(4)
-            
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.horizontal, Spacing.lg)
+                .padding(.vertical, Spacing.xs)
+
             // Ride Stats
             RideStatsView(ride: post.ride)
-                .padding(4)
-            
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, Spacing.lg)
+                .padding(.vertical, Spacing.xs)
+
             // Trail Info
             if !post.trails.isEmpty {
                 TrailInfoView(trails: post.trails)
-                    .padding(4)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, Spacing.lg)
+                    .padding(.vertical, Spacing.xs)
             }
-            
+
             // Description
             if let description = post.ride.description, !description.isEmpty {
                 Text(description)
                     .font(.body)
+                    .foregroundColor(.primary)
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, Spacing.lg)
+                    .padding(.vertical, Spacing.xs)
             }
             
             //map
             ZStack(alignment: .topTrailing) {
                 FeedMapView(rideData: post.rideData)
                     .frame(height: fullScreenMap ? 500 : 250)
-                    .cornerRadius(12)
-                
+                    .cornerRadius(Spacing.radiusMedium)
+
                 //allow users to view the map in fullscreen
                 Button(action: {
                     self.fullScreenMap = !self.fullScreenMap
                 }) {
                     Image(systemName: fullScreenMap ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
-                        .padding(8)
+                        .padding(Spacing.sm)
                         .background(Color.black.opacity(0.6))
                         .foregroundColor(.white)
-                        .cornerRadius(8)
+                        .cornerRadius(Spacing.radiusSmall)
                 }
-                .padding(8)
+                .padding(Spacing.sm)
             }
-            .padding(.horizontal, 16)
-            
+            .padding(.horizontal, Spacing.lg)
+            .padding(.vertical, Spacing.xs)
+
             //graphs
             RideChart(rideData: post.rideData)
+                .padding(.horizontal, Spacing.lg)
+                .padding(.vertical, Spacing.xs)
             
             // Content Section
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Spacing.md) {
                 // Action Buttons
                 ActionButtonsView(
                     isLiked: $isLiked,
@@ -90,15 +107,25 @@ struct FeedCardView: View {
                     onComment: { self.showComments = !self.showComments}, //toggle
                     likeCount: likeCount
                 )
+                .padding(.horizontal, Spacing.lg)
+                .padding(.top, Spacing.sm)
+
                 if (showComments) { //user has to press the comment icon to see and engange
                     CommentsView(post: $post, currentUser: currentUser)
+                        .padding(.horizontal, Spacing.lg)
                 }
             }
-            .background(Color(.systemBackground))
-            .cornerRadius(12)
-            .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 2)
+            .padding(.bottom, Spacing.sm)
         }
-        .padding(12)
+        .background(AppColors.backgroundPrimary)
+        .cornerRadius(Spacing.radiusMedium)
+        .shadow(
+            color: .black.opacity(Spacing.shadowOpacity),
+            radius: Spacing.shadowRadius,
+            x: 0,
+            y: Spacing.shadowY
+        )
+        .padding(Spacing.md)
     }
 
     private func likePost() {
@@ -138,7 +165,7 @@ struct UserHeaderView: View {
                             .aspectRatio(contentMode: .fill)
                     } placeholder: {
                         Circle()
-                            .fill(Color.blue.gradient)
+                            .fill(AppColors.accentPrimary.gradient)
                             .overlay {
                                 Text(user.initials)
                                     .font(.subheadline)
@@ -171,11 +198,6 @@ struct UserHeaderView: View {
                 }
             }
             .buttonStyle(.plain)
-
-            Button(action: {}) {
-                Image(systemName: "ellipsis")
-                    .foregroundColor(.secondary)
-            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -243,6 +265,7 @@ struct RideInfoView: View {
         Text(post.ride.title)
             .font(.headline)
             .fontWeight(.bold)
+            .multilineTextAlignment(.center)
     }
 }
 
@@ -251,6 +274,8 @@ struct RideStatsView: View {
 
     var body: some View {
         HStack(spacing: 20) {
+            Spacer()
+
             StatView(
                 icon: "location",
                 label: "Distance",
@@ -283,7 +308,7 @@ struct StatView: View {
         HStack(spacing: 4) {
             Image(systemName: icon)
                 .font(.caption)
-                .foregroundColor(.blue)
+                .foregroundColor(iconColor)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(value)
@@ -296,16 +321,30 @@ struct StatView: View {
             }
         }
     }
+
+    private var iconColor: Color {
+        switch icon {
+        case "location":
+            return AppColors.iconDistance  // Tan for distance
+        case "clock":
+            return AppColors.iconClock  // Tan for time
+        case "speedometer":
+            return AppColors.iconSpeed  // Dark green for speed
+        default:
+            return AppColors.accentPrimary
+        }
+    }
 }
 
 struct TrailInfoView: View {
     let trails: [Trail]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .center, spacing: 8) {
             Text("Trails")
                 .font(.caption)
                 .foregroundColor(.secondary)
+                .frame(maxWidth: .infinity, alignment: .center)
 
             LazyVGrid(columns: [
                 GridItem(.flexible()),
@@ -334,10 +373,10 @@ struct TrailBadge: View {
 
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(Color(.secondarySystemBackground))
-        .cornerRadius(8)
+        .padding(.horizontal, Spacing.sm)
+        .padding(.vertical, Spacing.xs)
+        .background(AppColors.backgroundSecondary)
+        .cornerRadius(Spacing.radiusSmall)
     }
 
     private var difficultyColor: Color {

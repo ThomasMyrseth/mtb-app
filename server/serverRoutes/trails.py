@@ -12,8 +12,15 @@ import json
 trails = Blueprint('trails', __name__, url_prefix='/trails')
 
 @trails.route('/sync-bounds', methods=['GET', 'POST'])
-@requireSupabaseAuth
-def sync_trails_in_bounds():
+# @requireSupabaseAuth
+def sync_trails_in_bounds(explicit_bounds=None, min_trail_length_meters=0):
+    data = None
+    bounds = explicit_bounds
+
+    if bounds is None:
+        data = request.get_json(silent=True)
+        bounds = data.get('bounds') if data else None
+        min_trail_length_meters = data.get('min_trail_length_meters', min_trail_length_meters) if data else min_trail_length_meters
     """
     Sync trails from OpenStreetMap within specified bounds
     Expected JSON body:
@@ -27,8 +34,6 @@ def sync_trails_in_bounds():
     }
     If no bounds provided, defaults to Oslo area
     """
-    data = request.get_json()
-    bounds = data.get('bounds') if data else None
     
     if bounds:
         # Validate bounds
@@ -45,7 +50,7 @@ def sync_trails_in_bounds():
     
     try:
         # Fetch trails from OpenStreetMap with bounds
-        osm_trails = OSMService.fetch_trails_in_bounds(bounds)
+        osm_trails = OSMService.fetch_trails_in_bounds(bounds, min_trail_length_meters=min_trail_length_meters)
 
         if not osm_trails:
             return jsonify({
@@ -84,11 +89,20 @@ def sync_trails_in_bounds():
     }), 200 if result['success'] else 500
 
 @trails.route('/sync-norway', methods=['GET', 'POST'])
+# @requireSupabaseAuth
 def sync_norwegian_trails():
     """
     Backwards compatibility endpoint - syncs Oslo trails
     """
-    return sync_trails_in_bounds()
+
+    NORWAY_BOUNDS = {
+        "south": 59.80,
+        "west": 10.55,
+        "north": 60.05,
+        "east": 11.05
+    }
+    
+    return sync_trails_in_bounds(NORWAY_BOUNDS)
 
 
 
@@ -425,7 +439,7 @@ def get_nearby_trails():
 
         #get the users that have ridden those trails
         rides_at_trails = RidesAtTrailsOperations.get_rides_for_trails([trail['id'] for trail in trails_data])
-                
+        print(f"found {len(trails_data)} trails near location")        
         return jsonify({
             "success": True,
             "trails": trails_data,

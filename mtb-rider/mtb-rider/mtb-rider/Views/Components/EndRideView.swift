@@ -22,17 +22,17 @@ struct EndRideView: View {
     var body: some View {
         NavigationView {
             ScrollView {
-                VStack(spacing: 24) {
+                VStack(spacing: Spacing.xxl) {
                     // Ride Summary Card
                     RideSummaryCard(ride: ride)
 
                     // Ride Details Form
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: Spacing.lg) {
                         Text("Ride Details")
                             .font(.title2)
                             .fontWeight(.bold)
 
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: Spacing.sm) {
                             Text("Title")
                                 .font(.headline)
 
@@ -40,7 +40,7 @@ struct EndRideView: View {
                                 .textFieldStyle(RoundedBorderTextFieldStyle())
                         }
 
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: Spacing.sm) {
                             Text("Description")
                                 .font(.headline)
 
@@ -50,7 +50,7 @@ struct EndRideView: View {
                         }
 
                         // Photo Selection
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: Spacing.sm) {
                             Text("Photos")
                                 .font(.headline)
 
@@ -61,21 +61,21 @@ struct EndRideView: View {
                             ) {
                                 Label("Add Photos", systemImage: "photo.badge.plus")
                                     .frame(maxWidth: .infinity)
-                                    .padding()
+                                    .padding(Spacing.lg)
                                     .background(Color(.secondarySystemBackground))
-                                    .cornerRadius(10)
+                                    .cornerRadius(Spacing.radiusMedium)
                             }
 
                             if !loadedImages.isEmpty {
                                 ScrollView(.horizontal, showsIndicators: false) {
-                                    HStack(spacing: 12) {
+                                    HStack(spacing: Spacing.md) {
                                         ForEach(Array(loadedImages.enumerated()), id: \.offset) { index, image in
                                             Image(uiImage: image)
                                                 .resizable()
                                                 .aspectRatio(contentMode: .fill)
                                                 .frame(width: 80, height: 80)
                                                 .clipped()
-                                                .cornerRadius(8)
+                                                .cornerRadius(Spacing.radiusSmall)
                                                 .overlay(
                                                     Button(action: { removeImage(at: index) }) {
                                                         Image(systemName: "xmark.circle.fill")
@@ -83,12 +83,12 @@ struct EndRideView: View {
                                                             .background(Color.black.opacity(0.6))
                                                             .clipShape(Circle())
                                                     }
-                                                    .padding(4),
+                                                    .padding(Spacing.xs),
                                                     alignment: .topTrailing
                                                 )
                                         }
                                     }
-                                    .padding(.horizontal)
+                                    .padding(.horizontal, Spacing.lg)
                                 }
                             }
                         }
@@ -97,12 +97,12 @@ struct EndRideView: View {
                         Toggle("Share publicly", isOn: $isPublic)
                             .font(.headline)
                     }
-                    .padding()
+                    .padding(Spacing.lg)
                     .background(Color(.secondarySystemBackground))
-                    .cornerRadius(12)
+                    .cornerRadius(Spacing.radiusMedium)
 
                     // Action Buttons
-                    VStack(spacing: 12) {
+                    VStack(spacing: Spacing.md) {
                         Button(action: saveRide) {
                             HStack {
                                 if isProcessing {
@@ -114,10 +114,10 @@ struct EndRideView: View {
                                 }
                             }
                             .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color.blue)
+                            .padding(Spacing.lg)
+                            .background(AppColors.accentPrimary)
                             .foregroundColor(.white)
-                            .cornerRadius(10)
+                            .cornerRadius(Spacing.radiusMedium)
                         }
                         .disabled(isProcessing || rideTitle.isEmpty)
 
@@ -127,7 +127,7 @@ struct EndRideView: View {
                         .foregroundColor(.red)
                     }
                 }
-                .padding()
+                .padding(Spacing.lg)
             }
             .navigationTitle("Complete Ride")
             .navigationBarTitleDisplayMode(.inline)
@@ -207,12 +207,12 @@ struct RideSummaryCard: View {
     @EnvironmentObject var rideService: RideService
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: Spacing.lg) {
             Text("🎉 Ride Complete!")
                 .font(.title2)
                 .fontWeight(.bold)
 
-            HStack(spacing: 20) {
+            HStack(spacing: Spacing.xl) {
                 SummaryStatView(
                     icon: "location",
                     label: "Distance",
@@ -242,9 +242,9 @@ struct RideSummaryCard: View {
                 }
             }
         }
-        .padding()
+        .padding(Spacing.lg)
         .background(Color(.secondarySystemBackground))
-        .cornerRadius(12)
+        .cornerRadius(Spacing.radiusMedium)
     }
 }
 
@@ -254,12 +254,12 @@ struct SummaryStatView: View {
     let value: String
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Spacing.sm) {
             Image(systemName: icon)
                 .font(.title2)
-                .foregroundColor(.blue)
+                .foregroundColor(AppColors.accentPrimary)
 
-            VStack(spacing: 2) {
+            VStack(spacing: Spacing.xxs) {
                 Text(value)
                     .font(.headline)
                     .fontWeight(.bold)

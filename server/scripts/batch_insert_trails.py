@@ -47,7 +47,7 @@ get_supabase()
 # Config
 BATCH_SIZE = 500
 OSM_FILE = "Norway_OSM.pbf"
-MIN_LENGTH_M = 1000  # Skip trails shorter than 1000 meters
+MIN_LENGTH_M = 1  # Skip trails shorter than 1000 meters
 
 # Only include real MTB trails and hiking paths, skip urban cycleways and paths
 VALID_HIGHWAYS = {"track", "path", "bridleway"}

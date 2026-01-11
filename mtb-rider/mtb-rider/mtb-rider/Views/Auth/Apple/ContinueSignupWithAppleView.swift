@@ -26,15 +26,15 @@ struct ContinueSignupWithAppleView: View {
     var body: some View {
         NavigationView {
             if isLoading {
-                VStack {
+                VStack(spacing: Spacing.sm) {
                     ProgressView()
                     Text("Setting up your profile...")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
-                        .padding(.top, 8)
+                        .padding(.top, Spacing.sm)
                 }
             } else if let error = error {
-                VStack(spacing: 16) {
+                VStack(spacing: Spacing.lg) {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.system(size: 50))
                         .foregroundColor(.red)
@@ -46,14 +46,14 @@ struct ContinueSignupWithAppleView: View {
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal)
+                        .padding(.horizontal, Spacing.lg)
 
                     Button("Try Again") {
                         self.error = nil
                     }
                     .buttonStyle(.bordered)
                 }
-                .padding()
+                .padding(Spacing.lg)
             } else {
                 Form {
                     Section("Personal Information") {
@@ -80,7 +80,7 @@ struct ContinueSignupWithAppleView: View {
                                 (Locale.current as NSLocale).localizedString(forCountryCode: $1) ?? ""
                             }), id: \.self) { code in
                                 if let name = (Locale.current as NSLocale).localizedString(forCountryCode: code) {
-                                    HStack {
+                                    HStack(spacing: Spacing.xs) {
                                         Text(countryFlag(for: name))
                                         Text(name)
                                     }.tag(name)
@@ -91,7 +91,7 @@ struct ContinueSignupWithAppleView: View {
                     }
 
                     Section("Profile Picture") {
-                        HStack {
+                        HStack(spacing: Spacing.md) {
                             if let selectedImageURL = selectedImageURL {
                                 AsyncImage(url: selectedImageURL) { image in
                                     image
@@ -104,7 +104,7 @@ struct ContinueSignupWithAppleView: View {
                                 .clipShape(Circle())
                             } else {
                                 Circle()
-                                    .fill(Color.blue.gradient)
+                                    .fill(AppColors.accentPrimary.gradient)
                                     .frame(width: 80, height: 80)
                                     .overlay {
                                         Image(systemName: "person.fill")
@@ -113,7 +113,7 @@ struct ContinueSignupWithAppleView: View {
                                     }
                             }
 
-                            VStack(alignment: .leading, spacing: 8) {
+                            VStack(alignment: .leading, spacing: Spacing.sm) {
                                 PhotosPicker(selection: $selectedPhoto, matching: .images) {
                                     Text("Choose Photo")
                                 }
@@ -131,7 +131,7 @@ struct ContinueSignupWithAppleView: View {
 
                             Spacer()
                         }
-                        .padding(.vertical, 8)
+                        .padding(.vertical, Spacing.sm)
                     }
 
                     Section {

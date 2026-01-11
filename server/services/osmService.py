@@ -20,7 +20,7 @@ class OSMService:
     }
     
     @classmethod
-    def fetch_trails_in_bounds(cls, bounds: Optional[Dict[str, float]] = None) -> List[Dict[str, Any]]:
+    def fetch_trails_in_bounds(cls, bounds: Optional[Dict[str, float]] = None, min_trail_length_meters: int = 1000) -> List[Dict[str, Any]]:
         """
         Fetch mountain bike and hiking trails in specified bounds from OpenStreetMap
         
@@ -35,19 +35,50 @@ class OSMService:
         bbox = bounds or cls.OSLO_BBOX
         bbox_string = cls._bbox_string(bbox)
         
-        #gives just dedicated mtb trails
-        overpass_query=f"""
+        #mtb and hiking trails meeting min lenght requirement
+        overpass_query = f"""
             [out:json][timeout:180];
             (
-            relation["route"="mtb"]{bbox_string};
-            way["highway"="path"]["mtb"="yes"]{bbox_string};
-            way["mtb:scale"]{bbox_string};
-            way["highway"="bridleway"]["mtb"~"yes|designated"]{bbox_string};
+            /* MTB & hiking route relations */
+            relation["route"~"mtb|hiking|foot"]{bbox_string};
+
+            /* Core trail highways */
+            way["highway"~"path|footway|bridleway|cycleway"]
+                (if:length() > {min_trail_length_meters})
+                {bbox_string};
+
+            /* Explicit MTB trails */
+            way["mtb"]
+                (if:length() > {min_trail_length_meters})
+                {bbox_string};
+
+            way["mtb:scale"]
+                (if:length() > {min_trail_length_meters})
+                {bbox_string};
+
+            /* Hiking difficulty trails */
+            way["sac_scale"]
+                (if:length() > {min_trail_length_meters})
+                {bbox_string};
             );
             (._;>;);
             out geom;
-
         """
+
+
+        #gives just dedicated mtb trails
+        # overpass_query=f"""
+        #     [out:json][timeout:180];
+        #     (
+        #     relation["route"="mtb"]{bbox_string};
+        #     way["highway"="path"]["mtb"="yes"]{bbox_string};
+        #     way["mtb:scale"]{bbox_string};
+        #     way["highway"="bridleway"]["mtb"~"yes|designated"]{bbox_string};
+        #     );
+        #     (._;>;);
+        #     out geom;
+
+        # """
         
         # # Overpass query for trails in Norway
         # overpass_query = f"""

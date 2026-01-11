@@ -35,8 +35,8 @@ struct MakeNewTrailView: View {
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)
                         .padding()
-                        .background(Color.blue)
-                        .cornerRadius(10)
+                        .background(AppColors.accentPrimary)
+                        .cornerRadius(Spacing.radiusMedium)
                 }
                 .padding(.horizontal)
             }
@@ -155,8 +155,8 @@ struct MakeNewTrailPublicView: View {
                 }
             }
             .padding()
-            .background(trailName.isEmpty ? Color.gray : Color.blue)
-            .cornerRadius(10)
+            .background(trailName.isEmpty ? Color.gray : AppColors.accentPrimary)
+            .cornerRadius(Spacing.radiusMedium)
             .disabled(trailName.isEmpty || isUploading)
             .padding(.horizontal)
         }

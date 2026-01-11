@@ -28,7 +28,7 @@ struct SearchOverlayView: View {
                 }
 
             VStack(spacing: 0) {
-                HStack {
+                HStack(spacing: Spacing.sm) {
                     Image(systemName: "magnifyingglass")
                         .foregroundColor(.secondary)
 
@@ -44,15 +44,15 @@ struct SearchOverlayView: View {
                         }
                     }
                 }
-                .padding()
+                .padding(Spacing.lg)
                 .background(.ultraThinMaterial)
-                .cornerRadius(14)
+                .cornerRadius(Spacing.radiusLarge)
                 .matchedGeometryEffect(id: "searchBar", in: namespace)
-                .padding(.horizontal)
-                .padding(.top, 8)
+                .padding(.horizontal, Spacing.lg)
+                .padding(.top, Spacing.sm)
 
                 ScrollView {
-                    LazyVStack(spacing: 8) {
+                    LazyVStack(spacing: Spacing.sm) {
                         ForEach(viewModel.results) { user in
                             UserPill(user: user) {
                                 Task {
@@ -69,10 +69,10 @@ struct SearchOverlayView: View {
                             }
                         }
                     }
-                    .padding(.horizontal)
-                    .padding(.top, 8)
+                    .padding(.horizontal, Spacing.lg)
+                    .padding(.top, Spacing.sm)
                 }
-                .shadow(radius: 8)
+                .shadow(radius: Spacing.shadowRadius)
             }
         }
         .onAppear {
@@ -89,22 +89,22 @@ struct SearchBarView: View {
     let onTap: () -> Void
 
     var body: some View {
-        HStack {
+        HStack(spacing: Spacing.sm) {
             Image(systemName: "magnifyingglass")
             Text("Search users")
                 .foregroundColor(.secondary)
             Spacer()
         }
-        .padding()
+        .padding(Spacing.lg)
         .background(.ultraThinMaterial)
-        .cornerRadius(14)
+        .cornerRadius(Spacing.radiusLarge)
         .matchedGeometryEffect(id: "searchBar", in: namespace)
         .onTapGesture(perform: onTap)
     }
 }
 
 private let columns = [
-    GridItem(.adaptive(minimum: 90), spacing: 8)
+    GridItem(.adaptive(minimum: 90), spacing: Spacing.sm)
 ]
 
 struct UserPill: View {
@@ -116,9 +116,9 @@ struct UserPill: View {
             Text(user.fullName)
                 .font(.subheadline)
                 .lineLimit(1)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, Spacing.md)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
+                .padding(.vertical, Spacing.sm)
                 .background(
                     Capsule()
                         .fill(.ultraThinMaterial)

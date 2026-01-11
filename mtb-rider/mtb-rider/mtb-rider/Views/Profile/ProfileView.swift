@@ -47,14 +47,14 @@ struct ProfileView: View {
                     // Profile Header
                     if let user = authService.currentUser {
                         ProfileHeaderView(user: user)
-                            .padding(.horizontal)
-                            .padding(.top)
+                            .padding(.horizontal, Spacing.lg)
+                            .padding(.top, Spacing.lg)
                     }
 
                     // Stats Section
                     ProfileStatsView(posts: $viewModel.posts)
-                        .padding(.horizontal)
-                        .padding(.top)
+                        .padding(.horizontal, Spacing.lg)
+                        .padding(.top, Spacing.lg)
 
                     // Recent Rides Section
                     if let currentUser = authService.currentUser {
@@ -63,9 +63,9 @@ struct ProfileView: View {
                             currentUser: currentUser,
                             onUserTap: { _ in }
                         )
-                        .padding(.horizontal)
-                        .padding(.top)
-                        .padding(.bottom)
+                        .padding(.horizontal, Spacing.lg)
+                        .padding(.top, Spacing.lg)
+                        .padding(.bottom, Spacing.lg)
                     }
                 }
             }
@@ -99,7 +99,10 @@ struct ProfileHeaderView: View {
         VStack(spacing: 0) {
             // Cover/Background gradient
             LinearGradient(
-                gradient: Gradient(colors: [.blue.opacity(0.6), .purple.opacity(0.6)]),
+                gradient: Gradient(colors: [
+                    AppColors.accentPrimary.opacity(0.6),
+                    AppColors.accentSecondary.opacity(0.6)
+                ]),
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -112,7 +115,7 @@ struct ProfileHeaderView: View {
                         .aspectRatio(contentMode: .fill)
                 } placeholder: {
                     Circle()
-                        .fill(Color.blue.gradient)
+                        .fill(AppColors.accentPrimary.gradient)
                         .overlay {
                             Text(user.initials)
                                 .font(.largeTitle)
@@ -130,7 +133,7 @@ struct ProfileHeaderView: View {
             }
 
             // User Info
-            VStack(spacing: 12) {
+            VStack(spacing: Spacing.md) {
                 Spacer()
                     .frame(height: 70)
 
@@ -139,7 +142,7 @@ struct ProfileHeaderView: View {
                     .fontWeight(.bold)
 
                 if let location = user.location {
-                    HStack(spacing: 6) {
+                    HStack(spacing: Spacing.xs) {
                         if let nationality = user.nationality, !nationality.isEmpty {
                             Text(countryFlag(for: nationality))
                                 .font(.body)
@@ -156,15 +159,20 @@ struct ProfileHeaderView: View {
                         .foregroundColor(.secondary)
                         .multilineTextAlignment(.center)
                         .lineLimit(3)
-                        .padding(.horizontal, 24)
-                        .padding(.top, 4)
+                        .padding(.horizontal, Spacing.xxl)
+                        .padding(.top, Spacing.xs)
                 }
             }
-            .padding(.bottom, 20)
+            .padding(.bottom, Spacing.xl)
         }
-        .background(Color(.secondarySystemBackground))
-        .cornerRadius(20)
-        .shadow(color: .black.opacity(0.1), radius: 10, x: 0, y: 5)
+        .background(AppColors.backgroundSecondary)
+        .cornerRadius(Spacing.radiusXLarge)
+        .shadow(
+            color: .black.opacity(Spacing.shadowOpacity),
+            radius: Spacing.shadowRadius,
+            x: 0,
+            y: Spacing.shadowY
+        )
         .sheet(isPresented: $showingEditProfile) {
             EditProfileView(user: user)
         }
@@ -175,13 +183,13 @@ struct ProfileStatsView: View {
     @Binding var posts: [Post]
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Spacing.md) {
             // Top row - Large featured stat
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Spacing.sm) {
                     Image(systemName: "bicycle")
                         .font(.system(size: 32))
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppColors.accentPrimary)
 
                     Text("\(posts.count)")
                         .font(.system(size: 48, weight: .bold))
@@ -194,28 +202,28 @@ struct ProfileStatsView: View {
 
                 Spacer()
 
-                VStack(alignment: .trailing, spacing: 4) {
+                VStack(alignment: .trailing, spacing: Spacing.xs) {
                     Text("\(ridesThisWeek(posts: posts))")
                         .font(.system(size: 24, weight: .semibold))
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppColors.accentPrimary)
 
                     Text("This Week")
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
             }
-            .padding()
+            .padding(Spacing.cardPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.systemBackground))
-            .cornerRadius(16)
+            .background(AppColors.backgroundPrimary)
+            .cornerRadius(Spacing.radiusLarge)
 
             // Bottom row - Two smaller stats
-            HStack(spacing: 12) {
+            HStack(spacing: Spacing.md) {
                 // Distance stat
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Spacing.sm) {
                     Image(systemName: "location.fill")
                         .font(.system(size: 24))
-                        .foregroundColor(.green)
+                        .foregroundColor(AppColors.iconLocation)
 
                     Text(formatTotalDistance(posts: posts))
                         .font(.system(size: 28, weight: .bold))
@@ -225,16 +233,16 @@ struct ProfileStatsView: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
-                .padding()
+                .padding(Spacing.cardPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.systemBackground))
-                .cornerRadius(16)
+                .background(AppColors.backgroundPrimary)
+                .cornerRadius(Spacing.radiusLarge)
 
                 // Time stat
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Spacing.sm) {
                     Image(systemName: "clock.fill")
                         .font(.system(size: 24))
-                        .foregroundColor(.orange)
+                        .foregroundColor(AppColors.iconClock)
 
                     Text(formatTotalTime(posts: posts))
                         .font(.system(size: 28, weight: .bold))
@@ -244,15 +252,15 @@ struct ProfileStatsView: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
-                .padding()
+                .padding(Spacing.cardPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.systemBackground))
-                .cornerRadius(16)
+                .background(AppColors.backgroundPrimary)
+                .cornerRadius(Spacing.radiusLarge)
             }
         }
-        .padding()
-        .background(Color(.secondarySystemBackground))
-        .cornerRadius(15)
+        .padding(Spacing.cardPadding)
+        .background(AppColors.backgroundSecondary)
+        .cornerRadius(Spacing.radiusLarge)
     }
 }
 
@@ -315,8 +323,8 @@ struct RecentRidesSection: View {
     let onUserTap: (User) -> Void
 
     var body: some View {
-        
-        return VStack(alignment: .leading, spacing: 16) {
+
+        return VStack(alignment: .leading, spacing: Spacing.lg) {
             HStack {
                 Text("Recent Rides")
                     .font(.title2)
@@ -328,19 +336,19 @@ struct RecentRidesSection: View {
             if posts.isEmpty {
                 EmptyRidesView()
             } else {
-                LazyVStack(spacing: 16) {
+                LazyVStack(spacing: Spacing.lg) {
                     ForEach($posts) { $post in
                         FeedCardView(
                             post: $post, currentUser: currentUser, onUserTap: onUserTap
                         )
                         .background(Color(.secondarySystemBackground))
-                        .cornerRadius(12)
-                        .padding(.bottom, 12)
+                        .cornerRadius(Spacing.radiusMedium)
+                        .padding(.bottom, Spacing.md)
                     }
                 }
             }
         }
-        .padding()
+        .padding(Spacing.lg)
     }
 }
 
@@ -351,7 +359,7 @@ struct RideRowView: View {
     var body: some View {
         Button(action: onTap) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text(ride.title)
                         .font(.headline)
                         .foregroundColor(.primary)
@@ -363,7 +371,7 @@ struct RideRowView: View {
 
                 Spacer()
 
-                VStack(alignment: .trailing, spacing: 4) {
+                VStack(alignment: .trailing, spacing: Spacing.xs) {
                     Text(ride.formattedDistance)
                         .font(.subheadline)
                         .fontWeight(.semibold)
@@ -378,9 +386,9 @@ struct RideRowView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
-            .padding()
+            .padding(Spacing.lg)
             .background(Color(.systemBackground))
-            .cornerRadius(10)
+            .cornerRadius(Spacing.radiusMedium)
         }
         .buttonStyle(.plain)
     }
@@ -388,7 +396,7 @@ struct RideRowView: View {
 
 struct EmptyRidesView: View {
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: Spacing.lg) {
             Image(systemName: "bicycle")
                 .font(.system(size: 40))
                 .foregroundColor(.gray)
@@ -401,7 +409,7 @@ struct EmptyRidesView: View {
                 .font(.subheadline)
                 .foregroundColor(.secondary)
         }
-        .padding(.vertical, 30)
+        .padding(.vertical, Spacing.xxxl)
     }
 }
 

@@ -203,7 +203,7 @@ struct EditProfileView: View {
                                         .aspectRatio(contentMode: .fill)
                                 } placeholder: {
                                     Circle()
-                                        .fill(Color.blue.gradient)
+                                        .fill(AppColors.accentPrimary.gradient)
                                         .overlay {
                                             Text(user.initials)
                                                 .font(.title)

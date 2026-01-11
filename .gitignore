@@ -22,6 +22,8 @@ firebaseAdminSDK.json
 # Ignore Swift build artifacts
 mtb-rider/.build/
 
+*/Norway_OSM.pbf
+server/scripts/Norway_OSM.pbf
 
 ios
 android

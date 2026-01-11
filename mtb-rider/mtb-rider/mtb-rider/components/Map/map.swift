@@ -41,7 +41,7 @@ struct MapView: View {
                 Annotation("You", coordinate: currentLocation.coordinate) {
                     ZStack {
                         Circle()
-                            .fill(.blue)
+                            .fill(AppColors.accentPrimary)
                             .frame(width: 20, height: 20)
                         Circle()
                             .stroke(.white, lineWidth: 3)
@@ -115,7 +115,7 @@ struct MapView: View {
 
                     // Draw trail path (simplified based on zoom level)
                     MapPolyline(coordinates: getSimplifiedTrailCoordinates(trail))
-                    .stroke(.blue, lineWidth: getLineWidthBasedOnPopularity(trail: trail))
+                    .stroke(AppColors.accentPrimary, lineWidth: getLineWidthBasedOnPopularity(trail: trail))
                 }
             }
             // Display ride data (only at close and veryClose zoom)
@@ -146,7 +146,7 @@ struct MapView: View {
                         let nearbyTrails: NearbyTrailsResponse = try await mapService.getNearbyTrails(
                             latitude: center.latitude,
                             longitude: center.longitude,
-                            radius: 1000
+                            radius: Double(calculateRadiusForBounds(bounds))
                         )
                         await MainActor.run {
                             self.trails = nearbyTrails.trails
@@ -205,14 +205,14 @@ struct MapView: View {
                 let nearbyTrails: NearbyTrailsResponse = try await mapService.getNearbyTrails(
                     latitude: center.latitude,
                     longitude: center.longitude,
-                    radius: 1000
+                    radius: Double(calculateRadiusForBounds(bounds))
                 )
 
                 print("making neaby rideData request...")
                 let nearbyRideData :[NearbyRidesResponse] = try await mapService.getNeabyRideData(
                     latitude: center.latitude,
                     longitude: center.longitude,
-                    radius: 1000
+                    radius: Double(calculateRadiusForBounds(bounds))
                 )
 
                 var rideDataSegments :[GroupedRideSegment] = []
@@ -368,6 +368,40 @@ struct MapView: View {
         return region.center
     }
 
+    // MARK: - Radius Calculator
+
+    private func calculateRadiusForBounds(_ bounds: MKMapRect) -> Int {
+        // Calculate the diagonal distance of the visible map rect in meters
+        let region = MKCoordinateRegion(bounds)
+
+        // Get the span in degrees
+        let latDelta = region.span.latitudeDelta
+        let lonDelta = region.span.longitudeDelta
+
+        // Convert degrees to meters (approximate)
+        // 1 degree latitude = ~111km
+        // 1 degree longitude varies by latitude, but we'll use a simple approximation
+        let latMeters = latDelta * 111000
+        let lonMeters = lonDelta * 111000 * cos(region.center.latitude * .pi / 180)
+
+        // Calculate diagonal distance
+        let diagonalMeters = sqrt(latMeters * latMeters + lonMeters * lonMeters)
+
+        // Use half the diagonal to ensure we fetch trails across the entire visible area
+        // Add 20% buffer to account for panning
+        let radius = Int(diagonalMeters * 0.6)
+
+        // Clamp between reasonable limits
+        let minRadius = 500   // 500m minimum
+        let maxRadius = 50000 // 50km maximum
+
+        let clampedRadius = max(minRadius, min(maxRadius, radius))
+
+        print("📏 Calculated radius: \(clampedRadius)m for map bounds (lat delta: \(String(format: "%.4f", latDelta)))")
+
+        return clampedRadius
+    }
+
     // MARK: - Cluster Visualization
 
     private func getClusterSize(cluster: TrailCluster) -> CGFloat {
@@ -383,11 +417,11 @@ struct MapView: View {
         let avgPopularity = cluster.averagePopularity
 
         if avgPopularity < 5 {
-            return .blue.opacity(0.6)
+            return AppColors.accentPrimary.opacity(0.6)
         } else if avgPopularity < 20 {
-            return .blue.opacity(0.75)
+            return AppColors.accentPrimary.opacity(0.75)
         } else {
-            return .blue.opacity(0.9)
+            return AppColors.accentPrimary.opacity(0.9)
         }
     }
 }

@@ -71,8 +71,8 @@ struct Trail: Codable, Identifiable, Equatable {
         
         // Remaining properties
         self.description = try container.decode(String.self, forKey: .description)
-        self.difficulty = try container.decode(String.self, forKey: .difficulty)
-        self.style = try container.decode(String.self, forKey: .style)
+        self.difficulty = try container.decodeIfPresent(String.self, forKey: .difficulty) ?? "unknown"
+        self.style = try container.decodeIfPresent(String.self, forKey: .style) ?? "unknown"
         self.distanceFromStart = try container.decodeIfPresent(Double.self, forKey: .distanceFromStart) ?? 0.0
         self.name = try container.decode(String.self, forKey: .name)
         self.riddenBy = try container.decodeIfPresent([UUID].self, forKey: .riddenBy) ?? []

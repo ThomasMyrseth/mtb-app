@@ -18,8 +18,8 @@ struct FeedView: View {
                             showingSearch = true
                         }
                     }
-                    .padding(.horizontal)
-                    .padding(.top)
+                    .padding(.horizontal, Spacing.lg)
+                    .padding(.top, Spacing.lg)
 
                     // Feed type toggle
                     Picker("Feed Type", selection: $viewModel.selectedFeedType) {
@@ -28,8 +28,8 @@ struct FeedView: View {
                         }
                     }
                     .pickerStyle(.segmented)
-                    .padding(.horizontal)
-                    .padding(.top, 12)
+                    .padding(.horizontal, Spacing.lg)
+                    .padding(.top, Spacing.md)
                     .onChange(of: viewModel.selectedFeedType) { oldValue, newValue in
                         Task {
                             await viewModel.changeFeedType(to: newValue)
@@ -37,7 +37,7 @@ struct FeedView: View {
                     }
 
                     // Posts content
-                    LazyVStack(spacing: 16) {
+                    LazyVStack(spacing: Spacing.lg) {
                     if let user = currentUser {
                         // Latest post
                         if let latestPost = viewModel.myLatestPost {
@@ -58,7 +58,7 @@ struct FeedView: View {
                                     }
                                 }
                             }
-                            .padding(.horizontal)
+                            .padding(.horizontal, Spacing.lg)
                         }
 
                         // Other posts
@@ -77,20 +77,20 @@ struct FeedView: View {
                                     }
                                 }
                             }
-                            .padding(.horizontal)
+                            .padding(.horizontal, Spacing.lg)
                         }
                     }
 
                     // Loading / empty states
                     if viewModel.isLoading {
                         ProgressView("Loading posts...")
-                            .padding()
+                            .padding(Spacing.lg)
                     } else if viewModel.posts.isEmpty {
                         EmptyFeedView()
-                            .padding()
+                            .padding(Spacing.lg)
                     }
                 }
-                .padding(.top, 16)
+                .padding(.top, Spacing.lg)
                 }
             }
             .refreshable {
@@ -126,22 +126,22 @@ struct FeedView: View {
 
     struct EmptyFeedView: View {
         var body: some View {
-            VStack(spacing: 20) {
+            VStack(spacing: Spacing.xl) {
                 Image(systemName: "bicycle")
                     .font(.system(size: 60))
                     .foregroundColor(.gray)
-                
+
                 Text("No rides to show")
                     .font(.title2)
                     .fontWeight(.semibold)
                     .foregroundColor(.primary)
-                
+
                 Text("Follow other riders or record your own ride to see content here!")
                     .font(.body)
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal)
-                
+                    .padding(.horizontal, Spacing.lg)
+
                 Button("Find Riders") {
                     // Navigate to friends/discover view
                 }

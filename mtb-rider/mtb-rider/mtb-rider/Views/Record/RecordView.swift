@@ -9,15 +9,15 @@ struct RecordView: View {
     @State private var showingPermissionAlert = false
     
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: Spacing.xl) {
             LocationPermissionView()
-            
+
             //add startRideView
             if (newLocationManager.hasAlwaysPermission) {
                 ManageRideView()
             }
         }
-        .padding()
+        .padding(Spacing.lg)
     }
 }
 
@@ -36,14 +36,14 @@ struct ManageRideView: View {
     @State private var showingEndRideModal = false
     
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: Spacing.xl) {
             if rideService.isRecording {
                 // Show recording UI with stats
-                VStack(spacing: 24) {
+                VStack(spacing: Spacing.xxl) {
                     // Status indicator
                     HStack {
                         Circle()
-                            .fill(Color.red)
+                            .fill(AppColors.danger)
                             .frame(width: 12, height: 12)
                             .scaleEffect(recordingDotPulsing ? 1.5 : 1.0)
                             .opacity(recordingDotColorPulse ? 0.5 : 1.0)
@@ -57,43 +57,43 @@ struct ManageRideView: View {
                         recordingDotPulsing = true
                         recordingDotColorPulse = true
                     }
-                    
+
                     // Bento Grid Stats
-                    VStack(spacing: 16) {
+                    VStack(spacing: Spacing.lg) {
                         // Clock on top - full width
                         BentoStatCard(
                             icon: "clock.fill",
                             label: "Time",
                             value: formatTime(RideService.shared.elapsedTime),
-                            color: .blue,
+                            color: AppColors.iconClock,
                             isLarge: true
                         )
-                        
+
                         // Coordinates - full width
                         BentoStatCard(
                             icon: "mappin.and.ellipse",
                             label: "Current Location",
                             value: formatCoordinates(newLocationManager.currentLocation?.coordinate),
-                            color: .green,
+                            color: AppColors.iconLocation,
                             isLarge: true
                         )
-                        
+
                         // Speed and Distance side by side
-                        HStack(spacing: 16) {
+                        HStack(spacing: Spacing.lg) {
                             BentoStatCard(
                                 icon: "location.fill",
                                 label: "Distance",
                                 value: String(format: "%.2f km", (rideService.totalDistance) / 1000),
-                                color: .orange,
+                                color: AppColors.iconDistance,
                                 isLarge: false
                             )
-                            
+
                             if let speed = newLocationManager.currentLocation?.speed, speed >= 0 {
                                 BentoStatCard(
                                     icon: "speedometer",
                                     label: "Speed",
                                     value: String(format: "%.1f km/h", speed * 3.6),
-                                    color: .purple,
+                                    color: AppColors.iconSpeed,
                                     isLarge: false
                                 )
                             } else {
@@ -101,17 +101,17 @@ struct ManageRideView: View {
                                     icon: "speedometer",
                                     label: "Speed",
                                     value: "-- km/h",
-                                    color: .purple,
+                                    color: AppColors.iconSpeed,
                                     isLarge: false
                                 )
                             }
                         }
                     }
-                    
+
                     Spacer()
-                    
+
                     // Control buttons
-                    HStack(spacing: 20) {
+                    HStack(spacing: Spacing.xl) {
                         Button("Pause") {
                             Task {
                                 do {
@@ -123,14 +123,8 @@ struct ManageRideView: View {
                             }
                         }
                         .disabled(isStarting)
-                        .font(.headline)
-                        .fontWeight(.bold)
-                        .foregroundColor(.black)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(Color.yellow)
-                        .cornerRadius(12)
-                        
+                        .warningStyle()
+
                         Button("End") {
                             Task {
                                 do {
@@ -144,20 +138,14 @@ struct ManageRideView: View {
                             }
                         }
                         .disabled(isStarting)
-                        .font(.headline)
-                        .fontWeight(.bold)
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(Color.red)
-                        .cornerRadius(12)
+                        .primaryStyle(isDestructive: true)
                     }
                 }
             } else if newLocationManager.hasAlwaysPermission {
                 // Show big green start button
-                VStack(spacing: 20) {
+                VStack(spacing: Spacing.xl) {
                     Spacer()
-                    
+
                     Button(action: {
                         Task {
                             isStarting = true
@@ -174,11 +162,11 @@ struct ManageRideView: View {
                             isStarting = false
                         }
                     }) {
-                        VStack(spacing: 12) {
+                        VStack(spacing: Spacing.md) {
                             Image(systemName: isStarting ? "hourglass" : "record.circle.fill")
                                 .font(.system(size: 60))
                                 .foregroundColor(.white)
-                            
+
                             Text(isStarting ? "Starting..." : rideService.currentRide?.status == .paused ? "Resume ride" : "Start ride")
                                 .font(.title)
                                 .fontWeight(.bold)
@@ -187,7 +175,7 @@ struct ManageRideView: View {
                         .frame(width: 200, height: 200)
                         .background(
                             Circle()
-                                .fill(isStarting ? Color.gray : (colorPulse ? Color.green.opacity(0.7) : Color.green))
+                                .fill(isStarting ? Color.gray : (colorPulse ? AppColors.accentPrimary.opacity(0.7) : AppColors.accentPrimary))
                                 .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
                         )
                     }
@@ -262,21 +250,21 @@ struct BentoStatCard: View {
     let isLarge: Bool
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             HStack {
                 Image(systemName: icon)
                     .font(.system(size: isLarge ? 28 : 24))
                     .foregroundColor(color)
-                
+
                 Spacer()
             }
-            
-            VStack(alignment: .leading, spacing: 4) {
+
+            VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(label)
                     .font(isLarge ? .headline : .subheadline)
                     .fontWeight(.medium)
                     .foregroundColor(.secondary)
-                
+
                 Text(value)
                     .font(isLarge ? .largeTitle : .title2)
                     .fontWeight(.bold)
@@ -284,15 +272,15 @@ struct BentoStatCard: View {
                     .minimumScaleFactor(0.6)
                     .lineLimit(isLarge ? 2 : 1)
             }
-            
+
             Spacer(minLength: 0)
         }
-        .padding(isLarge ? 24 : 20)
+        .padding(isLarge ? Spacing.xxl : Spacing.xl)
         .frame(maxWidth: .infinity, minHeight: isLarge ? 120 : 100)
         .background(
-            RoundedRectangle(cornerRadius: 20)
-                .fill(Color(.systemGray6))
-                .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
+            RoundedRectangle(cornerRadius: Spacing.radiusXLarge)
+                .fill(AppColors.backgroundTertiary)
+                .shadow(color: .black.opacity(Spacing.shadowOpacity), radius: Spacing.shadowRadius, x: 0, y: Spacing.shadowY)
         )
     }
 }
@@ -307,7 +295,7 @@ struct LocationPermissionView: View {
     @EnvironmentObject var newLocationManager: NewLocationManager
     
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: Spacing.xl) {
             if !NewLocationManager.shared.hasAlwaysPermission {
                 // Always permission card
                 StatCard(
@@ -315,10 +303,10 @@ struct LocationPermissionView: View {
                     value: "Please grant permission",
                     icon: "location.fill"
                 )
-                .padding()
+                .padding(Spacing.lg)
                 .background(Color.red)
-                .cornerRadius(12)
-                
+                .cornerRadius(Spacing.radiusMedium)
+
                 // When in use permission card (only show if we don't have it yet)
                 if !NewLocationManager.shared.hasWhenInUsePermission {
                     StatCard(
@@ -326,10 +314,10 @@ struct LocationPermissionView: View {
                         value: "Grant 'When in Use' first",
                         icon: "location.fill"
                     )
-                    .padding()
+                    .padding(Spacing.lg)
                     .background(Color.red)
-                    .cornerRadius(12)
-                    
+                    .cornerRadius(Spacing.radiusMedium)
+
                     Button("Request When In Use Permission") {
                         NewLocationManager.shared.requestWhenInUsePermission()
                     }
@@ -341,11 +329,11 @@ struct LocationPermissionView: View {
                         value: "Now grant 'Always' permission",
                         icon: "location.fill"
                     )
-                    .padding()
-                    .background(Color.yellow)
-                    .cornerRadius(12)
+                    .padding(Spacing.lg)
+                    .background(AppColors.warning)
+                    .cornerRadius(Spacing.radiusMedium)
                 }
-                
+
                 // Always permission button (only show after when in use is granted)
                 if NewLocationManager.shared.hasWhenInUsePermission {
                     Button("Request Always Permission") {
@@ -355,7 +343,7 @@ struct LocationPermissionView: View {
                 }
             }
         }
-        .padding()
+        .padding(Spacing.lg)
     }
 }
 
@@ -387,35 +375,35 @@ struct EndRideModal: View {
     }
     
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: Spacing.lg) {
             // Title input section
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Spacing.sm) {
                 Text("Name your ride")
                     .font(.caption)
                     .foregroundColor(.secondary)
                 TextField("Enter title", text: $title)
                     .textFieldStyle(RoundedBorderTextFieldStyle())
             }
-            .padding()
+            .padding(Spacing.lg)
             .background(Color(.systemGray6))
-            .cornerRadius(8)
-            
+            .cornerRadius(Spacing.radiusSmall)
+
             // Description input section
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Spacing.sm) {
                 Text("Give it a caption")
                     .font(.caption)
                     .foregroundColor(.secondary)
                 TextField("Enter description", text: $description)
                     .textFieldStyle(RoundedBorderTextFieldStyle())
             }
-            .padding()
+            .padding(Spacing.lg)
             .background(Color(.systemGray6))
-            .cornerRadius(8)
-            
+            .cornerRadius(Spacing.radiusSmall)
+
             // Public post toggle
             Toggle("Make this a public post", isOn: $isPublic)
-                .padding(.horizontal)
-            
+                .padding(.horizontal, Spacing.lg)
+
             // Image picker button
             Button(action: {
                 showImagePicker = true
@@ -425,12 +413,12 @@ struct EndRideModal: View {
                     Text("Add Photos (max 5)")
                 }
                 .frame(maxWidth: .infinity)
-                .padding()
-                .background(Color.blue)
+                .padding(Spacing.lg)
+                .background(AppColors.accentPrimary)
                 .foregroundColor(.white)
-                .cornerRadius(8)
+                .cornerRadius(Spacing.radiusSmall)
             }
-            .padding(.horizontal)
+            .padding(.horizontal, Spacing.lg)
             .sheet(isPresented: $showImagePicker) {
                 // Replace with your actual image picker implementation
                 // Example: ImagePicker(imageUris: $imageUris, limit: 5)
@@ -441,10 +429,10 @@ struct EndRideModal: View {
             if !endRideModalError.isEmpty {
                 Text(endRideModalError)
                     .font(.caption)
-                    .foregroundColor(.red)
-                    .padding(.horizontal)
+                    .foregroundColor(AppColors.danger)
+                    .padding(.horizontal, Spacing.lg)
             }
-            
+
             // Image grid
             if !imageUris.isEmpty {
                 ScrollView {
@@ -452,7 +440,7 @@ struct EndRideModal: View {
                         GridItem(.flexible()),
                         GridItem(.flexible()),
                         GridItem(.flexible())
-                    ], spacing: 8) {
+                    ], spacing: Spacing.sm) {
                         ForEach(imageUris, id: \.self) { imageUri in
                             if let url = URL(string: imageUri) {
                                 AsyncImage(url: url) { image in
@@ -464,11 +452,11 @@ struct EndRideModal: View {
                                 }
                                 .frame(height: 100)
                                 .clipped()
-                                .cornerRadius(8)
+                                .cornerRadius(Spacing.radiusSmall)
                             }
                         }
                     }
-                    .padding(.horizontal)
+                    .padding(.horizontal, Spacing.lg)
                 }
             }
             
@@ -521,7 +509,7 @@ struct EndRideModal: View {
                     .foregroundColor(.red)
             }
         }
-        .padding(.vertical)
+        .padding(.vertical, Spacing.lg)
     }
 }
 
