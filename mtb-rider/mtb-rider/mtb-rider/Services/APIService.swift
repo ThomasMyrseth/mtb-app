@@ -12,8 +12,9 @@ protocol Uploadable {}
 
 class APIService: ObservableObject {
     static let shared = APIService()
-
-    private let baseURL = "http://10.0.0.20:8080"
+    
+    // mtb-rider-server-165012395286.europe-north1.run.app
+    private let baseURL = "mtb-rider-server-165012395286.europe-north1.run.app"
 
     private let session = URLSession.shared
     private var cancellables = Set<AnyCancellable>()

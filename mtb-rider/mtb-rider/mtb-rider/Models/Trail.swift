@@ -156,6 +156,21 @@ extension Trail {
     )
 }
 
+
+extension Trail {
+    var centroidLocation: CLLocation? {
+        guard !coordinates.isEmpty else { return nil }
+
+        let (latSum, lonSum) = coordinates.reduce((0.0, 0.0)) {
+            ($0.0 + $1[1], $0.1 + $1[0]) // [lon, lat]
+        }
+
+        let count = Double(coordinates.count)
+        return CLLocation(latitude: latSum / count, longitude: lonSum / count)
+    }
+}
+
+
 enum TrailDifficulty: String, CaseIterable {
     case beginner = "beginner"
     case intermediate = "intermediate"
@@ -203,3 +218,5 @@ enum TrailStyle: String, CaseIterable {
         }
     }
 }
+
+

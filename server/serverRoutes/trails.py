@@ -438,8 +438,12 @@ def get_nearby_trails():
         )
 
         #get the users that have ridden those trails
-        rides_at_trails = RidesAtTrailsOperations.get_rides_for_trails([trail['id'] for trail in trails_data])
-        print(f"found {len(trails_data)} trails near location")        
+        try:
+            rides_at_trails = RidesAtTrailsOperations.get_rides_for_trails([trail['id'] for trail in trails_data])
+            print(f"found {len(trails_data)} trails near location")        
+        except Exception as e:
+            logging.error(f"Error fetching rides at trails: {e}")
+            rides_at_trails = []
         return jsonify({
             "success": True,
             "trails": trails_data,

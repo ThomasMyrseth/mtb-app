@@ -51,7 +51,7 @@ struct LoginView: View {
                             .foregroundColor(.white)
                             .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
                         
-                        Text("MTB Rider")
+                        Text("SINGLETRACK")
                             .font(.largeTitle)
                             .fontWeight(.bold)
                             .foregroundColor(.white)

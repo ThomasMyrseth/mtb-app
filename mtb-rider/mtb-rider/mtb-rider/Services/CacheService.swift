@@ -45,6 +45,8 @@ actor Cache: ObservableObject {
 
     //heatmap
     private var nearbyRidesResponse :NearbyRidesAPIResponse? // Changed to store full response with location data
+    private var heatMapTrails :[Trail]?
+    private var heatMapRides :[GroupedRideSegment]?
     
     //trails
     private var nearbyTrails :NearbyTrailsResponse?
@@ -155,6 +157,7 @@ extension Cache {
         }
     }
 }
+
 
 // MARK: - Nearby Rides Cache
 extension Cache {
