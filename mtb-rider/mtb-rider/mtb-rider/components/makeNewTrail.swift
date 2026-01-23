@@ -25,10 +25,7 @@ struct MakeNewTrailView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
 
-            Toggle("Make trail public", isOn: $isPublic)
-                .padding()
 
-            if isPublic {
                 NavigationLink(destination: MakeNewTrailPublicView(context: context, onFinished: onFinished)) {
                     Text("Yes, let's map it!")
                         .font(.headline)
@@ -37,9 +34,7 @@ struct MakeNewTrailView: View {
                         .padding()
                         .background(AppColors.accentPrimary)
                         .cornerRadius(Spacing.radiusMedium)
-                }
-                .padding(.horizontal)
-            }
+                }.padding(.horizontal)
 
             Button(action: {
                 Task {
@@ -49,8 +44,7 @@ struct MakeNewTrailView: View {
                     // Dismiss all sheets to return to feed
                     await MainActor.run {
                         isUploading = false
-                        // Dismiss this view and all parent sheets
-                        presentationMode.wrappedValue.dismiss()
+                        onFinished()
                     }
                 }
             }) {
@@ -58,7 +52,7 @@ struct MakeNewTrailView: View {
                     ProgressView()
                         .progressViewStyle(CircularProgressViewStyle(tint: .white))
                 } else {
-                    Text("No, keep it private")
+                    Text("No, its a secret spot")
                 }
             }
             .disabled(isUploading)
@@ -72,7 +66,7 @@ struct MakeNewTrailView: View {
         }
         .padding()
         .navigationTitle("New Trail Detected")
-    }
+            .navigationBarTitleDisplayMode(.inline)    }
 }
 
 
@@ -93,9 +87,11 @@ struct MakeNewTrailPublicView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("Give us info on the trail you rode!")
+            Text("Tell us all about it!")
                 .font(.largeTitle)
                 .bold()
+                .frame(maxWidth: .infinity)
+                .multilineTextAlignment(.center)
 
             Form {
                 Section(header: Text("Trail Details")) {
@@ -188,11 +184,12 @@ struct MakeNewTrailPublicView: View {
 
             // Dismiss all sheets to return to feed
             await MainActor.run {
-                //move the user to the feed
+                isUploading = false
                 onFinished()
             }
 
         } catch {
+            print("❌ Error uploading trail and ride: \(error)")
             await MainActor.run {
                 errorMessage = error.localizedDescription
                 showError = true

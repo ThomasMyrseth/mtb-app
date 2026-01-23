@@ -60,6 +60,7 @@ def syncRidesRoute():
         ride_json_str = request.form.get("ride")
         ride_data_json_str = request.form.get("rideData")
         dont_ask_to_upload_new_trail = request.form.get("dontAskToUploadNewTrail", "false").lower() == "true"
+        print("dont ask to upload new trail:", dont_ask_to_upload_new_trail)
 
         # Validate required fields
         if not ride_json_str:

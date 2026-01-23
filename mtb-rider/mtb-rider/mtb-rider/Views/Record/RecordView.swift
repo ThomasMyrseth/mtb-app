@@ -367,6 +367,7 @@ struct EndRideModal: View {
     @State private var rideUploadContext: RideUploadContext?
 
     @State private var path = [String]()
+    @State private var selectedImage: UIImage?
 
     let onComplete: () -> Void
 
@@ -420,9 +421,17 @@ struct EndRideModal: View {
             }
             .padding(.horizontal, Spacing.lg)
             .sheet(isPresented: $showImagePicker) {
-                // Replace with your actual image picker implementation
-                // Example: ImagePicker(imageUris: $imageUris, limit: 5)
-                Text("Image Picker Placeholder")
+                ImagePicker(image: $selectedImage, allowEditing: .constant(false))
+            }
+            .onChange(of: selectedImage) { _, newImage in
+                if let image = newImage,
+                   imageUris.count < 5 {
+                    // Save image to temporary directory and add URI to array
+                    if let imageUri = saveImageToTemp(image) {
+                        imageUris.append(imageUri)
+                    }
+                }
+                selectedImage = nil
             }
             
             // Display error if any
@@ -495,8 +504,10 @@ struct EndRideModal: View {
             .sheet(isPresented: $showMakeNewTrail) {
                 if let context = rideUploadContext {
                     NavigationView {
-                        MakeNewTrailView(context: context, onFinished: { //push the user to the feed once they have uploaded a new trail
-                            path=["feed"]
+                        MakeNewTrailView(context: context, onFinished: {
+                            // Close the MakeNewTrail sheet and then close EndRideModal
+                            showMakeNewTrail = false
+                            onComplete()
                         })
                     }
                 }
@@ -511,9 +522,71 @@ struct EndRideModal: View {
         }
         .padding(.vertical, Spacing.lg)
     }
+
+    private func saveImageToTemp(_ image: UIImage) -> String? {
+        guard let data = image.jpegData(compressionQuality: 0.8) else { return nil }
+        let filename = UUID().uuidString + ".jpg"
+        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
+        do {
+            try data.write(to: tempURL)
+            return tempURL.absoluteString
+        } catch {
+            print("Failed to save image: \(error)")
+            return nil
+        }
+    }
 }
 
 // Preview
 #Preview {
     EndRideModal(onComplete: {})
+}
+
+
+
+import SwiftUI
+import UIKit
+
+struct ImagePicker: UIViewControllerRepresentable {
+    @Binding var image: UIImage?
+    @Binding var allowEditing :Bool
+    @Environment(\.dismiss) private var dismiss
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.delegate = context.coordinator
+        picker.allowsEditing = allowEditing
+        picker.sourceType = .photoLibrary
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+
+    class Coordinator: NSObject, UINavigationControllerDelegate, UIImagePickerControllerDelegate {
+        let parent: ImagePicker
+
+        init(_ parent: ImagePicker) {
+            self.parent = parent
+        }
+
+        func imagePickerController(
+            _ picker: UIImagePickerController,
+            didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]
+        ) {
+            if let editedImage = info[.editedImage] as? UIImage {
+                parent.image = editedImage
+            } else if let originalImage = info[.originalImage] as? UIImage {
+                parent.image = originalImage
+            }
+            parent.dismiss()
+        }
+
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+            parent.dismiss()
+        }
+    }
 }

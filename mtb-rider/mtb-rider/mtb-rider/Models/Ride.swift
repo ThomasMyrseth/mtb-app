@@ -40,7 +40,7 @@ struct Ride: Codable, Identifiable, Equatable {
         status = try container.decodeIfPresent(RideStatus.self, forKey: .status)
         synced = try container.decodeIfPresent(Bool.self, forKey: .synced)
         isPublic = try container.decode(Bool.self, forKey: .isPublic)
-        topSpeed = try container.decode(Double.self, forKey: .topSpeed)
+        topSpeed = try container.decodeIfPresent(Double.self, forKey: .topSpeed)
         
         // Handle images - could be null, string, or array
         if let imagesArray = try? container.decodeIfPresent([String].self, forKey: .images) {
