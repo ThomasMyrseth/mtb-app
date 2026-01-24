@@ -445,32 +445,20 @@ struct TrailSearchView: View {
                     VStack(alignment: .center, spacing: Spacing.lg) {
                         // Trails I've Ridden Section
                         if !filteredRiddenTrails.isEmpty {
-                            VStack(alignment: .center, spacing: Spacing.sm) {
+                            VStack(alignment: .leading, spacing: Spacing.sm) {
                                 Text("Trails I've Ridden")
                                     .font(.headline)
                                     .padding(.horizontal, Spacing.lg)
-                                    .padding(.vertical, Spacing.sm)
 
-                                ScrollView {
-                                    VStack(spacing: Spacing.sm) {
-                                        ForEach(filteredRiddenTrails, id: \.self) { trail in
-                                            NavigationLink(destination: LeaderBoardTrailView(trailId: trail.id, trailName: trail.name)) {
-                                                TrailRow(trail: trail)
-                                            }
-                                            .buttonStyle(PlainButtonStyle())
-                                        }
+                                ForEach(filteredRiddenTrails, id: \.self) { trail in
+                                    NavigationLink(destination: LeaderBoardTrailView(trailId: trail.id, trailName: trail.name)) {
+                                        TrailRow(trail: trail)
                                     }
-                                    .padding(.horizontal, Spacing.lg)
-                                    .padding(.vertical, Spacing.xs)
+                                    .buttonStyle(PlainButtonStyle())
                                 }
-                                .frame(maxHeight: 300)
-                                Spacer()
                             }
-                            .background(.gray.opacity(0.3))
-                            .cornerRadius(Spacing.radiusMedium)
-                            .padding(.horizontal, Spacing.lg)
                         }
-
+                        
                         // All Other Trails Section
                         if !filteredAllTrails.isEmpty {
                             VStack(alignment: .leading, spacing: Spacing.sm) {
