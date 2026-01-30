@@ -14,7 +14,7 @@ class APIService: ObservableObject {
     static let shared = APIService()
     
     // mtb-rider-server-165012395286.europe-north1.run.app
-    private let baseURL = "http://10.0.0.57:8080"
+    private let baseURL = "http://10.0.0.56:8080"
 
     private let session = URLSession.shared
     private var cancellables = Set<AnyCancellable>()
@@ -542,6 +542,11 @@ class APIService: ObservableObject {
         await Cache.shared.setNearbyRides(response)
 
         return response.rides
+    }
+
+    func fetchHeatmapData(latitude: Double, longitude: Double, radius: Double = 10000, limit: Int = 50) async throws -> HeatmapResponse {
+        let endpoint = "/ride/heatmap?lat=\(latitude)&lng=\(longitude)&distance=\(Int(radius))&limit=\(limit)"
+        return try await makeRequest(endpoint: endpoint, responseType: HeatmapResponse.self)
     }
     
     // MARK: - Leaderboard Methods

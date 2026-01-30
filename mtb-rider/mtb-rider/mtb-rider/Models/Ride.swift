@@ -1,6 +1,6 @@
 import Foundation
 
-struct Ride: Codable, Identifiable, Equatable {
+struct Ride: Codable, Identifiable {
     let id: String
     let startTime: Date?
     var endTime: Date?
@@ -12,7 +12,7 @@ struct Ride: Codable, Identifiable, Equatable {
     var images: [String]
     var isPublic: Bool
     var topSpeed: Double?
-
+    
     enum CodingKeys: String, CodingKey {
         case id
         case startTime = "started_at"

@@ -32,7 +32,41 @@ struct GroupedRideSegment: Identifiable {
     let rideId: UUID
     let coordinates: [CLLocationCoordinate2D]
     let color: Color
-    
+    let mapRect: MKMapRect
+
+    init(rideId: UUID, coordinates: [CLLocationCoordinate2D], color: Color) {
+        self.rideId = rideId
+        self.coordinates = coordinates
+        self.color = color
+        self.mapRect = Self.computeMapRect(from: coordinates)
+    }
+
+    private static func computeMapRect(from coordinates: [CLLocationCoordinate2D]) -> MKMapRect {
+        guard !coordinates.isEmpty else { return .null }
+
+        var minLat = Double.greatestFiniteMagnitude
+        var maxLat = -Double.greatestFiniteMagnitude
+        var minLon = Double.greatestFiniteMagnitude
+        var maxLon = -Double.greatestFiniteMagnitude
+
+        for coord in coordinates {
+            minLat = min(minLat, coord.latitude)
+            maxLat = max(maxLat, coord.latitude)
+            minLon = min(minLon, coord.longitude)
+            maxLon = max(maxLon, coord.longitude)
+        }
+
+        let sw = MKMapPoint(CLLocationCoordinate2D(latitude: minLat, longitude: minLon))
+        let ne = MKMapPoint(CLLocationCoordinate2D(latitude: maxLat, longitude: maxLon))
+
+        return MKMapRect(
+            x: min(sw.x, ne.x),
+            y: min(sw.y, ne.y),
+            width: abs(ne.x - sw.x),
+            height: abs(ne.y - sw.y)
+        )
+    }
+
     var centroidLocation: CLLocation? {
         guard !coordinates.isEmpty else { return nil }
         let (latSum, lonSum) = coordinates.reduce((0.0, 0.0)) {
@@ -64,6 +98,7 @@ final class MapViewModel: ObservableObject {
     @Published var currentZoomLevel: ZoomLevel = .medium
     @Published var latitudeDelta: Double = 0.1
     @Published var visibleTrails: [Trail] = []
+    @Published var visibleRideSegments: [GroupedRideSegment] = []
     @Published var trailClusters: [TrailCluster] = []
     
     // MARK: - Private Properties
@@ -72,10 +107,10 @@ final class MapViewModel: ObservableObject {
     private let mapService = MapService.shared
     
     private var currentBounds: MKMapRect?
-    private var previousTrailFetch: Date = Date()
-    private var trailFetchRegions: [FetchRegion] = []
-    private var rideFetchRegions: [FetchRegion] = []
+    private var previousFetch: Date = Date()
+    private var fetchRegions: [FetchRegion] = []  // Combined tracker for both trails and rides
     private var zoomDebounceTask: Task<Void, Never>?
+    private var lastUpdateRect: MKMapRect?
     
     // MARK: - Computed Properties
     
@@ -110,9 +145,9 @@ final class MapViewModel: ObservableObject {
             updateVisibleContent(context.rect)
         }
         
-        // Fetch new trails at most every five seconds
-        if Date().timeIntervalSince(previousTrailFetch) > 5 {
-            previousTrailFetch = Date()
+        // Fetch new data at most every five seconds
+        if Date().timeIntervalSince(previousFetch) > 5 {
+            previousFetch = Date()
             Task {
                 await fetchDataForBounds(context.rect)
             }
@@ -200,101 +235,125 @@ final class MapViewModel: ObservableObject {
     
     private func loadInitialTrails() async {
         do {
+            let latitude: Double
+            let longitude: Double
+            let radius: Double
+
             if let bounds = currentBounds {
                 let center = getMapCenter(from: bounds)
-                print("🗺️ Initial load using map center: \(String(format: "%.4f", center.latitude)), \(String(format: "%.4f", center.longitude))")
-                let nearbyTrails: NearbyTrailsResponse = try await mapService.getNearbyTrails(
-                    latitude: center.latitude,
-                    longitude: center.longitude,
-                    radius: Double(calculateRadiusForBounds(bounds))
-                )
-                self.trails = nearbyTrails.trails
+                latitude = center.latitude
+                longitude = center.longitude
+                radius = Double(calculateRadiusForBounds(bounds))
+                print("🗺️ Initial load using map center: \(String(format: "%.4f", latitude)), \(String(format: "%.4f", longitude))")
+            } else if let location = locationManager.currentLocation {
+                latitude = location.coordinate.latitude
+                longitude = location.coordinate.longitude
+                radius = 10000  // Default 10km radius
+                print("🗺️ Initial load using user location: \(String(format: "%.4f", latitude)), \(String(format: "%.4f", longitude))")
             } else {
-                print("🗺️ Initial load using user location (no bounds yet)")
-                let nearbyTrails: NearbyTrailsResponse = try await mapService.getNearbyTrails()
-                self.trails = nearbyTrails.trails
+                print("🗺️ No location available for initial load")
+                return
             }
+
+            // Use combined endpoint for initial load
+            let response = try await mapService.getHeatmapData(
+                latitude: latitude,
+                longitude: longitude,
+                radius: radius,
+                limit: 50
+            )
+
+            self.trails = response.trails
+
+            // Process ride segments from combined response
+            var rideDataSegments: [GroupedRideSegment] = []
+            for heatmapRide in response.rides {
+                let segments = HeatmapRideProcessor.processHeatmapRide(heatmapRide)
+                rideDataSegments.append(contentsOf: segments)
+            }
+            self.rideSegments = rideDataSegments
+
+            // Track initial fetch region
+            let center = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+            fetchRegions.append(FetchRegion(center: center, radius: CLLocationDistance(radius)))
+
+            print("📊 Initial load: \(response.trails.count) trails and \(response.rides.count) rides")
+
+            // Update visible content after initial load
+            if let bounds = currentBounds {
+                updateVisibleContent(bounds)
+            }
+
         } catch {
-            print("Error finding trails: \(error)")
+            print("Error in initial load: \(error)")
         }
     }
     
     private func fetchDataForBounds(_ bounds: MKMapRect) async {
+        let center = getMapCenter(from: bounds)
+        let radius = calculateRadiusForBounds(bounds)
+
+        // Check if we need to fetch (single check for both trails and rides)
+        let needToFetch = !isCovered(
+            center: center,
+            radius: Double(radius),
+            by: fetchRegions
+        )
+
+        guard needToFetch else { return }
+
+        print("🗺️ Fetching combined heatmap data at: \(String(format: "%.4f", center.latitude)), \(String(format: "%.4f", center.longitude))")
+
         do {
-            let center = getMapCenter(from: bounds)
-            let radius = calculateRadiusForBounds(bounds)
-            
-            let needToFetchTrails = !isCovered(
-                center: center,
+            // Single API call for both trails AND rides
+            let response = try await mapService.getHeatmapData(
+                latitude: center.latitude,
+                longitude: center.longitude,
                 radius: Double(radius),
-                by: trailFetchRegions
+                limit: 50
             )
-            
-            let needToFetchRides = !isCovered(
-                center: center,
-                radius: Double(radius),
-                by: rideFetchRegions
-            )
-            
-            print("🗺️ Fetching trails at map center: \(String(format: "%.4f", center.latitude)), \(String(format: "%.4f", center.longitude))")
-            
-            if needToFetchTrails {
-                let nearbyTrails: NearbyTrailsResponse = try await mapService.getNearbyTrails(
-                    latitude: center.latitude,
-                    longitude: center.longitude,
-                    radius: Double(calculateRadiusForBounds(bounds))
-                )
-                
-                trailFetchRegions.append(FetchRegion(center: center, radius: CLLocationDistance(radius)))
-                trails.append(contentsOf: nearbyTrails.trails)
+
+            // Process trails from combined response
+            trails.append(contentsOf: response.trails)
+
+            // Process ride segments from combined response
+            var rideDataSegments: [GroupedRideSegment] = []
+            for heatmapRide in response.rides {
+                let segments = HeatmapRideProcessor.processHeatmapRide(heatmapRide)
+                rideDataSegments.append(contentsOf: segments)
             }
-            
-            print("making nearby rideData request...")
-            if needToFetchRides {
-                let nearbyRideData: [NearbyRidesResponse] = try await mapService.getNeabyRideData(
-                    latitude: center.latitude,
-                    longitude: center.longitude,
-                    radius: Double(calculateRadiusForBounds(bounds))
-                )
-                
-                var rideDataSegments: [GroupedRideSegment] = []
-                for nRD in nearbyRideData {
-                    let downsampleDistance = getZoomAwareDownsampleDistance()
-                    let segments = RideSegmentProcessor.getRideSegmentColor(rideData: nRD.rideData, minDistance: downsampleDistance)
-                    rideDataSegments.append(contentsOf: segments)
-                }
-                
-                rideFetchRegions.append(FetchRegion(center: center, radius: CLLocationDistance(radius)))
-                rideSegments.append(contentsOf: rideDataSegments)
-            }
-            
+            rideSegments.append(contentsOf: rideDataSegments)
+
+            // Track this fetch region
+            fetchRegions.append(FetchRegion(center: center, radius: CLLocationDistance(radius)))
+
+            print("📊 Fetched \(response.trails.count) trails and \(response.rides.count) rides")
+
             cleanupCache(around: center, radius: CLLocationDistance(radius))
-            
+
+            // Update visible content after fetching new data
+            updateVisibleContent(bounds)
+
         } catch {
-            print("Error finding trails and ridesegments: \(error)")
+            print("Error fetching heatmap data: \(error)")
         }
     }
     
     private func cleanupCache(around center: CLLocationCoordinate2D, radius: CLLocationDistance) {
         let evictionDistance = radius * 2.5
         let centerLoc = CLLocation(latitude: center.latitude, longitude: center.longitude)
-        
+
         trails.removeAll { trail in
             guard let loc = trail.centroidLocation else { return false }
             return centerLoc.distance(from: loc) > evictionDistance
         }
-        
+
         rideSegments.removeAll { segment in
             guard let loc = segment.centroidLocation else { return false }
             return centerLoc.distance(from: loc) > evictionDistance
         }
-        
-        trailFetchRegions.removeAll { region in
-            let loc = CLLocation(latitude: region.center.latitude, longitude: region.center.longitude)
-            return centerLoc.distance(from: loc) > evictionDistance
-        }
-        
-        rideFetchRegions.removeAll { region in
+
+        fetchRegions.removeAll { region in
             let loc = CLLocation(latitude: region.center.latitude, longitude: region.center.longitude)
             return centerLoc.distance(from: loc) > evictionDistance
         }
@@ -340,75 +399,110 @@ final class MapViewModel: ObservableObject {
         }
     }
     
+    private func shouldUpdate(_ rect: MKMapRect) -> Bool {
+        guard let last = lastUpdateRect else {
+            lastUpdateRect = rect
+            return true
+        }
+
+        let dx = abs(rect.midX - last.midX)
+        let dy = abs(rect.midY - last.midY)
+        let movedEnough = max(dx, dy) > rect.size.width * 0.15
+
+        if movedEnough {
+            lastUpdateRect = rect
+        }
+
+        return movedEnough
+    }
+    
     private func updateVisibleContent(_ rect: MKMapRect) {
+        guard shouldUpdate(rect) else { return }
         let newZoomLevel = calculateZoomLevel(from: rect)
         let region = MKCoordinateRegion(rect)
         let newLatitudeDelta = region.span.latitudeDelta
-        
+
         latitudeDelta = newLatitudeDelta
-        
+
         if newZoomLevel != currentZoomLevel {
             currentZoomLevel = newZoomLevel
             print("📍 Zoom level changed to: \(currentZoomLevel) (delta: \(String(format: "%.4f", newLatitudeDelta)))")
         }
-        
-        var filtered = filterTrailsInViewport(trails, bounds: rect)
-        
+
+        // Expand bounds for pre-caching (trails appear before scrolling into view)
+        let expandedRect = expandRect(rect, byFactor: getExpansionFactor(for: currentZoomLevel))
+
+        print("🔍 Total trails in cache: \(trails.count)")
+
+        var filtered = filterTrailsInViewport(trails, bounds: expandedRect)
+        print("🔍 Trails in expanded viewport: \(filtered.count)")
+
         if currentZoomLevel == .far {
-            filtered = filtered.filter { $0.riddenBy.count >= 2 }
+            let beforeFilter = filtered.count
+            // filtered = filtered.filter { $0.riddenBy.count >= 0 }
+            print("🔍 Trails after riddenBy filter (>=0): \(filtered.count) (removed \(beforeFilter - filtered.count))")
         }
-        
+
         let maxTrails: Int = switch currentZoomLevel {
         case .far: 40
         case .medium: 60
         case .close: 80
         case .veryClose: 150
         }
-        
+
         let sortedByPopularity = filtered.sorted { $0.riddenBy.count > $1.riddenBy.count }
         visibleTrails = Array(sortedByPopularity.prefix(maxTrails))
-        
+
         print("📊 Showing \(visibleTrails.count) trails (max \(maxTrails) at \(currentZoomLevel) zoom)")
-        
-        if currentZoomLevel == .far || currentZoomLevel == .medium {
-            trailClusters = TrailClusteringUtility.clusterTrails(visibleTrails, forZoomLevel: currentZoomLevel)
-            print("📍 Created \(trailClusters.count) clusters from \(visibleTrails.count) visible trails")
+
+        // Disable clustering for now - show trails directly at all zoom levels
+        trailClusters = []
+
+        // Filter ride segments by viewport (only relevant at close/veryClose)
+        if currentZoomLevel == .close || currentZoomLevel == .veryClose {
+            visibleRideSegments = rideSegments.filter { expandedRect.intersects($0.mapRect) }
+            print("🚴 Showing \(visibleRideSegments.count) ride segments (of \(rideSegments.count) total)")
         } else {
-            trailClusters = []
+            visibleRideSegments = []
+        }
+    }
+
+    /// Expands an MKMapRect by a given factor (1.5 = 50% larger on each side)
+    private func expandRect(_ rect: MKMapRect, byFactor factor: Double) -> MKMapRect {
+        let expandedWidth = rect.size.width * factor
+        let expandedHeight = rect.size.height * factor
+        let deltaX = (expandedWidth - rect.size.width) / 2
+        let deltaY = (expandedHeight - rect.size.height) / 2
+
+        return MKMapRect(
+            x: rect.origin.x - deltaX,
+            y: rect.origin.y - deltaY,
+            width: expandedWidth,
+            height: expandedHeight
+        )
+    }
+
+    /// Returns expansion factor based on zoom level (more aggressive at closer zooms)
+    private func getExpansionFactor(for zoomLevel: ZoomLevel) -> Double {
+        switch zoomLevel {
+        case .far:
+            return 1.3      // 30% buffer - less aggressive when zoomed out
+        case .medium:
+            return 1.5      // 50% buffer
+        case .close:
+            return 2.0      // 100% buffer - aggressive pre-caching
+        case .veryClose:
+            return 2.5      // 150% buffer - very aggressive at street level
         }
     }
     
-    private func filterTrailsInViewport(_ trails: [Trail], bounds: MKMapRect) -> [Trail] {
-        return trails.filter { trail in
-            guard !trail.coordinates.isEmpty else { return false }
-            
-            var minLat = Double.infinity
-            var maxLat = -Double.infinity
-            var minLng = Double.infinity
-            var maxLng = -Double.infinity
-            
-            for coord in trail.coordinates {
-                let lat = coord[1]
-                let lng = coord[0]
-                minLat = min(minLat, lat)
-                maxLat = max(maxLat, lat)
-                minLng = min(minLng, lng)
-                maxLng = max(maxLng, lng)
-            }
-            
-            let southWest = MKMapPoint(CLLocationCoordinate2D(latitude: minLat, longitude: minLng))
-            let northEast = MKMapPoint(CLLocationCoordinate2D(latitude: maxLat, longitude: maxLng))
-            let trailRect = MKMapRect(
-                x: min(southWest.x, northEast.x),
-                y: min(southWest.y, northEast.y),
-                width: abs(northEast.x - southWest.x),
-                height: abs(northEast.y - southWest.y)
-            )
-            
-            return bounds.intersects(trailRect)
-        }
+    private func filterTrailsInViewport(
+        _ trails: [Trail],
+        bounds: MKMapRect
+        ) -> [Trail] {
+            trails.filter { bounds.intersects($0.mapRect) }
     }
-    
+
     private func getMapCenter(from rect: MKMapRect) -> CLLocationCoordinate2D {
         let region = MKCoordinateRegion(rect)
         return region.center
@@ -546,10 +640,97 @@ enum RideSegmentProcessor {
     
     private static func gradientColor(for speed: Double, minSpeed: Double, maxSpeed: Double) -> Color {
         guard maxSpeed > minSpeed else { return .gray }
-        
+
         let ratio = (speed - minSpeed) / (maxSpeed - minSpeed)
         let clamped = max(0, min(1, ratio))
-        
+
+        switch clamped {
+        case 0..<0.3:
+            return .red
+        case 0.3..<0.7:
+            return .yellow
+        default:
+            return .green
+        }
+    }
+}
+
+// MARK: - HeatmapRideProcessor (Utility for lightweight heatmap data)
+
+enum HeatmapRideProcessor {
+
+    /// Process a HeatmapRide (lightweight format) into grouped ride segments for rendering.
+    /// Coordinates come as [[lng, lat, speed], ...] - already downsampled server-side.
+    static func processHeatmapRide(_ heatmapRide: HeatmapRide) -> [GroupedRideSegment] {
+        let coords = heatmapRide.coordinates
+        guard coords.count > 1 else { return [] }
+
+        // Extract speeds for min/max calculation
+        var speeds: [Double] = []
+        for coord in coords {
+            let speed = coord.count > 2 ? coord[2] : 0.0
+            speeds.append(speed)
+        }
+
+        let minSpeed = speeds.min() ?? 0
+        let maxSpeed = speeds.max() ?? 1
+
+        // Build colored segments
+        var coloredSegments: [(coordinate: CLLocationCoordinate2D, color: Color)] = []
+        for (i, coord) in coords.enumerated() {
+            guard coord.count >= 2 else { continue }
+            let lng = coord[0]
+            let lat = coord[1]
+            let speed = coord.count > 2 ? coord[2] : 0.0
+            let color = gradientColor(for: speed, minSpeed: minSpeed, maxSpeed: maxSpeed)
+            coloredSegments.append((CLLocationCoordinate2D(latitude: lat, longitude: lng), color))
+        }
+
+        return groupSegmentsByColor(coloredSegments, rideId: heatmapRide.rideId)
+    }
+
+    private static func groupSegmentsByColor(_ segments: [(coordinate: CLLocationCoordinate2D, color: Color)], rideId: UUID) -> [GroupedRideSegment] {
+        guard !segments.isEmpty else { return [] }
+
+        var grouped: [GroupedRideSegment] = []
+        var currentCoordinates: [CLLocationCoordinate2D] = [segments[0].coordinate]
+        var currentColor = segments[0].color
+
+        for i in 1..<segments.count {
+            let segment = segments[i]
+
+            if segment.color == currentColor {
+                currentCoordinates.append(segment.coordinate)
+            } else {
+                grouped.append(GroupedRideSegment(
+                    rideId: rideId,
+                    coordinates: currentCoordinates,
+                    color: currentColor
+                ))
+
+                let lastCoordinate = currentCoordinates.last!
+                currentCoordinates = [lastCoordinate, segment.coordinate]
+                currentColor = segment.color
+            }
+        }
+
+        if !currentCoordinates.isEmpty {
+            grouped.append(GroupedRideSegment(
+                rideId: rideId,
+                coordinates: currentCoordinates,
+                color: currentColor
+            ))
+        }
+
+        return grouped
+    }
+
+    private static func gradientColor(for speed: Double, minSpeed: Double, maxSpeed: Double) -> Color {
+        guard maxSpeed > minSpeed else { return .gray }
+
+        let ratio = (speed - minSpeed) / (maxSpeed - minSpeed)
+        let clamped = max(0, min(1, ratio))
+
         switch clamped {
         case 0..<0.3:
             return .red
@@ -686,7 +867,7 @@ struct MapView: View {
     @MapContentBuilder
     private var rideSegmentOverlays: some MapContent {
         if viewModel.currentZoomLevel == .close || viewModel.currentZoomLevel == .veryClose {
-            ForEach(viewModel.rideSegments) { segment in
+            ForEach(viewModel.visibleRideSegments) { segment in
                 MapPolyline(coordinates: segment.coordinates)
                     .stroke(segment.color, lineWidth: 3.0)
             }

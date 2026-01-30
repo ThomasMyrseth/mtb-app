@@ -1,7 +1,8 @@
 import Foundation
 import CoreLocation
+import MapKit
 
-struct Trail: Codable, Identifiable, Equatable {
+struct Trail: Codable, Identifiable {
     let id: UUID
     let createdAt: Date
     let createdBy: UUID
@@ -13,6 +14,7 @@ struct Trail: Codable, Identifiable, Equatable {
     var coordinates: [[Double]]
     let riddenBy: [UUID]
     let ridesAtTrail: [RideAtTrail]?
+    let mapRect: MKMapRect
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -94,20 +96,24 @@ struct Trail: Codable, Identifiable, Equatable {
             // Try to decode as array directly
             self.coordinates = try container.decodeIfPresent([[Double]].self, forKey: .coordinates) ?? []
         }
+        
+        self.mapRect = Self.computeMapRect(from: self.coordinates)
     }
 
     // Regular initializer for creating trails
-    init(id: UUID = UUID(),
-         createdAt: Date = Date(),
-         createdBy: UUID = UUID(),
-         description: String,
-         difficulty: String,
-         distanceFromStart: Double,
-         name: String,
-         style: String,
-         coordinates: [[Double]],
-         riddenBy: [UUID] = [],
-         ridesAtTrail: [RideAtTrail]? = nil) {
+    init(
+        id: UUID = UUID(),
+        createdAt: Date = Date(),
+        createdBy: UUID = UUID(),
+        description: String,
+        difficulty: String,
+        distanceFromStart: Double,
+        name: String,
+        style: String,
+        coordinates: [[Double]],
+        riddenBy: [UUID] = [],
+        ridesAtTrail: [RideAtTrail]? = nil
+    ) {
         self.id = id
         self.createdAt = createdAt
         self.createdBy = createdBy
@@ -119,6 +125,36 @@ struct Trail: Codable, Identifiable, Equatable {
         self.coordinates = coordinates
         self.riddenBy = riddenBy
         self.ridesAtTrail = ridesAtTrail
+        self.mapRect = Self.computeMapRect(from: coordinates)
+    }
+    
+    private static func computeMapRect(from coordinates: [[Double]]) -> MKMapRect {
+        guard !coordinates.isEmpty else { return .null }
+
+        var minLat = Double.greatestFiniteMagnitude
+        var maxLat = -Double.greatestFiniteMagnitude
+        var minLon = Double.greatestFiniteMagnitude
+        var maxLon = -Double.greatestFiniteMagnitude
+
+        for coord in coordinates where coord.count >= 2 {
+            let lon = coord[0]
+            let lat = coord[1]
+
+            minLat = min(minLat, lat)
+            maxLat = max(maxLat, lat)
+            minLon = min(minLon, lon)
+            maxLon = max(maxLon, lon)
+        }
+
+        let sw = MKMapPoint(CLLocationCoordinate2D(latitude: minLat, longitude: minLon))
+        let ne = MKMapPoint(CLLocationCoordinate2D(latitude: maxLat, longitude: maxLon))
+
+        return MKMapRect(
+            x: min(sw.x, ne.x),
+            y: min(sw.y, ne.y),
+            width: abs(ne.x - sw.x),
+            height: abs(ne.y - sw.y)
+        )
     }
 }
 

@@ -54,6 +54,17 @@ class MapService: ObservableObject {
         return nearbyRideData
     }
 
+    // MARK: - Combined heatmap + trails method
+
+    func getHeatmapData(latitude: Double, longitude: Double, radius: Double = 10000, limit: Int = 50) async throws -> HeatmapResponse {
+        return try await APIService.shared.fetchHeatmapData(
+            latitude: latitude,
+            longitude: longitude,
+            radius: radius,
+            limit: limit
+        )
+    }
+
 }
 
 enum LocationError: Error {
