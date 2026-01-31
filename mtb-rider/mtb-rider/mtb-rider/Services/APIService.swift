@@ -14,7 +14,7 @@ class APIService: ObservableObject {
     static let shared = APIService()
     
     // mtb-rider-server-165012395286.europe-north1.run.app
-    private let baseURL = "http://10.0.0.56:8080"
+    private let baseURL = "http://192.168.100.53:8080"
 
     private let session = URLSession.shared
     private var cancellables = Set<AnyCancellable>()

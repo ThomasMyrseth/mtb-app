@@ -164,7 +164,7 @@ final class MapViewModel: ObservableObject {
     /// Get the base URL for the tile server
     func getTileServerURL() -> String {
         // Use the same base URL as APIService
-        return "http://10.0.0.56:8080"
+        return "http://192.168.100.53:8080"
     }
 
     // MARK: - Private Methods

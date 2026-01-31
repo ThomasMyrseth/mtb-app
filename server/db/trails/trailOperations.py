@@ -228,10 +228,9 @@ class TrailOperations:
         """
         supabase = get_supabase()
         try:
-            # Convert coordinates to JSON string if present
-            if 'coordinates' in updates:
-                updates['coordinates'] = json.dumps(updates['coordinates'])
-            
+            # coordinates should be passed as list for JSONB (not JSON string)
+            # The database trigger will convert to geom automatically
+
             result = supabase.table('trails') \
                 .update(updates) \
                 .eq('id', trail_id) \
@@ -488,6 +487,7 @@ class TrailOperations:
 
     @staticmethod
     def getAllTrailIdsAndNames():
+        supabase = get_supabase()
         try:
             res = supabase.rpc('get_all_trails_with_best_times').execute()
             print(f"🔍 DEBUG: res.data type: {type(res.data)}")

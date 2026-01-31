@@ -115,7 +115,9 @@ class OSMService:
         
         try:
             api = overpy.Overpass()
+            print("Sending Overpass query...")
             result = api.query(overpass_query)
+            print("Overpass query completed.")
 
             print("result", result)
             
@@ -472,3 +474,53 @@ class OSMService:
         # Last resort - log this for investigation
         print(f"  → Defaulted to 'xc' (no clear classification). Tags: {tags}")
         return 'xc'
+    
+    @classmethod
+    def save_trails_to_file(
+        cls,
+        filepath: str,
+        bounds: Optional[Dict[str, float]] = None,
+        min_trail_length_meters: int = 1000
+    ) -> None:
+        """
+        Fetch trails and save them to a local JSON file.
+
+        Args:
+            filepath: Path where the file should be written
+            bounds: Optional bounding box
+            min_trail_length_meters: Minimum trail length
+        """
+        print("Fetching trails from OpenStreetMap...")
+        trails = cls.fetch_trails_in_bounds(
+            bounds=bounds,
+            min_trail_length_meters=min_trail_length_meters
+        )
+
+        output = {
+            "metadata": {
+                "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "trail_count": len(trails),
+                "bounds": bounds or cls.OSLO_BBOX,
+                "min_trail_length_meters": min_trail_length_meters
+            },
+            "trails": trails
+        }
+
+        with open(filepath, "w", encoding="utf-8") as f:
+            json.dump(output, f, indent=2, ensure_ascii=False)
+
+        print(f"Saved {len(trails)} trails to {filepath}")
+
+
+if __name__ == "__main__":
+    OUTPUT_FILE = "oslo_trails_osm.json"
+
+    print("Starting OSM trail fetcher…")
+
+    OSMService.save_trails_to_file(
+        filepath=OUTPUT_FILE,
+        bounds=OSMService.OSLO_BBOX,
+        min_trail_length_meters=1000
+    )
+
+    print("Done ✅")

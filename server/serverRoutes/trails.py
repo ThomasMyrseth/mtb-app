@@ -110,8 +110,15 @@ def sync_norwegian_trails():
         "north": 60.05,
         "east": 11.05
     }
+
+    OSLO_BBOX = {
+        'south': 59.75,
+        'west': 10.4,
+        'north': 60.1,
+        'east': 11.0
+    }
     
-    return sync_trails_in_bounds(NORWAY_BOUNDS)
+    return sync_trails_in_bounds(OSLO_BBOX)
 
 
 
