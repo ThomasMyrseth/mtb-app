@@ -341,26 +341,156 @@ struct TrailDetailSheet: View {
     let trail: Trail
     @Environment(\.dismiss) private var dismiss
 
+    private var trailLength: Double {
+        let coords = trail.locationCoordinates
+        guard coords.count >= 2 else { return 0 }
+
+        var totalDistance: Double = 0
+        for i in 1..<coords.count {
+            let loc1 = CLLocation(latitude: coords[i-1].latitude, longitude: coords[i-1].longitude)
+            let loc2 = CLLocation(latitude: coords[i].latitude, longitude: coords[i].longitude)
+            totalDistance += loc1.distance(from: loc2)
+        }
+        return totalDistance
+    }
+
+    private var formattedLength: String {
+        if trailLength >= 1000 {
+            return String(format: "%.1f km", trailLength / 1000)
+        } else {
+            return String(format: "%.0f m", trailLength)
+        }
+    }
+
+    private func difficultyColor(for difficulty: TrailDifficulty) -> Color {
+        switch difficulty {
+        case .beginner: return .green
+        case .intermediate: return .blue
+        case .advanced: return .orange
+        case .expert: return .red
+        case .unknown: return .gray
+        }
+    }
+
+    private func styleIcon(for style: TrailStyle) -> String {
+        switch style {
+        case .downhill: return "arrow.down.right"
+        case .crossCountry: return "figure.outdoor.cycle"
+        case .enduro: return "mountain.2"
+        case .freeride: return "wind"
+        case .trail: return "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath"
+        case .unknown: return "questionmark"
+        }
+    }
+
     var body: some View {
         NavigationView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(trail.name)
-                    .font(.title)
-                    .bold()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    // Header with name
+                    Text(trail.name)
+                        .font(.title)
+                        .fontWeight(.bold)
+                        .padding(.horizontal)
 
-                HStack(spacing: 20) {
-                    TrailInfoColumn(title: "Difficulty", value: trail.difficultyLevel.displayName)
-                    TrailInfoColumn(title: "Style", value: trail.styleType.displayName)
-                    TrailInfoColumn(title: "Times Ridden", value: String(trail.riddenBy.count))
+                    // Badges row
+                    HStack(spacing: 12) {
+                        // Difficulty badge
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(difficultyColor(for: trail.difficultyLevel))
+                                .frame(width: 10, height: 10)
+                            Text(trail.difficultyLevel.displayName)
+                                .font(.subheadline)
+                                .fontWeight(.medium)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(difficultyColor(for: trail.difficultyLevel).opacity(0.15))
+                        .foregroundColor(difficultyColor(for: trail.difficultyLevel))
+                        .cornerRadius(20)
+
+                        // Style badge
+                        HStack(spacing: 6) {
+                            Image(systemName: styleIcon(for: trail.styleType))
+                                .font(.caption)
+                            Text(trail.styleType.displayName)
+                                .font(.subheadline)
+                                .fontWeight(.medium)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(Color.accentColor.opacity(0.15))
+                        .foregroundColor(.accentColor)
+                        .cornerRadius(20)
+                    }
+                    .padding(.horizontal)
+
+                    // Stats cards
+                    HStack(spacing: 12) {
+                        TrailStatCard(
+                            icon: "ruler",
+                            title: "Length",
+                            value: formattedLength
+                        )
+
+                        TrailStatCard(
+                            icon: "person.2.fill",
+                            title: "Riders",
+                            value: "\(trail.riddenBy.count)"
+                        )
+
+                        TrailStatCard(
+                            icon: "bicycle",
+                            title: "Rides",
+                            value: "\(trail.rideCount)"
+                        )
+                    }
+                    .padding(.horizontal)
+
+                    // Description
+                    if !trail.description.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("About")
+                                .font(.headline)
+                            Text(trail.description)
+                                .font(.body)
+                                .foregroundColor(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color(.systemGray6))
+                        .cornerRadius(12)
+                        .padding(.horizontal)
+                    }
+
+                    // View Leaderboard button
+                    NavigationLink(destination: LeaderBoardTrailView(
+                        trailId: trail.id.uuidString,
+                        trailName: trail.name
+                    )) {
+                        HStack {
+                            Image(systemName: "trophy.fill")
+                                .foregroundColor(.yellow)
+                            Text("View Leaderboard")
+                                .fontWeight(.semibold)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        .padding()
+                        .background(Color(.systemGray6))
+                        .foregroundColor(.primary)
+                        .cornerRadius(12)
+                    }
+                    .padding(.horizontal)
+
+                    Spacer(minLength: 20)
                 }
-
-                Text(trail.description)
-                    .lineLimit(nil)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Spacer()
+                .padding(.top)
             }
-            .padding()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -374,19 +504,31 @@ struct TrailDetailSheet: View {
     }
 }
 
-struct TrailInfoColumn: View {
+// MARK: - Trail Stat Card
+
+struct TrailStatCard: View {
+    let icon: String
     let title: String
     let value: String
 
     var body: some View {
-        VStack(alignment: .leading) {
+        VStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.title2)
+                .foregroundColor(.accentColor)
+
+            Text(value)
+                .font(.headline)
+                .fontWeight(.bold)
+
             Text(title)
                 .font(.caption)
                 .foregroundColor(.secondary)
-            Text(value)
-                .font(.body)
-                .bold()
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 16)
+        .background(Color(.systemGray6))
+        .cornerRadius(12)
     }
 }
 

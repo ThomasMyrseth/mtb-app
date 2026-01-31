@@ -58,4 +58,10 @@ class TrailTileOverlay: MKTileOverlay {
             result(data, nil)
         }.resume()
     }
+
+    /// Clear all cached trail tiles (call after uploading a new trail)
+    static func invalidateCache() {
+        cachedSession.configuration.urlCache?.removeAllCachedResponses()
+        print("Trail tile cache invalidated")
+    }
 }

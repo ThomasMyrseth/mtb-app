@@ -14,6 +14,7 @@ struct Trail: Codable, Identifiable {
     var coordinates: [[Double]]
     let riddenBy: [UUID]
     let ridesAtTrail: [RideAtTrail]?
+    let rideCount: Int
     let mapRect: MKMapRect
 
     enum CodingKeys: String, CodingKey {
@@ -28,6 +29,7 @@ struct Trail: Codable, Identifiable {
         case coordinates
         case riddenBy = "ridden_by"
         case ridesAtTrail = "rides_at_trail"
+        case rideCount = "ride_count"
     }
 
     // Custom decoder to handle coordinates that come as either string or array
@@ -79,6 +81,7 @@ struct Trail: Codable, Identifiable {
         self.name = try container.decode(String.self, forKey: .name)
         self.riddenBy = try container.decodeIfPresent([UUID].self, forKey: .riddenBy) ?? []
         self.ridesAtTrail = try container.decodeIfPresent([RideAtTrail].self, forKey: .ridesAtTrail)
+        self.rideCount = try container.decodeIfPresent(Int.self, forKey: .rideCount) ?? 0
         // Handle coordinates that can be either string or array
         if let coordinatesString = try? container.decode(String.self, forKey: .coordinates) {
             // Try to parse JSON string into coordinate array
@@ -112,7 +115,8 @@ struct Trail: Codable, Identifiable {
         style: String,
         coordinates: [[Double]],
         riddenBy: [UUID] = [],
-        ridesAtTrail: [RideAtTrail]? = nil
+        ridesAtTrail: [RideAtTrail]? = nil,
+        rideCount: Int = 0
     ) {
         self.id = id
         self.createdAt = createdAt
@@ -125,6 +129,7 @@ struct Trail: Codable, Identifiable {
         self.coordinates = coordinates
         self.riddenBy = riddenBy
         self.ridesAtTrail = ridesAtTrail
+        self.rideCount = rideCount
         self.mapRect = Self.computeMapRect(from: coordinates)
     }
     

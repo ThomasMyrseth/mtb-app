@@ -14,15 +14,34 @@ protocol Uploadable {}
 class APIService: ObservableObject {
     static let shared = APIService()
     private let locationManager :NewLocationManager = NewLocationManager.shared
-    
+
     // mtb-rider-server-165012395286.europe-north1.run.app
     private let baseURL = "http://192.168.100.53:8080"
 
-    private let session = URLSession.shared
     private var cancellables = Set<AnyCancellable>()
+
+    private lazy var cachedSession: URLSession = {
+        let memoryCapacity = 50 * 1024 * 1024   // 50 MB
+        let diskCapacity = 200 * 1024 * 1024    // 200 MB
+        let cache = URLCache(
+            memoryCapacity: memoryCapacity,
+            diskCapacity: diskCapacity,
+            directory: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("mtb-api-cache")
+        )
+        let config = URLSessionConfiguration.default
+        config.urlCache = cache
+        config.requestCachePolicy = .returnCacheDataElseLoad
+        return URLSession(configuration: config)
+    }()
 
     private init() {
         // Token management now handled by Supabase
+    }
+
+    /// Invalidate the API cache (for feed, profile data, etc.)
+    func invalidateFeedCache() {
+        cachedSession.configuration.urlCache?.removeAllCachedResponses()
+        print("API feed cache invalidated")
     }
 
     // MARK: - Generic Network Methods
@@ -32,7 +51,8 @@ class APIService: ObservableObject {
         method: HTTPMethod = .GET,
         body: Data? = nil,
         responseType: T.Type,
-        requiresAuth: Bool = true
+        requiresAuth: Bool = true,
+        cachePolicy: CachePolicy = .cached
     ) async throws -> T {
         guard let url = URL(string: "\(baseURL)\(endpoint)") else {
             throw APIError.invalidURL
@@ -42,16 +62,24 @@ class APIService: ObservableObject {
         request.httpMethod = method.rawValue
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
+        // Map CachePolicy to URLRequest.CachePolicy
+        switch cachePolicy {
+        case .cached:
+            request.cachePolicy = .returnCacheDataElseLoad
+        case .force:
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+        }
+
         // Add authorization header if required and token exists
         if requiresAuth {
             guard
-                let session = try? await SupabaseManager.shared.client.auth.session
+                let authSession = try? await SupabaseManager.shared.client.auth.session
             else {
                 throw APIError.unauthorized
             }
 
             request.setValue(
-                "Bearer \(session.accessToken)",
+                "Bearer \(authSession.accessToken)",
                 forHTTPHeaderField: "Authorization"
             )
         }
@@ -61,7 +89,7 @@ class APIService: ObservableObject {
         }
 
         do {
-            let (data, response) = try await session.data(for: request)
+            let (data, response) = try await cachedSession.data(for: request)
 
             guard let httpResponse = response as? HTTPURLResponse else {
                 throw APIError.invalidResponse
@@ -112,17 +140,17 @@ class APIService: ObservableObject {
 
         if requiresAuth {
             guard
-                let session = try? await SupabaseManager.shared.client.auth.session
+                let authSession = try? await SupabaseManager.shared.client.auth.session
             else {
                 throw APIError.unauthorized
             }
 
             request.setValue(
-                "Bearer \(session.accessToken)",
+                "Bearer \(authSession.accessToken)",
                 forHTTPHeaderField: "Authorization"
             )
         }
-        
+
         let boundary = UUID().uuidString
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
 
@@ -173,7 +201,7 @@ class APIService: ObservableObject {
         print("📦 Multipart body size: \(body.count) bytes")
 
         do {
-            let (data, response) = try await session.data(for: request)
+            let (data, response) = try await cachedSession.data(for: request)
 
             guard let httpResponse = response as? HTTPURLResponse else {
                 throw APIError.invalidResponse
@@ -247,27 +275,17 @@ class APIService: ObservableObject {
     func logout() {
         Task {
             try? await SupabaseManager.shared.signOut()
-            // Clear cached user
-            await Cache.shared.setCurrentUser(nil)
-            print("✅ User logged out, Supabase session cleared")
+            cachedSession.configuration.urlCache?.removeAllCachedResponses()
+            print("✅ User logged out, cache cleared")
         }
     }
 
-
     func getCurrentUser(policy: CachePolicy = .cached) async throws -> User {
-
-        if policy == .cached,
-           let cachedUser = await Cache.shared.getCurrentUser() {
-            return cachedUser
-        }
-
-        let user = try await makeRequest(
+        return try await makeRequest(
             endpoint: "/user/me",
-            responseType: User.self
+            responseType: User.self,
+            cachePolicy: policy
         )
-
-        await Cache.shared.setCurrentUser(user)
-        return user
     }
     
     
@@ -279,18 +297,11 @@ class APIService: ObservableObject {
     }
     
     func fetchFeed(type: FeedType = .global, policy: CachePolicy = .cached) async throws -> FeedResponse {
-
-        if policy == .cached, let cachedFeed = await Cache.shared.getFeed(type: type) {
-            return FeedResponse(myLatestPost: cachedFeed.0, posts: cachedFeed.1)
-        }
-
-        let endpoint = type.endpoint
-        let res = try await makeRequest(endpoint: endpoint, responseType: FeedResponse.self)
-
-        // Store in cache with type
-        await Cache.shared.setFeed(type: type, myLatestPost: res.myLatestPost, posts: res.posts)
-
-        return res
+        return try await makeRequest(
+            endpoint: type.endpoint,
+            responseType: FeedResponse.self,
+            cachePolicy: policy
+        )
     }
 
     func likePost(postId: String) async throws {
@@ -326,18 +337,11 @@ class APIService: ObservableObject {
     }
     
     func getMyRides(policy: CachePolicy = .cached) async throws -> [Post] {
-
-        if policy == .cached, let cachedMyRides = await Cache.shared.getAllMyPosts() {
-            return cachedMyRides
-        }
-
-        let endpoint = "/feed/my-posts"
-        let rides :[Post] = try await makeRequest(endpoint: endpoint, responseType: [Post].self)
-
-        // Store in cache
-        await Cache.shared.setAllMyPosts(rides)
-
-        return rides
+        return try await makeRequest(
+            endpoint: "/feed/my-posts",
+            responseType: [Post].self,
+            cachePolicy: policy
+        )
     }
 
     // MARK: - User Methods
@@ -531,18 +535,12 @@ class APIService: ObservableObject {
     }
     
     func fetchNearbyRides(latitude: Double, longitude: Double, radius: Double = 10000, policy: CachePolicy = .cached) async throws -> [NearbyRidesResponse] {
-
-        // Check if cached response exists and matches the requested location
-        if policy == .cached, let cachedRides = await Cache.shared.getNearbyRides(latitude: latitude, longitude: longitude, radius: radius) {
-            return cachedRides
-        }
-
         let endpoint = "/ride/nearby?lat=\(latitude)&lng=\(longitude)&radius=\(radius)"
-        let response = try await makeRequest(endpoint: endpoint, responseType: NearbyRidesAPIResponse.self)
-
-        // Store in cache
-        await Cache.shared.setNearbyRides(response)
-
+        let response = try await makeRequest(
+            endpoint: endpoint,
+            responseType: NearbyRidesAPIResponse.self,
+            cachePolicy: policy
+        )
         return response.rides
     }
 
@@ -550,90 +548,53 @@ class APIService: ObservableObject {
         let endpoint = "/ride/heatmap?lat=\(latitude)&lng=\(longitude)&distance=\(Int(radius))&limit=\(limit)"
         return try await makeRequest(endpoint: endpoint, responseType: HeatmapResponse.self)
     }
-    
+
     // MARK: - Leaderboard Methods
     func getLeaderBoardFor(trailId: String, limit: Int = 30, policy: CachePolicy = .cached) async throws -> Leaderboard {
-
-        // Filter cached leaderboards by trailId
-        if policy == .cached, let cachedLeaderboard = await Cache.shared.getLeaderboard(forTrailId: trailId) {
-            print("cached leaderboard")
-            return cachedLeaderboard
-        }
-
         let endpoint = "/leaderboard?trail_id=\(trailId)&limit=\(limit)"
-        let leaderboard: Leaderboard = try await makeRequest(endpoint: endpoint, responseType: Leaderboard.self)
-
-        // Store in cache
-        await Cache.shared.addOrUpdateLeaderboard(leaderboard)
-
-        return leaderboard
+        return try await makeRequest(
+            endpoint: endpoint,
+            responseType: Leaderboard.self,
+            cachePolicy: policy
+        )
     }
-
-
 
     // MARK: - Trail Methods
 
     func fetchNearbyTrails(latitude: Double, longitude: Double, radius: Double = 10000, policy: CachePolicy = .cached) async throws -> NearbyTrailsResponse {
-
-        // Check if cached response exists and matches the requested location
-        if policy == .cached, let cachedResponse = await Cache.shared.getNearbyTrails(latitude: latitude, longitude: longitude, radius: radius) {
-            return cachedResponse
-        }
-
         let endpoint = "/trails/nearby?lat=\(latitude)&lng=\(longitude)&radius=\(radius)"
-        let response: NearbyTrailsResponse = try await makeRequest(endpoint: endpoint, responseType: NearbyTrailsResponse.self)
-
-        // Store in cache
-        await Cache.shared.setNearbyTrails(response)
-
-        return response
+        return try await makeRequest(
+            endpoint: endpoint,
+            responseType: NearbyTrailsResponse.self,
+            cachePolicy: policy
+        )
     }
-    
+
     func fetchTrailsIHaveRidden(limit: Int = 100, policy: CachePolicy = .cached) async throws -> [LeaderboardTrail] {
-        if policy == .cached, let cached = await Cache.shared.getNearbyTrailsIHaveRidden() {
-            return cached
-        }
-
         let endpoint = "/trails/ridden-by-me?limit=\(limit)"
-        let response = try await makeRequest(endpoint: endpoint, responseType: [LeaderboardTrail].self)
-
-        // Store in cache
-        await Cache.shared.setNearbyTrailsIHaveRidden(response)
-
-        return response
+        return try await makeRequest(
+            endpoint: endpoint,
+            responseType: [LeaderboardTrail].self,
+            cachePolicy: policy
+        )
     }
-    
-    
+
     func fetchAllTrailsNames(policy: CachePolicy = .cached) async throws -> [LeaderboardTrail] {
-        if policy == .cached, let cached = await Cache.shared.getAllTrailNames() {
-            print("✅ Using cached trail names")
-            return cached
-        }
-
         let endpoint = "/trails/get-all-trail-names"
-        let response = try await makeRequest(endpoint: endpoint, responseType: [LeaderboardTrail].self)
-
-        // Store in cache
-        print("💾 Storing trail names in cache")
-        await Cache.shared.setAllTrailNames(response)
-
-        return response
+        return try await makeRequest(
+            endpoint: endpoint,
+            responseType: [LeaderboardTrail].self,
+            cachePolicy: policy
+        )
     }
     
     func fetchNearbyTrailsNames(policy: CachePolicy = .cached) async throws -> [LeaderboardTrail] {
-        if policy == .cached, let cached = await Cache.shared.getNearbyTrailNames() {
-            print("✅ Using cached trail names")
-            return cached
-        }
-
         let endpoint = "/trails/get-nearby-trail-names?long=\(locationManager.currentLocation?.coordinate.longitude ?? 0)&lat=\(locationManager.currentLocation?.coordinate.latitude ?? 0)"
-        let response = try await makeRequest(endpoint: endpoint, responseType: [LeaderboardTrail].self)
-
-        // Store in cache
-        print("💾 Storing trail names in cache")
-        await Cache.shared.setAllTrailNames(response)
-
-        return response
+        return try await makeRequest(
+            endpoint: endpoint,
+            responseType: [LeaderboardTrail].self,
+            cachePolicy: policy
+        )
     }
 
     /// Fetch the nearest trail to a point (for tap selection on map tiles)
@@ -656,20 +617,14 @@ class APIService: ObservableObject {
             return nil
         }
     }
-    
+
     func fetchTrailLeaderboardInfo(trailId: String, limit: Int = 100, policy: CachePolicy = .cached) async throws -> LeaderboardTrailInfo {
-
-        if policy == .cached, let cached = await Cache.shared.getTrailLeaderboardInfo(forTrailId: trailId) {
-            return cached
-        }
-
         let endpoint = "/leaderboard/leaderboard-view-for?trail_id=\(trailId)&limit=\(limit)"
-        let response = try await makeRequest(endpoint: endpoint, responseType: LeaderboardTrailInfo.self)
-
-        // Store in cache
-        await Cache.shared.addOrUpdateTrailLeaderboardInfo(response)
-
-        return response
+        return try await makeRequest(
+            endpoint: endpoint,
+            responseType: LeaderboardTrailInfo.self,
+            cachePolicy: policy
+        )
     }
 
     // MARK: - Friends/Followers Methods

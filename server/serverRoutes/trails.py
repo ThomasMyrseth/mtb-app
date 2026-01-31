@@ -8,6 +8,7 @@ from services.osmService import OSMService
 from db.trails.trailOperations import TrailOperations
 from services.trailDetectionService import TrailDetectionService
 from db.trails.ridesAtTrails import RidesAtTrailsOperations
+from db.createClient import get_supabase
 
 try:
     from PIL import Image, ImageDraw
@@ -862,6 +863,36 @@ def get_trail_at_point():
                 "success": False,
                 "message": "No trail found within tolerance"
             }), 404
+
+        # Fetch ride statistics for this trail
+        trail_id = str(trail.get('id'))
+        try:
+            supabase = get_supabase()
+
+            # Get rides at this trail with user info
+            rides_result = supabase.table('rides_at_trails') \
+                .select('ride_id, ride(user_id)') \
+                .eq('trail_id', trail_id) \
+                .execute()
+
+            rides_data = rides_result.data if rides_result.data else []
+
+            # Count total rides and unique riders
+            total_rides = len(rides_data)
+            unique_riders = set()
+            for ride_record in rides_data:
+                if ride_record.get('ride') and ride_record['ride'].get('user_id'):
+                    unique_riders.add(ride_record['ride']['user_id'])
+
+            # Add to trail data
+            trail['ridden_by'] = list(unique_riders)
+            trail['ride_count'] = total_rides
+
+        except Exception as stats_error:
+            logging.warning(f"Could not fetch ride stats for trail {trail_id}: {stats_error}")
+            # Default to empty if stats fetch fails
+            trail['ridden_by'] = []
+            trail['rides_at_trail'] = []
 
         return jsonify({
             "success": True,
