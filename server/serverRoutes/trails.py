@@ -148,6 +148,53 @@ def get_trail(trail_id):
             "error": str(e)
         }), 500
 
+
+@trails.route('/get-nearby-trail-names', methods=['GET'])
+@requireSupabaseAuth
+def get_nearby_trail_names():
+    """
+    Get names of trails within a distance from a point
+    Query parameters:
+    - lng: longitude (required)
+    - lat: latitude (required)  
+    - distance: distance in meters (optional, default: 10000)
+    """
+    try:
+        # Get required coordinates
+        lng = request.args.get('long', type=float)
+        lat = request.args.get('lat', type=float)
+        
+        if lng is None or lat is None:
+            return jsonify({
+                "success": False,
+                "message": "lng and lat parameters are required"
+            }), 400
+        
+        if lng==0.0 and lat==0.0:
+            return jsonify({
+                "success": False,
+                "message": "lng and lat cannot be 0.0"
+            }), 400
+
+        print(f"Fetching trail names near [{lng}, {lat}]")
+        
+        # Get trail names within distance
+        trail_names = TrailOperations.get_trail_names_within_distance(
+            lng=lng, 
+            lat=lat, 
+            limit=50
+        )
+        
+        return jsonify(trail_names), 200
+
+    except Exception as e:
+        logging.error(f"Error fetching nearby trail names at [{lng}, {lat}]: {e}")
+        return jsonify({
+            "success": False,
+            "message": "Error fetching nearby trail names",
+            "error": str(e)
+        }), 500
+
 @trails.route('/', methods=['POST'])
 @requireSupabaseAuth
 def create_trail():
@@ -643,8 +690,8 @@ DIFFICULTY_COLORS = {
     'easy': (76, 175, 80),       # Green
     'moderate': (255, 193, 7),   # Yellow/Amber
     'hard': (244, 67, 54),       # Red
-    'expert': (156, 39, 176),    # Purple
-    'unknown': (158, 158, 158),  # Gray
+    'expert': (139, 0, 0),     # Dark Red
+    'unknown': (240, 248, 255),  # Alice Blue
 }
 
 def tile_to_lat_lng(z: int, x: int, y: int):

@@ -117,7 +117,7 @@ struct FeedCardView: View {
             }
             .padding(.bottom, Spacing.sm)
         }
-        .background(AppColors.backgroundPrimary)
+        .background(AppColors.backgroundSecondary)
         .cornerRadius(Spacing.radiusMedium)
         .shadow(
             color: .black.opacity(Spacing.shadowOpacity),

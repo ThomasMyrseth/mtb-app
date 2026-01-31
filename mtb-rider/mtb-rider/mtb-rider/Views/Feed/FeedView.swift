@@ -60,7 +60,12 @@ struct FeedView: View {
                             }
                             .padding(.horizontal, Spacing.lg)
                         }
-
+                        
+                        Divider()
+                            .frame(height: 2)       // Thickness of the line
+                            .background(AppColors.accentPrimary)  // Color of the line
+                            .padding(.horizontal)   // Optional padding on sides
+                        
                         // Other posts
                         ForEach(Array(viewModel.posts.enumerated()), id: \.element.id) { index, _ in
                             FeedCardView(post: $viewModel.posts[index], currentUser: user) { tappedUser in

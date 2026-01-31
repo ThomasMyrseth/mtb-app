@@ -41,6 +41,7 @@ actor Cache: ObservableObject {
     private var leaderboards :[Leaderboard]? // Changed to array to store multiple leaderboards
     private var nearbyTrailsIHaveRidden :[LeaderboardTrail]?
     private var allTrailNames :[LeaderboardTrail]?
+    private var nearbyTrailNames: [LeaderboardTrail]?
     private var trailLeaderBoardInfo :[LeaderboardTrailInfo]? //be able to store multiple views
 
     //heatmap
@@ -139,11 +140,20 @@ extension Cache {
     func getAllTrailNames() -> [LeaderboardTrail]? {
         allTrailNames
     }
+    
+    func getNearbyTrailNames() -> [LeaderboardTrail]? {
+        nearbyTrailNames
+    }
+
 
     func setAllTrailNames(_ trails: [LeaderboardTrail]?) {
         allTrailNames = trails
     }
 
+    func setNearbyTrailNames(_ trails: [LeaderboardTrail]?) {
+        nearbyTrailNames = trails
+    }
+    
     func getTrailLeaderboardInfo(forTrailId trailId: String) -> LeaderboardTrailInfo? {
         trailLeaderBoardInfo?.first(where: { $0.trail.id.uuidString == trailId })
     }

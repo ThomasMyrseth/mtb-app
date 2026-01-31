@@ -1,12 +1,24 @@
-from flask import request, jsonify, Blueprint
-from flask import request, jsonify
+from flask import request, jsonify, Blueprint, Response
 import logging
+import math
+import io
 from auth.requireSupabaseAuth import requireSupabaseAuth
 
 from db.rides.getRides import getMyRides
 from services.trailDetectionService import TrailDetectionService
+from db.rides.rideOperations import RideOperations
+
+try:
+    from PIL import Image, ImageDraw
+    PIL_AVAILABLE = True
+except ImportError:
+    PIL_AVAILABLE = False
+    print("Warning: Pillow not installed, ride tile rendering will be unavailable")
 
 ride = Blueprint('ride', __name__, url_prefix='/ride')
+
+# Ride color for tile rendering (blue - distinct from trail difficulty colors)
+RIDE_COLOR = (66, 133, 244)
 
 @ride.route('/my-rides', methods=['GET'])
 @requireSupabaseAuth
@@ -274,3 +286,132 @@ def get_nearby_rides():
             "message": "Error fetching nearby trails",
             "error": str(e)
         }), 500
+
+
+# ============================================================================
+# TILE RENDERING ENDPOINTS
+# ============================================================================
+
+def tile_to_lat_lng(z: int, x: int, y: int):
+    """Convert tile coordinates to lat/lng bounding box"""
+    n = 2.0 ** z
+    lon_min = x / n * 360.0 - 180.0
+    lon_max = (x + 1) / n * 360.0 - 180.0
+    lat_max = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / n))))
+    lat_min = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (y + 1) / n))))
+    return lat_min, lon_min, lat_max, lon_max
+
+
+def lat_lng_to_tile_pixel(lat: float, lng: float, z: int, x: int, y: int, tile_size: int = 256):
+    """Convert lat/lng to pixel coordinates within a tile"""
+    lat_min, lon_min, lat_max, lon_max = tile_to_lat_lng(z, x, y)
+    px = (lng - lon_min) / (lon_max - lon_min) * tile_size
+    py = (lat_max - lat) / (lat_max - lat_min) * tile_size
+    return px, py
+
+
+def parse_wkt_linestring(wkt: str):
+    """Parse WKT LINESTRING to list of (lng, lat) tuples"""
+    if not wkt or not wkt.startswith('LINESTRING'):
+        return []
+
+    try:
+        coords_str = wkt.replace('LINESTRING(', '').replace(')', '')
+        coords = []
+        for point in coords_str.split(','):
+            parts = point.strip().split(' ')
+            if len(parts) >= 2:
+                lng, lat = float(parts[0]), float(parts[1])
+                coords.append((lng, lat))
+        return coords
+    except Exception as e:
+        print(f"Error parsing WKT: {e}")
+        return []
+
+
+@ride.route('/tiles/<int:z>/<int:x>/<int:y>.png', methods=['GET'])
+def get_ride_tile(z, x, y):
+    """
+    Get a PNG tile with ride overlays rendered.
+    Uses server-side rendering with Pillow.
+
+    URL: /ride/tiles/{z}/{x}/{y}.png
+
+    Returns:
+        PNG image (256x256) with rides rendered
+    """
+    if not PIL_AVAILABLE:
+        return jsonify({
+            "success": False,
+            "message": "Tile rendering unavailable - Pillow not installed"
+        }), 503
+
+    # Validate zoom level
+    if z < 8 or z > 18:
+        return jsonify({
+            "success": False,
+            "message": "Zoom level must be between 8 and 18"
+        }), 400
+
+    try:
+        # Get rides intersecting this tile
+        rides_data = RideOperations.get_rides_in_tile(z, x, y)
+
+        # Create transparent tile
+        tile_size = 256
+        img = Image.new('RGBA', (tile_size, tile_size), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+
+        # Calculate line width based on zoom level
+        if z <= 10:
+            line_width = 2
+        elif z <= 13:
+            line_width = 3
+        elif z <= 15:
+            line_width = 4
+        else:
+            line_width = 5
+
+        # Draw each ride
+        for ride_record in rides_data:
+            geom_wkt = ride_record.get('geom_wkt')
+            if not geom_wkt:
+                continue
+
+            # Parse WKT geometry
+            coords = parse_wkt_linestring(geom_wkt)
+            if len(coords) < 2:
+                continue
+
+            # Convert to pixel coordinates
+            pixel_coords = []
+            for lng, lat in coords:
+                px, py = lat_lng_to_tile_pixel(lat, lng, z, x, y, tile_size)
+                pixel_coords.append((px, py))
+
+            # Use ride color (blue - distinct from trail difficulty colors)
+            color_rgba = RIDE_COLOR + (180,)  # Add alpha
+
+            # Draw the ride line
+            if len(pixel_coords) >= 2:
+                draw.line(pixel_coords, fill=color_rgba, width=line_width, joint='curve')
+
+        # Save to bytes
+        img_bytes = io.BytesIO()
+        img.save(img_bytes, format='PNG', optimize=True)
+        img_bytes.seek(0)
+
+        # Return with cache headers
+        response = Response(img_bytes.getvalue(), mimetype='image/png')
+        response.headers['Cache-Control'] = 'public, max-age=3600'  # 1 hour cache
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+
+    except Exception as e:
+        logging.error(f"Error generating ride tile z={z}, x={x}, y={y}: {e}")
+        # Return empty transparent tile on error
+        img = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
+        img_bytes = io.BytesIO()
+        img.save(img_bytes, format='PNG')
+        img_bytes.seek(0)
+        return Response(img_bytes.getvalue(), mimetype='image/png')

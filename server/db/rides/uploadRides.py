@@ -158,7 +158,7 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
     
     try:
         print(f"Attempting to link ride {ride.get('id')} to trails: {trailIds}")
-        
+
         # First verify that all trails exist before attempting to link
         for trailId in trailIds:
             trail_check = supabase.table('trails').select('id').eq('id', trailId).execute()
@@ -167,7 +167,7 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
                 raise Exception(f"Trail {trailId} does not exist in trails table")
             else:
                 print(f"Confirmed trail {trailId} exists in trails table")
-        
+
         # Now attempt to link the ride to trails
         for trailId in trailIds:
             print(f"Linking ride {ride.get('id')} to trail {trailId}")
@@ -180,3 +180,12 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
         logging.error(f"Error linking ride to trails: {e}")
         print(f"Error linking ride to trails: {e}")
         raise Exception(f"Error linking ride to trails: {e}")
+
+    # Build geometry from ride_data points for tile rendering
+    try:
+        from db.rides.rideOperations import RideOperations
+        RideOperations.build_ride_geometry(ride.get("id"))
+        print(f"Successfully built geometry for ride {ride.get('id')}")
+    except Exception as e:
+        logging.warning(f"Failed to build geometry for ride {ride.get('id')}: {e}")
+        # Don't raise - geometry is optional, ride upload should still succeed

@@ -7,8 +7,9 @@ struct LeaderboardView: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        Group {
-            if let trailId = selectedTrailId {
+        NavigationView {
+            Group {
+                if let trailId = selectedTrailId {
                 // Show leaderboard for selected trail
                 Group {
                     if isLoading {
@@ -42,6 +43,7 @@ struct LeaderboardView: View {
                     .navigationTitle("Select Trail")
                     .navigationBarTitleDisplayMode(.inline)
             }
+        }
         }
         .onChange(of: selectedTrailId) { newValue, _ in
             if let trailId = newValue {
@@ -378,6 +380,7 @@ struct TrailSearchView: View {
     @Binding var selectedTrailId: String?
     @State private var searchText = ""
     @State private var trailsIHaveRidden: [LeaderboardTrail] = []
+    @State private var nearbyTrailNames: [LeaderboardTrail] = []
     @State private var allTrails: [LeaderboardTrail] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
@@ -490,11 +493,9 @@ struct TrailSearchView: View {
 
     private func fetchTrails() async {
         do {
-            async let riddenTrails = APIService.shared.fetchTrailsIHaveRidden()
-            async let allTrailNames = APIService.shared.fetchAllTrailsNames()
 
-            trailsIHaveRidden = try await riddenTrails
-            allTrails = try await allTrailNames
+            trailsIHaveRidden = try await APIService.shared.fetchTrailsIHaveRidden()
+            nearbyTrailNames = try await APIService.shared.fetchNearbyTrailsNames()
 
         } catch {
             print("❌ Error fetching trails: \(error)")

@@ -5,6 +5,7 @@ import Combine
 import UIKit
 internal import Auth
 import Supabase
+internal import _LocationEssentials
 #else
 import AppKit
 #endif
@@ -12,6 +13,7 @@ protocol Uploadable {}
 
 class APIService: ObservableObject {
     static let shared = APIService()
+    private let locationManager :NewLocationManager = NewLocationManager.shared
     
     // mtb-rider-server-165012395286.europe-north1.run.app
     private let baseURL = "http://192.168.100.53:8080"
@@ -609,6 +611,22 @@ class APIService: ObservableObject {
         }
 
         let endpoint = "/trails/get-all-trail-names"
+        let response = try await makeRequest(endpoint: endpoint, responseType: [LeaderboardTrail].self)
+
+        // Store in cache
+        print("💾 Storing trail names in cache")
+        await Cache.shared.setAllTrailNames(response)
+
+        return response
+    }
+    
+    func fetchNearbyTrailsNames(policy: CachePolicy = .cached) async throws -> [LeaderboardTrail] {
+        if policy == .cached, let cached = await Cache.shared.getNearbyTrailNames() {
+            print("✅ Using cached trail names")
+            return cached
+        }
+
+        let endpoint = "/trails/get-nearby-trail-names?long=\(locationManager.currentLocation?.coordinate.longitude ?? 0)&lat=\(locationManager.currentLocation?.coordinate.latitude ?? 0)"
         let response = try await makeRequest(endpoint: endpoint, responseType: [LeaderboardTrail].self)
 
         // Store in cache

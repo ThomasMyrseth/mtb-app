@@ -1,4 +1,5 @@
 import datetime
+import stat
 import uuid
 from db.createClient import get_supabase
 from typing import List, Dict, Any, Optional
@@ -6,7 +7,42 @@ import json
 
 class TrailOperations:
     """Database operations for trail management"""
-    
+
+
+    @staticmethod
+    def get_trail_names_within_distance(lng: float, lat: float, limit: int = 50) -> List[Dict[str, Any]]:
+        """
+        Get trail names within distance from a point, ordered by proximity.
+        Returns trail data with best times, limited to the closest trails.
+
+        Args:
+            lng: Longitude of the point
+            lat: Latitude of the point
+            limit: Maximum number of trails to return (default: 50)
+
+        Returns:
+            List of trail data with id, name, has_ridden, my_position, best_time_ms, my_time_ms
+        """
+        supabase = get_supabase()
+        try:
+            result = supabase.rpc('get_trail_names_within_distance', {
+                'p_lng': lng,
+                'p_lat': lat,
+                'p_limit': limit
+            }).execute()
+
+            data = result.data if result.data else []
+
+            # Handle nested array if returned from jsonb
+            if isinstance(data, list) and len(data) == 1 and isinstance(data[0], list):
+                return data[0]
+
+            return data
+
+        except Exception as e:
+            print(f"Error getting trail names within distance: {e}")
+            return []
+
     @staticmethod
     def insert_trails(trails: List[Dict[str, Any]], user_id: Optional[str]= None) -> Dict[str, Any]:
         """
