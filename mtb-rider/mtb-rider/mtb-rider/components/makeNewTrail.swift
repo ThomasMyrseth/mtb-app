@@ -122,11 +122,6 @@ struct MakeNewTrailPublicView: View {
                         Text(String(format: "%.2f km", context.totalDistance / 1000))
                     }
                     HStack {
-                        Text("Top Speed:")
-                        Spacer()
-                        Text(String(format: "%.1f km/h", context.topSpeed))
-                    }
-                    HStack {
                         Text("Photos:")
                         Spacer()
                         Text("\(context.imageUris.count)")

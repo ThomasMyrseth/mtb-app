@@ -273,28 +273,37 @@ struct RideStatsView: View {
     let ride: Ride
 
     var body: some View {
-        HStack(spacing: 20) {
+        VStack(spacing: 10) {
+            HStack(spacing: 20) {
+                StatView(
+                    icon: "location.fill",
+                    label: "Distance",
+                    value: ride.formattedDistance
+                )
+
+                StatView(
+                    icon: "clock.fill",
+                    label: "Duration",
+                    value: ride.formattedDuration
+                )
+            }
+            
             Spacer()
+            
+            HStack(spacing: 20) {
+                StatView(
+                    icon: "speedometer",
+                    label: "Avg Speed",
+                    value: ride.formattedAverageSpeed
+                )
 
-            StatView(
-                icon: "location",
-                label: "Distance",
-                value: ride.formattedDistance
-            )
+                StatView(
+                    icon: "gauge.with.needle.fill",
+                    label: "Top Speed",
+                    value: ride.formattedTopSpeed
+                )
 
-            StatView(
-                icon: "clock",
-                label: "Duration",
-                value: ride.formattedDuration
-            )
-
-            StatView(
-                icon: "speedometer",
-                label: "Avg Speed",
-                value: ride.formattedAverageSpeed
-            )
-
-            Spacer()
+            }
         }
     }
 }
@@ -330,6 +339,8 @@ struct StatView: View {
             return AppColors.iconClock  // Tan for time
         case "speedometer":
             return AppColors.iconSpeed  // Dark green for speed
+        case "gauge.with.needle.fill":
+            return .orange  // Orange for top speed
         default:
             return AppColors.accentPrimary
         }

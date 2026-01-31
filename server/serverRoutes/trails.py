@@ -795,7 +795,7 @@ def get_trail_tile(z, x, y):
             # Get color based on difficulty
             difficulty = trail.get('difficulty', 'unknown')
             color_rgb = DIFFICULTY_COLORS.get(difficulty, DIFFICULTY_COLORS['unknown'])
-            color_rgba = color_rgb + (200,)  # Add alpha
+            color_rgba = color_rgb + (160,)  # Add alpha (semi-transparent for layer visibility)
 
             # Draw the trail line
             if len(pixel_coords) >= 2:

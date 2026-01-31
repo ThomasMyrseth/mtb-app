@@ -390,7 +390,7 @@ def get_ride_tile(z, x, y):
                 pixel_coords.append((px, py))
 
             # Use ride color (blue - distinct from trail difficulty colors)
-            color_rgba = RIDE_COLOR + (180,)  # Add alpha
+            color_rgba = RIDE_COLOR + (150,)  # Add alpha (semi-transparent for layer visibility)
 
             # Draw the ride line
             if len(pixel_coords) >= 2:

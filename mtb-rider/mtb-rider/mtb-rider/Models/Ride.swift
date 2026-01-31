@@ -121,6 +121,11 @@ extension Ride {
         String(format: "%.1f km/h", averageSpeed)
     }
 
+    var formattedTopSpeed: String {
+        guard let topSpeed = topSpeed, topSpeed > 0 else { return "N/A" }
+        return String(format: "%.1f km/h", topSpeed * 3.6) // Convert m/s to km/h
+    }
+
     static let sample = Ride(
         startTime: Calendar.current.date(from: DateComponents(year: 2023, month: 10, day: 1, hour: 7, minute: 30))!,
         endTime: Calendar.current.date(from: DateComponents(year: 2023, month: 10, day: 1, hour: 9, minute: 45))!,

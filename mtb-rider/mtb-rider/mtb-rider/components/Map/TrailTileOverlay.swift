@@ -13,6 +13,17 @@ class TrailTileOverlay: MKTileOverlay {
 
     private let serverBaseURL: String
 
+    /// Shared URL session with caching enabled
+    private static let cachedSession: URLSession = {
+        let config = URLSessionConfiguration.default
+        // 50 MB memory cache, 200 MB disk cache
+        config.urlCache = URLCache(memoryCapacity: 50 * 1024 * 1024,
+                                   diskCapacity: 200 * 1024 * 1024,
+                                   diskPath: "trailTiles")
+        config.requestCachePolicy = .returnCacheDataElseLoad
+        return URLSession(configuration: config)
+    }()
+
     /// Initialize with the base URL of the tile server
     /// - Parameter baseURL: Base URL for the API (e.g., "http://localhost:8080")
     init(baseURL: String) {
@@ -33,26 +44,17 @@ class TrailTileOverlay: MKTileOverlay {
     override func url(forTilePath path: MKTileOverlayPath) -> URL {
         // Construct URL: /trails/tiles/{z}/{x}/{y}.png
         let urlString = "\(serverBaseURL)/trails/tiles/\(path.z)/\(path.x)/\(path.y).png"
-        print("🗺️ Requesting tile: z=\(path.z), x=\(path.x), y=\(path.y)")
-        print("🗺️ URL: \(urlString)")
         return URL(string: urlString)!
     }
 
     override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, Error?) -> Void) {
         let url = self.url(forTilePath: path)
-        print("🗺️ Loading tile from: \(url)")
 
-        URLSession.shared.dataTask(with: url) { data, response, error in
+        Self.cachedSession.dataTask(with: url) { data, response, error in
             if let error = error {
-                print("🗺️ ❌ Tile error: \(error.localizedDescription)")
                 result(nil, error)
                 return
             }
-
-            if let httpResponse = response as? HTTPURLResponse {
-                print("🗺️ Tile response: \(httpResponse.statusCode), size: \(data?.count ?? 0) bytes")
-            }
-
             result(data, nil)
         }.resume()
     }

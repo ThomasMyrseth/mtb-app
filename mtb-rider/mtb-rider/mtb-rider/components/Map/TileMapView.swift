@@ -32,6 +32,12 @@ struct TileMapView: UIViewRepresentable {
     /// Base URL for the tile server
     var tileServerURL: String = "http://10.0.0.56:8080"
 
+    /// Whether to show trail tiles
+    var showTrails: Bool = true
+
+    /// Whether to show ride tiles
+    var showRides: Bool = true
+
     // MARK: - UIViewRepresentable
 
     func makeUIView(context: Context) -> MKMapView {
@@ -44,9 +50,16 @@ struct TileMapView: UIViewRepresentable {
         mapView.showsScale = true
         mapView.mapType = .standard
 
-        // Add trail tile overlay
-        let tileOverlay = TrailTileOverlay(baseURL: tileServerURL)
-        mapView.addOverlay(tileOverlay, level: .aboveRoads)
+        // Add tile overlays based on initial visibility
+        if showTrails {
+            let trailTileOverlay = TrailTileOverlay(baseURL: tileServerURL)
+            mapView.addOverlay(trailTileOverlay, level: .aboveRoads)
+        }
+
+        if showRides {
+            let rideTileOverlay = RideTileOverlay(baseURL: tileServerURL)
+            mapView.addOverlay(rideTileOverlay, level: .aboveRoads)
+        }
 
         // Add tap gesture recognizer for trail selection
         let tapGesture = UITapGestureRecognizer(
@@ -71,8 +84,35 @@ struct TileMapView: UIViewRepresentable {
             mapView.setRegion(region, animated: true)
         }
 
+        // Update tile overlay visibility
+        updateTileOverlays(mapView)
+
         // Update selected trail overlay
         updateSelectedTrailOverlay(mapView, context: context)
+    }
+
+    private func updateTileOverlays(_ mapView: MKMapView) {
+        // Check current state of overlays
+        let hasTrailOverlay = mapView.overlays.contains { $0 is TrailTileOverlay }
+        let hasRideOverlay = mapView.overlays.contains { $0 is RideTileOverlay }
+
+        // Add/remove trail overlay
+        if showTrails && !hasTrailOverlay {
+            let trailTileOverlay = TrailTileOverlay(baseURL: tileServerURL)
+            mapView.addOverlay(trailTileOverlay, level: .aboveRoads)
+        } else if !showTrails && hasTrailOverlay {
+            let trailOverlays = mapView.overlays.filter { $0 is TrailTileOverlay }
+            mapView.removeOverlays(trailOverlays)
+        }
+
+        // Add/remove ride overlay
+        if showRides && !hasRideOverlay {
+            let rideTileOverlay = RideTileOverlay(baseURL: tileServerURL)
+            mapView.addOverlay(rideTileOverlay, level: .aboveRoads)
+        } else if !showRides && hasRideOverlay {
+            let rideOverlays = mapView.overlays.filter { $0 is RideTileOverlay }
+            mapView.removeOverlays(rideOverlays)
+        }
     }
 
     func makeCoordinator() -> Coordinator {

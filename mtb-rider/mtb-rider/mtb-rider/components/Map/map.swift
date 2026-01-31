@@ -94,10 +94,18 @@ final class MapViewModel: ObservableObject {
     /// Loading state for trail selection
     @Published var isLoadingTrail: Bool = false
 
+    /// Whether to show trail tiles on the map
+    @Published var showTrails: Bool = true
+
+    /// Whether to show ride tiles on the map
+    @Published var showRides: Bool = true
+
     // MARK: - Private Properties
 
     private let locationManager = NewLocationManager.shared
     private let apiService = APIService.shared
+    private var cancellables = Set<AnyCancellable>()
+    private var hasCenteredOnUser = false
 
     // MARK: - Computed Properties
 
@@ -111,7 +119,23 @@ final class MapViewModel: ObservableObject {
 
     // MARK: - Initialization
 
-    init() {}
+    init() {
+        // Subscribe to location updates and center map when first location arrives
+        locationManager.$currentLocation
+            .compactMap { $0 }
+            .first()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] location in
+                guard let self = self, !self.hasCenteredOnUser else { return }
+                self.hasCenteredOnUser = true
+                self.region = MKCoordinateRegion(
+                    center: location.coordinate,
+                    span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
+                )
+                print("Centered map on user location: \(location.coordinate)")
+            }
+            .store(in: &cancellables)
+    }
 
     // MARK: - Public Methods
 
@@ -177,7 +201,9 @@ final class MapViewModel: ObservableObject {
     }
 
     private func centerOnUserLocationIfAvailable() {
+        guard !hasCenteredOnUser else { return }
         if let location = locationManager.currentLocation {
+            hasCenteredOnUser = true
             region = MKCoordinateRegion(
                 center: location.coordinate,
                 span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
@@ -240,9 +266,45 @@ struct MapView: View {
                     viewModel.onRegionChange(newRegion)
                 },
                 userLocation: viewModel.currentLocation,
-                tileServerURL: viewModel.getTileServerURL()
+                tileServerURL: viewModel.getTileServerURL(),
+                showTrails: viewModel.showTrails,
+                showRides: viewModel.showRides
             )
             .ignoresSafeArea()
+
+            // Layer toggle controls
+            VStack {
+                HStack {
+                    Spacer()
+                    VStack(spacing: 8) {
+                        LayerToggleButton(
+                            isOn: $viewModel.showTrails,
+                            icon: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath",
+                            label: "Trails",
+                            color: .green
+                        )
+                        LayerToggleButton(
+                            isOn: $viewModel.showRides,
+                            icon: "bicycle",
+                            label: "Rides",
+                            color: .blue
+                        )
+                    }
+                    .padding(8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(.ultraThinMaterial)
+                    )
+                    .cornerRadius(12)
+                    .padding(.trailing, 12)
+                    .padding(.top, 60)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(.white.opacity(0.25), lineWidth: 1)
+                    )
+                }
+                Spacer()
+            }
 
             // Loading indicator when selecting trail
             if viewModel.isLoadingTrail {
@@ -325,6 +387,35 @@ struct TrailInfoColumn: View {
                 .font(.body)
                 .bold()
         }
+    }
+}
+
+// MARK: - Layer Toggle Button
+
+struct LayerToggleButton: View {
+    @Binding var isOn: Bool
+    let icon: String
+    let label: String
+    let color: Color
+
+    var body: some View {
+        Button {
+            isOn.toggle()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 14, weight: .medium))
+                Text(label)
+                    .font(.caption)
+                    .fontWeight(.medium)
+            }
+            .foregroundColor(isOn ? color : .secondary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(isOn ? color.opacity(0.2) : Color.clear)
+            .cornerRadius(8)
+        }
+        .buttonStyle(.plain)
     }
 }
 
