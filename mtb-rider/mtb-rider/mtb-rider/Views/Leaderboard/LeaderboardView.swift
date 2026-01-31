@@ -7,8 +7,9 @@ struct LeaderboardView: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        Group {
-            if let trailId = selectedTrailId {
+        NavigationView {
+            Group {
+                if let trailId = selectedTrailId {
                 // Show leaderboard for selected trail
                 Group {
                     if isLoading {
@@ -43,6 +44,7 @@ struct LeaderboardView: View {
                     .navigationBarTitleDisplayMode(.inline)
             }
         }
+        }
         .onChange(of: selectedTrailId) { newValue, _ in
             if let trailId = newValue {
                 Task {
@@ -69,7 +71,7 @@ struct LeaderboardContentView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: Spacing.xl) {
                 // Trail Header
                 TrailHeaderCard(trail: leaderboard.trail)
 
@@ -79,10 +81,10 @@ struct LeaderboardContentView: View {
                 }
 
                 // Top Entries
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Spacing.md) {
                     Text("Top Riders")
                         .font(.headline)
-                        .padding(.horizontal)
+                        .padding(.horizontal, Spacing.lg)
 
                     ForEach(Array(leaderboard.topEntries.enumerated()), id: \.element.id) { index, post in
                         LeaderboardEntryRow(
@@ -92,7 +94,7 @@ struct LeaderboardContentView: View {
                     }
                 }
             }
-            .padding(.vertical)
+            .padding(.vertical, Spacing.lg)
         }
     }
 }
@@ -102,7 +104,7 @@ struct TrailHeaderCard: View {
     let trail: Trail
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
             Text(trail.name)
                 .font(.title2)
                 .fontWeight(.bold)
@@ -114,27 +116,27 @@ struct TrailHeaderCard: View {
             HStack {
                 Label(trail.difficultyLevel.displayName, systemImage: "chart.bar.fill")
                     .font(.caption)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
+                    .padding(.horizontal, Spacing.sm)
+                    .padding(.vertical, Spacing.xs)
                     .background(difficultyColor(for: trail.difficultyLevel).opacity(0.2))
                     .foregroundColor(difficultyColor(for: trail.difficultyLevel))
-                    .cornerRadius(8)
+                    .cornerRadius(Spacing.radiusSmall)
 
                 Label(trail.styleType.displayName, systemImage: "bicycle")
                     .font(.caption)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Color.blue.opacity(0.2))
-                    .foregroundColor(.blue)
-                    .cornerRadius(8)
+                    .padding(.horizontal, Spacing.sm)
+                    .padding(.vertical, Spacing.xs)
+                    .background(AppColors.accentPrimary.opacity(0.2))
+                    .foregroundColor(AppColors.accentPrimary)
+                    .cornerRadius(Spacing.radiusSmall)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
+        .padding(Spacing.lg)
         .background(Color(.systemBackground))
-        .cornerRadius(12)
+        .cornerRadius(Spacing.radiusMedium)
         .shadow(radius: 2)
-        .padding(.horizontal)
+        .padding(.horizontal, Spacing.lg)
     }
 
     private func difficultyColor(for difficulty: TrailDifficulty) -> Color {
@@ -154,7 +156,7 @@ struct MyPositionCard: View {
     let position: Int
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Spacing.md) {
             HStack {
                 Text("Your Best Time")
                     .font(.headline)
@@ -162,10 +164,10 @@ struct MyPositionCard: View {
                 Text("#\(position)")
                     .font(.title2)
                     .fontWeight(.bold)
-                    .foregroundColor(.blue)
+                    .foregroundColor(AppColors.accentPrimary)
             }
 
-            HStack(spacing: 16) {
+            HStack(spacing: Spacing.lg) {
                 // Profile image
                 if let imageUrl = entry.user.profileImageUrl, let url = URL(string: imageUrl) {
                     AsyncImage(url: url) { image in
@@ -189,7 +191,7 @@ struct MyPositionCard: View {
                         )
                 }
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text(entry.user.fullName)
                         .font(.subheadline)
                         .fontWeight(.semibold)
@@ -197,12 +199,12 @@ struct MyPositionCard: View {
                     Text(formatDuration(entry.ride.totalDuration))
                         .font(.title3)
                         .fontWeight(.bold)
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppColors.accentPrimary)
                 }
 
                 Spacer()
 
-                VStack(alignment: .trailing, spacing: 4) {
+                VStack(alignment: .trailing, spacing: Spacing.xs) {
                     Text(entry.ride.formattedDistance)
                         .font(.caption)
                         .foregroundColor(.secondary)
@@ -215,14 +217,14 @@ struct MyPositionCard: View {
                 }
             }
         }
-        .padding()
-        .background(Color.blue.opacity(0.1))
-        .cornerRadius(12)
+        .padding(Spacing.lg)
+        .background(AppColors.accentPrimary.opacity(0.1))
+        .cornerRadius(Spacing.radiusMedium)
         .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(Color.blue, lineWidth: 2)
+            RoundedRectangle(cornerRadius: Spacing.radiusMedium)
+                .stroke(AppColors.accentPrimary, lineWidth: 2)
         )
-        .padding(.horizontal)
+        .padding(.horizontal, Spacing.lg)
     }
 
     private func formatDuration(_ duration: TimeInterval) -> String {
@@ -244,7 +246,7 @@ struct LeaderboardEntryRow: View {
     let post: Post
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Spacing.md) {
             // Position badge
             ZStack {
                 if position <= 3 {
@@ -289,7 +291,7 @@ struct LeaderboardEntryRow: View {
                     )
             }
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(post.user.fullName)
                     .font(.subheadline)
                     .fontWeight(.semibold)
@@ -303,7 +305,7 @@ struct LeaderboardEntryRow: View {
 
             Spacer()
 
-            VStack(alignment: .trailing, spacing: 4) {
+            VStack(alignment: .trailing, spacing: Spacing.xs) {
                 Text(formatDuration(post.ride.totalDuration))
                     .font(.headline)
                     .fontWeight(.bold)
@@ -313,11 +315,11 @@ struct LeaderboardEntryRow: View {
                     .foregroundColor(.secondary)
             }
         }
-        .padding()
+        .padding(Spacing.lg)
         .background(Color(.systemBackground))
-        .cornerRadius(12)
+        .cornerRadius(Spacing.radiusMedium)
         .shadow(radius: 1)
-        .padding(.horizontal)
+        .padding(.horizontal, Spacing.lg)
     }
 
     private func medalColor(for position: Int) -> Color {
@@ -348,7 +350,7 @@ struct ErrorView: View {
     let retryAction: () -> Void
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: Spacing.lg) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.system(size: 50))
                 .foregroundColor(.orange)
@@ -360,19 +362,16 @@ struct ErrorView: View {
                 .font(.subheadline)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal)
+                .padding(.horizontal, Spacing.lg)
 
             Button(action: retryAction) {
                 Text("Retry")
                     .fontWeight(.semibold)
                     .frame(minWidth: 120)
-                    .padding()
-                    .background(Color.blue)
-                    .foregroundColor(.white)
-                    .cornerRadius(10)
             }
+            .primaryStyle()
         }
-        .padding()
+        .padding(Spacing.lg)
     }
 }
 
@@ -381,6 +380,7 @@ struct TrailSearchView: View {
     @Binding var selectedTrailId: String?
     @State private var searchText = ""
     @State private var trailsIHaveRidden: [LeaderboardTrail] = []
+    @State private var nearbyTrailNames: [LeaderboardTrail] = []
     @State private var allTrails: [LeaderboardTrail] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
@@ -420,16 +420,16 @@ struct TrailSearchView: View {
                     }
                 }
             }
-            .padding()
+            .padding(Spacing.lg)
             .background(Color(.systemGray6))
-            .cornerRadius(10)
-            .padding()
+            .cornerRadius(Spacing.radiusMedium)
+            .padding(Spacing.lg)
 
             if isLoading {
                 ProgressView("Loading trails...")
-                    .padding()
+                    .padding(Spacing.lg)
             } else if let errorMessage = errorMessage {
-                VStack(spacing: 12) {
+                VStack(spacing: Spacing.md) {
                     Text("Error loading trails")
                         .font(.headline)
                     Text(errorMessage)
@@ -442,45 +442,33 @@ struct TrailSearchView: View {
                     }
                     .buttonStyle(.bordered)
                 }
-                .padding()
+                .padding(Spacing.lg)
             } else {
                 ScrollView {
-                    VStack(alignment: .center, spacing: 16) {
+                    VStack(alignment: .center, spacing: Spacing.lg) {
                         // Trails I've Ridden Section
                         if !filteredRiddenTrails.isEmpty {
-                            VStack(alignment: .center, spacing: 8) {
+                            VStack(alignment: .leading, spacing: Spacing.sm) {
                                 Text("Trails I've Ridden")
                                     .font(.headline)
-                                    .padding(.horizontal, 16)
-                                    .padding(.vertical, 8)
+                                    .padding(.horizontal, Spacing.lg)
 
-                                ScrollView {
-                                    VStack(spacing: 8) {
-                                        ForEach(filteredRiddenTrails, id: \.self) { trail in
-                                            NavigationLink(destination: LeaderBoardTrailView(trailId: trail.id, trailName: trail.name)) {
-                                                TrailRow(trail: trail)
-                                            }
-                                            .buttonStyle(PlainButtonStyle())
-                                        }
+                                ForEach(filteredRiddenTrails, id: \.self) { trail in
+                                    NavigationLink(destination: LeaderBoardTrailView(trailId: trail.id, trailName: trail.name)) {
+                                        TrailRow(trail: trail)
                                     }
-                                    .padding(.horizontal, 16)
-                                    .padding(.vertical, 4)
+                                    .buttonStyle(PlainButtonStyle())
                                 }
-                                .frame(maxHeight: 300)
-                                Spacer()
                             }
-                            .background(.gray.opacity(0.3))
-                            .cornerRadius(10)
-                            .padding(.horizontal)
                         }
-
+                        
                         // All Other Trails Section
                         if !filteredAllTrails.isEmpty {
-                            VStack(alignment: .leading, spacing: 8) {
+                            VStack(alignment: .leading, spacing: Spacing.sm) {
                                 Text(filteredRiddenTrails.isEmpty ? "All Trails" : "Other Trails")
                                     .font(.headline)
-                                    .padding(.horizontal)
-                                    .padding(.top, filteredRiddenTrails.isEmpty ? 0 : 8)
+                                    .padding(.horizontal, Spacing.lg)
+                                    .padding(.top, filteredRiddenTrails.isEmpty ? 0 : Spacing.sm)
 
                                 ForEach(filteredAllTrails, id: \.self) { trail in
                                     // Don't show trails that are already in "ridden" section
@@ -494,7 +482,7 @@ struct TrailSearchView: View {
                             }
                         }
                     }
-                    .padding(.vertical)
+                    .padding(.vertical, Spacing.lg)
                 }
             }
         }
@@ -505,11 +493,9 @@ struct TrailSearchView: View {
 
     private func fetchTrails() async {
         do {
-            async let riddenTrails = APIService.shared.fetchTrailsIHaveRidden()
-            async let allTrailNames = APIService.shared.fetchAllTrailsNames()
 
-            trailsIHaveRidden = try await riddenTrails
-            allTrails = try await allTrailNames
+            trailsIHaveRidden = try await APIService.shared.fetchTrailsIHaveRidden()
+            nearbyTrailNames = try await APIService.shared.fetchNearbyTrailsNames()
 
         } catch {
             print("❌ Error fetching trails: \(error)")
@@ -550,7 +536,7 @@ struct TrailRow: View {
 
     var body: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(trail.name)
                     .font(.body)
                     .fontWeight(.medium)
@@ -593,10 +579,10 @@ struct TrailRow: View {
                 .foregroundColor(.gray)
                 .font(.caption)
         }
-        .padding()
+        .padding(Spacing.lg)
         .background(Color(.systemBackground))
-        .cornerRadius(10)
+        .cornerRadius(Spacing.radiusMedium)
         .shadow(radius: 1)
-        .padding(.horizontal)
+        .padding(.horizontal, Spacing.lg)
     }
 }

@@ -13,7 +13,7 @@ struct FeedMapView: View {
     let rideData: [RideData]
 
     var body: some View {
-        let segments = getRideSegmentColor(rideData: rideData)
+        let segments = RideSegmentProcessor.getRideSegmentColor(rideData: rideData)
         let bounds = calculateBounds(rideData: rideData)
 
         Map(initialPosition: .region(bounds)) {

@@ -47,7 +47,7 @@ get_supabase()
 # Config
 BATCH_SIZE = 500
 OSM_FILE = "Norway_OSM.pbf"
-MIN_LENGTH_M = 1000  # Skip trails shorter than 1000 meters
+MIN_LENGTH_M = 1  # Skip trails shorter than 1000 meters
 
 # Only include real MTB trails and hiking paths, skip urban cycleways and paths
 VALID_HIGHWAYS = {"track", "path", "bridleway"}
@@ -93,8 +93,7 @@ class TrailHandler(osmium.SimpleHandler):
             "description": tags.get("description", ""),
             "difficulty": tags.get("mtb:scale"),
             "style": "mtb" if is_mtb else "hiking",
-            "coordinates": coords,  # JSONB array of [lon, lat]
-            "geom": f"SRID=4326;{line.wkt}"  # WKT for PostGIS
+            "coordinates": coords,  # JSONB array of [lon, lat] - DB trigger converts to geom
         }
 
         self.buffer.append(trail)
@@ -114,7 +113,6 @@ class TrailHandler(osmium.SimpleHandler):
                 "difficulty": t["difficulty"],
                 "style": t["style"],
                 "coordinates": t["coordinates"],
-                "geom": t["geom"],
                 "created_by": None
             })
 

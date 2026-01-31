@@ -1,4 +1,5 @@
 import datetime
+import stat
 import uuid
 from db.createClient import get_supabase
 from typing import List, Dict, Any, Optional
@@ -6,7 +7,42 @@ import json
 
 class TrailOperations:
     """Database operations for trail management"""
-    
+
+
+    @staticmethod
+    def get_trail_names_within_distance(lng: float, lat: float, limit: int = 50) -> List[Dict[str, Any]]:
+        """
+        Get trail names within distance from a point, ordered by proximity.
+        Returns trail data with best times, limited to the closest trails.
+
+        Args:
+            lng: Longitude of the point
+            lat: Latitude of the point
+            limit: Maximum number of trails to return (default: 50)
+
+        Returns:
+            List of trail data with id, name, has_ridden, my_position, best_time_ms, my_time_ms
+        """
+        supabase = get_supabase()
+        try:
+            result = supabase.rpc('get_trail_names_within_distance', {
+                'p_lng': lng,
+                'p_lat': lat,
+                'p_limit': limit
+            }).execute()
+
+            data = result.data if result.data else []
+
+            # Handle nested array if returned from jsonb
+            if isinstance(data, list) and len(data) == 1 and isinstance(data[0], list):
+                return data[0]
+
+            return data
+
+        except Exception as e:
+            print(f"Error getting trail names within distance: {e}")
+            return []
+
     @staticmethod
     def insert_trails(trails: List[Dict[str, Any]], user_id: Optional[str]= None) -> Dict[str, Any]:
         """
@@ -228,10 +264,9 @@ class TrailOperations:
         """
         supabase = get_supabase()
         try:
-            # Convert coordinates to JSON string if present
-            if 'coordinates' in updates:
-                updates['coordinates'] = json.dumps(updates['coordinates'])
-            
+            # coordinates should be passed as list for JSONB (not JSON string)
+            # The database trigger will convert to geom automatically
+
             result = supabase.table('trails') \
                 .update(updates) \
                 .eq('id', trail_id) \
@@ -488,6 +523,7 @@ class TrailOperations:
 
     @staticmethod
     def getAllTrailIdsAndNames():
+        supabase = get_supabase()
         try:
             res = supabase.rpc('get_all_trails_with_best_times').execute()
             print(f"🔍 DEBUG: res.data type: {type(res.data)}")
@@ -506,3 +542,70 @@ class TrailOperations:
         except Exception as e:
             print(f"Error getting trail IDs and names: {e}")
             return []
+
+    @staticmethod
+    def get_trails_in_tile(z: int, x: int, y: int) -> List[Dict[str, Any]]:
+        """
+        Get trails that intersect with a tile's bounding box.
+        Uses the PostGIS function get_trails_in_tile.
+
+        Args:
+            z: Tile zoom level
+            x: Tile X coordinate
+            y: Tile Y coordinate
+
+        Returns:
+            List of trails with geometry in WKT format
+        """
+        supabase = get_supabase()
+        try:
+            result = supabase.rpc('get_trails_in_tile', {
+                'tile_z': z,
+                'tile_x': x,
+                'tile_y': y
+            }).execute()
+
+            return result.data if result.data else []
+
+        except Exception as e:
+            print(f"Error getting trails in tile z={z}, x={x}, y={y}: {e}")
+            return []
+
+    @staticmethod
+    def get_trail_at_point(lat: float, lng: float, tolerance_meters: float = 50.0) -> Optional[Dict[str, Any]]:
+        """
+        Get the nearest trail to a point within a tolerance.
+        Uses the PostGIS function get_trail_at_point.
+
+        Args:
+            lat: Latitude of the point
+            lng: Longitude of the point
+            tolerance_meters: Search radius in meters (default 50m)
+
+        Returns:
+            Trail data or None if no trail found within tolerance
+        """
+        supabase = get_supabase()
+        try:
+            result = supabase.rpc('get_trail_at_point', {
+                'p_lat': lat,
+                'p_lng': lng,
+                'p_tolerance_meters': tolerance_meters
+            }).execute()
+
+            if result.data and len(result.data) > 0:
+                trail = result.data[0]
+                # Parse coordinates if needed
+                if trail.get('coordinates'):
+                    if isinstance(trail['coordinates'], str):
+                        try:
+                            trail['coordinates'] = json.loads(trail['coordinates'])
+                        except json.JSONDecodeError:
+                            trail['coordinates'] = []
+                return trail
+
+            return None
+
+        except Exception as e:
+            print(f"Error getting trail at point lat={lat}, lng={lng}: {e}")
+            return None

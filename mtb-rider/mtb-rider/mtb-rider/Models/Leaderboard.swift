@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct Leaderboard: Codable, Equatable {
+struct Leaderboard: Codable {
     let trail: Trail
     let myEntry: Post? // Optional - nil if user hasn't ridden this trail
     let myPosition: Int? // Optional - nil if user hasn't ridden this trail
@@ -48,7 +48,7 @@ struct LeaderboardTrail: Codable, Equatable, Identifiable, Hashable {
     }
 }
 
-struct LeaderboardTrailInfo: Codable, Equatable {
+struct LeaderboardTrailInfo: Codable {
     let trail :Trail
     let rides: [Post]
     let myRide: Post?

@@ -16,7 +16,7 @@ CREATE TABLE public.follows (
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   user_being_followed text DEFAULT gen_random_uuid(),
   follows_user text DEFAULT gen_random_uuid(),
-  id text NOT NULL UNIQUE,
+  id uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,
   CONSTRAINT follows_pkey PRIMARY KEY (id),
   CONSTRAINT follows_follows_user_fkey FOREIGN KEY (follows_user) REFERENCES public.users(id),
   CONSTRAINT follows_user_being_followed_fkey FOREIGN KEY (user_being_followed) REFERENCES public.users(id)
@@ -96,9 +96,14 @@ CREATE TABLE public.trails (
   coordinates jsonb,
   created_by text DEFAULT ''::text,
   geom USER-DEFINED,
+  geom_z10 geometry(LineString, 4326),  -- Simplified for zoom 8-11 (~50m tolerance)
+  geom_z14 geometry(LineString, 4326),  -- Simplified for zoom 12-18 (~10m tolerance)
   CONSTRAINT trails_pkey PRIMARY KEY (id),
   CONSTRAINT trails_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id)
 );
+-- Indexes for tile queries
+-- CREATE INDEX IF NOT EXISTS idx_trails_geom_z10 ON trails USING GIST(geom_z10);
+-- CREATE INDEX IF NOT EXISTS idx_trails_geom_z14 ON trails USING GIST(geom_z14);
 CREATE TABLE public.users (
   id text NOT NULL,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
@@ -110,5 +115,6 @@ CREATE TABLE public.users (
   bio text,
   location text,
   apple_sub text,
+  fullname text DEFAULT lower(TRIM(BOTH FROM ((firstname || ' '::text) || lastname))),
   CONSTRAINT users_pkey PRIMARY KEY (id)
 );

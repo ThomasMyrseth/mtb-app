@@ -1,6 +1,6 @@
 import Foundation
 
-struct Ride: Codable, Identifiable, Equatable {
+struct Ride: Codable, Identifiable {
     let id: String
     let startTime: Date?
     var endTime: Date?
@@ -12,7 +12,7 @@ struct Ride: Codable, Identifiable, Equatable {
     var images: [String]
     var isPublic: Bool
     var topSpeed: Double?
-
+    
     enum CodingKeys: String, CodingKey {
         case id
         case startTime = "started_at"
@@ -40,7 +40,7 @@ struct Ride: Codable, Identifiable, Equatable {
         status = try container.decodeIfPresent(RideStatus.self, forKey: .status)
         synced = try container.decodeIfPresent(Bool.self, forKey: .synced)
         isPublic = try container.decode(Bool.self, forKey: .isPublic)
-        topSpeed = try container.decode(Double.self, forKey: .topSpeed)
+        topSpeed = try container.decodeIfPresent(Double.self, forKey: .topSpeed)
         
         // Handle images - could be null, string, or array
         if let imagesArray = try? container.decodeIfPresent([String].self, forKey: .images) {
@@ -119,6 +119,11 @@ extension Ride {
 
     var formattedAverageSpeed: String {
         String(format: "%.1f km/h", averageSpeed)
+    }
+
+    var formattedTopSpeed: String {
+        guard let topSpeed = topSpeed, topSpeed > 0 else { return "N/A" }
+        return String(format: "%.1f km/h", topSpeed * 3.6) // Convert m/s to km/h
     }
 
     static let sample = Ride(

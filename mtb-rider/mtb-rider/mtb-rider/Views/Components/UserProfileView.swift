@@ -18,16 +18,16 @@ struct UserProfileView: View {
         print("🔵 isLoading: \(isLoading)")
 
         return ScrollView {
-                VStack(spacing: 20) {
+                VStack(spacing: Spacing.xl) {
                     // Profile Header
-                    VStack(spacing: 16) {
+                    VStack(spacing: Spacing.lg) {
                         AsyncImage(url: URL(string: user.profileImageUrl ?? "")) { image in
                             image
                                 .resizable()
                                 .aspectRatio(contentMode: .fill)
                         } placeholder: {
                             Circle()
-                                .fill(Color.blue.gradient)
+                                .fill(AppColors.accentPrimary.gradient)
                                 .overlay {
                                     Text(user.initials)
                                         .font(.largeTitle)
@@ -38,7 +38,7 @@ struct UserProfileView: View {
                         .frame(width: 120, height: 120)
                         .clipShape(Circle())
 
-                        VStack(spacing: 8) {
+                        VStack(spacing: Spacing.sm) {
                             Text(user.fullName)
                                 .font(.title)
                                 .fontWeight(.bold)
@@ -54,7 +54,7 @@ struct UserProfileView: View {
                                     .font(.body)
                                     .foregroundColor(.secondary)
                                     .multilineTextAlignment(.center)
-                                    .padding(.horizontal)
+                                    .padding(.horizontal, Spacing.lg)
                             }
                         }
 
@@ -65,27 +65,27 @@ struct UserProfileView: View {
                                 }
                             }
                             .buttonStyle(.borderedProminent)
-                            .tint(isFollowing ? .secondary : .blue)
+                            .tint(isFollowing ? .secondary : AppColors.accentPrimary)
                             .disabled(isLoading)
                         }
                     }
-                    .padding()
+                    .padding(Spacing.lg)
 
                     // Recent Rides
                     Text("Recent Rides")
                         .font(.title2)
                         .fontWeight(.bold)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal)
+                        .padding(.horizontal, Spacing.lg)
 
                     if currentUser != nil {
                         if isLoading {
                             let _ = print("🔵 Rendering: Loading spinner")
                             ProgressView("Loading rides...")
-                                .padding()
+                                .padding(Spacing.lg)
                         } else if posts.isEmpty {
                             let _ = print("🔵 Rendering: Empty state (no rides)")
-                            VStack(spacing: 16) {
+                            VStack(spacing: Spacing.lg) {
                                 Image(systemName: "bicycle")
                                     .font(.system(size: 40))
                                     .foregroundColor(.gray)
@@ -95,10 +95,10 @@ struct UserProfileView: View {
                                     .font(.subheadline)
                                     .foregroundColor(.secondary)
                             }
-                            .padding()
+                            .padding(Spacing.lg)
                         } else {
                             let _ = print("🔵 Rendering: \(posts.count) ride cards")
-                            LazyVStack(spacing: 16) {
+                            LazyVStack(spacing: Spacing.lg) {
                                 ForEach($posts) { $post in
                                     FeedCardView(
                                         post: $post,
@@ -107,7 +107,7 @@ struct UserProfileView: View {
                                     )
                                 }
                             }
-                            .padding(.horizontal)
+                            .padding(.horizontal, Spacing.lg)
                         }
                     }
 

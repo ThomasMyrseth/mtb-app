@@ -16,9 +16,25 @@ EUROPE_BOUNDS = {
     "east": 45.0
 }
 
+NORWAY_BOUNDS = {
+    "south": 57.8,
+    "west": 4.0,
+    "north": 71.5,
+    "east": 31.5
+}
+
+OSLO_BBOX = {
+    'south': 59.75,
+    'west': 10.4,
+    'north': 60.1,
+    'east': 11.0
+}
+
 # Tile size in degrees (1° ≈ 111km)
 LAT_STEP = 1.0
 LON_STEP = 1.0
+
+MIN_TRAIL_LENGTH_METERS = 1000  # minimum trail length to consider
 
 REQUEST_DELAY = 1.0  # seconds between requests (important for OSM)
 
@@ -30,7 +46,7 @@ def frange(start, stop, step):
         start += step
 
 
-def sync_tile_with_retry(south, west, north, east, max_retries=5):
+def sync_tile_with_retry(south, west, north, east, max_retries=5, min_trail_length_meters=MIN_TRAIL_LENGTH_METERS):
     delay = 5  # seconds
 
     for attempt in range(1, max_retries + 1):
@@ -40,7 +56,8 @@ def sync_tile_with_retry(south, west, north, east, max_retries=5):
                 "west": west,
                 "north": north,
                 "east": east
-            }
+            },
+            "min_trail_length_meters": min_trail_length_meters
         }, headers=HEADERS)
 
         if response.status_code == 200:
@@ -62,9 +79,9 @@ def sync_tile_with_retry(south, west, north, east, max_retries=5):
     print(f"❌ Tile failed permanently [{south},{west}]")
     return False
 
-def sync_europe():
-    lat_ranges = list(frange(EUROPE_BOUNDS["south"], EUROPE_BOUNDS["north"], LAT_STEP))
-    lon_ranges = list(frange(EUROPE_BOUNDS["west"], EUROPE_BOUNDS["east"], LON_STEP))
+def sync_area(bounds=EUROPE_BOUNDS, min_trail_length_meters=MIN_TRAIL_LENGTH_METERS):
+    lat_ranges = list(frange(bounds["south"], bounds["north"], LAT_STEP))
+    lon_ranges = list(frange(bounds["west"], bounds["east"], LON_STEP))
 
     total_tiles = len(lat_ranges) * len(lon_ranges)
     current = 1
@@ -75,11 +92,11 @@ def sync_europe():
             east = min(west + LON_STEP, EUROPE_BOUNDS["east"])
 
             print(f"📦 Tile {current}/{total_tiles}")
-            sync_tile(south, west, north, east)
+            sync_tile_with_retry(south, west, north, east, min_trail_length_meters=min_trail_length_meters)
             current += 1
 
             time.sleep(REQUEST_DELAY)
 
 
 if __name__ == "__main__":
-    sync_europe()
+    sync_area(NORWAY_BOUNDS, MIN_TRAIL_LENGTH_METERS)

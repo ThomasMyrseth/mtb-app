@@ -295,6 +295,57 @@ def getAllRidesEver():
         return {}
     
 
+def get_rides_for_heatmap(lng: float, lat: float, distance: float, limit: int = 50) -> List[Dict]:
+    """
+    Lightweight ride data for heatmap visualization.
+    Returns only ride_id and coordinates with speed - no user info or trails.
+    Server-side downsampling (every 5th point) to reduce payload size.
+
+    Args:
+        lng: Longitude of the center point
+        lat: Latitude of the center point
+        distance: Distance in meters
+        limit: Maximum number of rides to return (default 50)
+
+    Returns:
+        List of dicts with ride_id and coordinates [[lng, lat, speed], ...]
+    """
+    supabase = get_supabase()
+    try:
+        # Use existing RPC but limit results
+        result = supabase.rpc('get_rides_within_distance', {
+            'start_lat': lat,
+            'start_lng': lng,
+            'distance_meters': distance
+        }).limit(limit).execute()
+
+        rides = []
+        for raw in result.data or []:
+            ride_data = raw.get('ride_data', [])
+
+            # Downsample and extract only needed fields (every 5th point)
+            downsampled = []
+            for i, point in enumerate(ride_data):
+                if i % 5 == 0:
+                    lng_val = point.get('longitude')
+                    lat_val = point.get('latitude')
+                    speed = point.get('speed', 0)
+                    if lng_val is not None and lat_val is not None:
+                        downsampled.append([lng_val, lat_val, speed])
+
+            if downsampled:
+                rides.append({
+                    'ride_id': raw['id'],
+                    'coordinates': downsampled  # [[lng, lat, speed], ...]
+                })
+
+        return rides
+
+    except Exception as e:
+        logging.error(f"Error getting heatmap rides: {e}")
+        return []
+
+
 def get_public_rides_within_distance(lng: float, lat: float, distance: float) -> List[Dict]:
     """
     Fetch public rides within a certain distance from a point.

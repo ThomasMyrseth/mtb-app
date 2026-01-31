@@ -13,7 +13,10 @@ struct ContentView: View {
 
     var body: some View {
         Group {
-            if authService.isAuthenticated {
+            if authService.isLoading {
+                // Show loading screen while checking authentication
+                LoadingView()
+            } else if authService.isAuthenticated {
                 MainTabView()
             } else {
                 AuthenticationView()
@@ -63,7 +66,7 @@ struct MainTabView: View {
                 }
                 .tag(5)
         }
-        .accentColor(.blue)
+        .accentColor(AppColors.accentPrimary)
     }
 }
 

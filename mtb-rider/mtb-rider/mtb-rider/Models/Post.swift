@@ -1,6 +1,6 @@
 import Foundation
 
-struct Post: Codable, Identifiable, Equatable {
+struct Post: Codable, Identifiable {
     var id: String { ride.id }
     let ride: Ride
     let rideData: [RideData]

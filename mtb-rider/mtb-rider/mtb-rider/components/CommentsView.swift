@@ -13,10 +13,10 @@ struct CommentsView: View {
     @State var myNewComment: String = ""
 
     var body: some View {
-        VStack {
+        VStack(spacing: Spacing.sm) {
             ForEach($post.comments) { $comment in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    HStack(spacing: Spacing.xs) {
                         Text("\(comment.userName)")
                             .font(.caption.bold())
                         Spacer()
@@ -27,18 +27,19 @@ struct CommentsView: View {
                     Text(comment.comment)
                         .font(.body)
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, Spacing.xs)
             }
 
-            HStack {
+            HStack(spacing: Spacing.sm) {
                 TextField("New Comment", text: $myNewComment)
                     .textFieldStyle(RoundedBorderTextFieldStyle())
                 Button(action: addComment) {
                     Text("Send")
                 }
                 .disabled(myNewComment.trimmingCharacters(in: .whitespaces).isEmpty)
+                .foregroundColor(.primary)
             }
-            .padding()
+            .padding(Spacing.lg)
         }
     }
 

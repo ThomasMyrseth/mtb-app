@@ -112,6 +112,11 @@ MarkupSafe==3.0.2
 overpy==0.7
 uritemplate==4.2.0
 
+# ================================
+# Image Processing (for tile rendering)
+# ================================
+Pillow==11.2.1
+
 
 # ================================
 # Laucnhing on cloud platforms

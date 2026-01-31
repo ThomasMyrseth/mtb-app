@@ -1,12 +1,24 @@
-from flask import request, jsonify, Blueprint
-from flask import request, jsonify
+from flask import request, jsonify, Blueprint, Response
 import logging
+import math
+import io
 from auth.requireSupabaseAuth import requireSupabaseAuth
 
 from db.rides.getRides import getMyRides
 from services.trailDetectionService import TrailDetectionService
+from db.rides.rideOperations import RideOperations
+
+try:
+    from PIL import Image, ImageDraw
+    PIL_AVAILABLE = True
+except ImportError:
+    PIL_AVAILABLE = False
+    print("Warning: Pillow not installed, ride tile rendering will be unavailable")
 
 ride = Blueprint('ride', __name__, url_prefix='/ride')
+
+# Ride color for tile rendering (blue - distinct from trail difficulty colors)
+RIDE_COLOR = (66, 133, 244)
 
 @ride.route('/my-rides', methods=['GET'])
 @requireSupabaseAuth
@@ -60,6 +72,7 @@ def syncRidesRoute():
         ride_json_str = request.form.get("ride")
         ride_data_json_str = request.form.get("rideData")
         dont_ask_to_upload_new_trail = request.form.get("dontAskToUploadNewTrail", "false").lower() == "true"
+        print("dont ask to upload new trail:", dont_ask_to_upload_new_trail)
 
         # Validate required fields
         if not ride_json_str:
@@ -133,7 +146,92 @@ def syncRidesRoute():
     
 
 
-from db.rides.getRides import get_public_rides_within_distance
+from db.rides.getRides import get_public_rides_within_distance, get_rides_for_heatmap
+
+
+@ride.route('/heatmap', methods=['GET'])
+@requireSupabaseAuth
+def get_heatmap_data():
+    """
+    Combined endpoint for heatmap visualization.
+    Returns both lightweight ride coordinates AND trails in a single request.
+
+    Query parameters:
+    - lng: longitude (required)
+    - lat: latitude (required)
+    - distance: distance in meters (optional, default: 10000)
+    - limit: max rides to return (optional, default: 50)
+    """
+    try:
+        lng = request.args.get('lng', type=float)
+        lat = request.args.get('lat', type=float)
+
+        if lng is None or lat is None:
+            return jsonify({
+                "success": False,
+                "message": "lng and lat parameters are required"
+            }), 400
+
+        distance = int(request.args.get('distance', 10000))
+        limit = int(request.args.get('limit', 50))
+
+        # Validate parameters
+        if distance <= 0 or distance > 100000:
+            return jsonify({
+                "success": False,
+                "message": "distance must be between 1 and 100000 meters"
+            }), 400
+
+        if limit <= 0 or limit > 100:
+            return jsonify({
+                "success": False,
+                "message": "limit must be between 1 and 100"
+            }), 400
+
+        print(f"Fetching heatmap data near [{lng}, {lat}] within {distance}m, limit {limit}")
+
+        # Get lightweight ride data
+        rides = get_rides_for_heatmap(lng, lat, distance, limit)
+
+        # Get trails in the same area
+        trails_data = TrailOperations.get_trails_within_distance(
+            lng=lng,
+            lat=lat,
+            distance_meters=distance
+        )
+
+        # Return only needed fields for map display
+        trails = [{
+            'id': trail['id'],
+            'name': trail['name'],
+            'description': trail.get('description', ''),
+            'difficulty': trail.get('difficulty', 'unknown'),
+            'style': trail.get('style', 'unknown'),
+            'coordinates': trail.get('coordinates', []),
+            'ridden_by': trail.get('ridden_by', []),
+            'created_at': trail.get('created_at', ''),
+            'created_by': trail.get('created_by', ''),
+            'distance_from_start': trail.get('distance_from_start', 0)
+        } for trail in trails_data]
+
+        print(f"Returning {len(rides)} rides and {len(trails)} trails for heatmap")
+        return jsonify({
+            "success": True,
+            "rides": rides,
+            "trails": trails,
+            "search_center": {"lng": lng, "lat": lat},
+            "search_radius_meters": distance
+        }), 200
+
+    except Exception as e:
+        logging.error(f"Error fetching heatmap data at [{lng}, {lat}]: {e}")
+        return jsonify({
+            "success": False,
+            "message": "Error fetching heatmap data",
+            "error": str(e)
+        }), 500
+
+
 @ride.route('/nearby', methods=['GET'])
 @requireSupabaseAuth  
 def get_nearby_rides():
@@ -188,3 +286,132 @@ def get_nearby_rides():
             "message": "Error fetching nearby trails",
             "error": str(e)
         }), 500
+
+
+# ============================================================================
+# TILE RENDERING ENDPOINTS
+# ============================================================================
+
+def tile_to_lat_lng(z: int, x: int, y: int):
+    """Convert tile coordinates to lat/lng bounding box"""
+    n = 2.0 ** z
+    lon_min = x / n * 360.0 - 180.0
+    lon_max = (x + 1) / n * 360.0 - 180.0
+    lat_max = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / n))))
+    lat_min = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (y + 1) / n))))
+    return lat_min, lon_min, lat_max, lon_max
+
+
+def lat_lng_to_tile_pixel(lat: float, lng: float, z: int, x: int, y: int, tile_size: int = 256):
+    """Convert lat/lng to pixel coordinates within a tile"""
+    lat_min, lon_min, lat_max, lon_max = tile_to_lat_lng(z, x, y)
+    px = (lng - lon_min) / (lon_max - lon_min) * tile_size
+    py = (lat_max - lat) / (lat_max - lat_min) * tile_size
+    return px, py
+
+
+def parse_wkt_linestring(wkt: str):
+    """Parse WKT LINESTRING to list of (lng, lat) tuples"""
+    if not wkt or not wkt.startswith('LINESTRING'):
+        return []
+
+    try:
+        coords_str = wkt.replace('LINESTRING(', '').replace(')', '')
+        coords = []
+        for point in coords_str.split(','):
+            parts = point.strip().split(' ')
+            if len(parts) >= 2:
+                lng, lat = float(parts[0]), float(parts[1])
+                coords.append((lng, lat))
+        return coords
+    except Exception as e:
+        print(f"Error parsing WKT: {e}")
+        return []
+
+
+@ride.route('/tiles/<int:z>/<int:x>/<int:y>.png', methods=['GET'])
+def get_ride_tile(z, x, y):
+    """
+    Get a PNG tile with ride overlays rendered.
+    Uses server-side rendering with Pillow.
+
+    URL: /ride/tiles/{z}/{x}/{y}.png
+
+    Returns:
+        PNG image (256x256) with rides rendered
+    """
+    if not PIL_AVAILABLE:
+        return jsonify({
+            "success": False,
+            "message": "Tile rendering unavailable - Pillow not installed"
+        }), 503
+
+    # Validate zoom level
+    if z < 8 or z > 18:
+        return jsonify({
+            "success": False,
+            "message": "Zoom level must be between 8 and 18"
+        }), 400
+
+    try:
+        # Get rides intersecting this tile
+        rides_data = RideOperations.get_rides_in_tile(z, x, y)
+
+        # Create transparent tile
+        tile_size = 256
+        img = Image.new('RGBA', (tile_size, tile_size), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+
+        # Calculate line width based on zoom level
+        if z <= 10:
+            line_width = 2
+        elif z <= 13:
+            line_width = 3
+        elif z <= 15:
+            line_width = 4
+        else:
+            line_width = 5
+
+        # Draw each ride
+        for ride_record in rides_data:
+            geom_wkt = ride_record.get('geom_wkt')
+            if not geom_wkt:
+                continue
+
+            # Parse WKT geometry
+            coords = parse_wkt_linestring(geom_wkt)
+            if len(coords) < 2:
+                continue
+
+            # Convert to pixel coordinates
+            pixel_coords = []
+            for lng, lat in coords:
+                px, py = lat_lng_to_tile_pixel(lat, lng, z, x, y, tile_size)
+                pixel_coords.append((px, py))
+
+            # Use ride color (blue - distinct from trail difficulty colors)
+            color_rgba = RIDE_COLOR + (150,)  # Add alpha (semi-transparent for layer visibility)
+
+            # Draw the ride line
+            if len(pixel_coords) >= 2:
+                draw.line(pixel_coords, fill=color_rgba, width=line_width, joint='curve')
+
+        # Save to bytes
+        img_bytes = io.BytesIO()
+        img.save(img_bytes, format='PNG', optimize=True)
+        img_bytes.seek(0)
+
+        # Return with cache headers
+        response = Response(img_bytes.getvalue(), mimetype='image/png')
+        response.headers['Cache-Control'] = 'public, max-age=3600'  # 1 hour cache
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+
+    except Exception as e:
+        logging.error(f"Error generating ride tile z={z}, x={x}, y={y}: {e}")
+        # Return empty transparent tile on error
+        img = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
+        img_bytes = io.BytesIO()
+        img.save(img_bytes, format='PNG')
+        img_bytes.seek(0)
+        return Response(img_bytes.getvalue(), mimetype='image/png')

@@ -2,3 +2,30 @@ __pycache__
 .env
 venv
 .git
+
+
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Git
+.git/
+.gitignore
+
+# Node (if any)
+node_modules/
+
+*/Norway_OSM.pbf
+
+# OS junk
+.DS_Store
+
+# Logs & temp
+*.log
+tmp/
+.cache/
+
+# Tests & local data
+tests/
+data/

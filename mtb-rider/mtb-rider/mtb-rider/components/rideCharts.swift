@@ -45,10 +45,9 @@ struct RideChart: View {
                     x: .value("Time (minutes)", point.time.timeIntervalSince(startTime) / 60.0),
                     y: .value("Altitude", point.altitude)
                 )
-                .foregroundStyle(.blue)
                 .symbol(.circle)
+                .foregroundStyle(by: .value("Metric", "Altitude (m)"))
             }
-            .foregroundStyle(by: .value("Metric", "Altitude (m)"))
 
             // Speed line
             ForEach(speedData) { point in
@@ -56,11 +55,14 @@ struct RideChart: View {
                     x: .value("Time (minutes)", point.time.timeIntervalSince(startTime) / 60.0),
                     y: .value("Speed", point.speed * 3.6) // m/s → km/h
                 )
-                .foregroundStyle(.green)
                 .symbol(.square)
+                .foregroundStyle(by: .value("Metric", "Speed (km/h)"))
             }
-            .foregroundStyle(by: .value("Metric", "Speed (km/h)"))
         }
+        .chartForegroundStyleScale([
+            "Altitude (m)": AppColors.accentSecondary,
+            "Speed (km/h)": AppColors.accentPrimary
+        ])
         .chartXAxis {
             AxisMarks(position: .bottom)
         }

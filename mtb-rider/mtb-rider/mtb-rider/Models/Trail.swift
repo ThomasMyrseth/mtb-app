@@ -1,7 +1,8 @@
 import Foundation
 import CoreLocation
+import MapKit
 
-struct Trail: Codable, Identifiable, Equatable {
+struct Trail: Codable, Identifiable {
     let id: UUID
     let createdAt: Date
     let createdBy: UUID
@@ -13,6 +14,8 @@ struct Trail: Codable, Identifiable, Equatable {
     var coordinates: [[Double]]
     let riddenBy: [UUID]
     let ridesAtTrail: [RideAtTrail]?
+    let rideCount: Int
+    let mapRect: MKMapRect
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -26,6 +29,7 @@ struct Trail: Codable, Identifiable, Equatable {
         case coordinates
         case riddenBy = "ridden_by"
         case ridesAtTrail = "rides_at_trail"
+        case rideCount = "ride_count"
     }
 
     // Custom decoder to handle coordinates that come as either string or array
@@ -71,12 +75,13 @@ struct Trail: Codable, Identifiable, Equatable {
         
         // Remaining properties
         self.description = try container.decode(String.self, forKey: .description)
-        self.difficulty = try container.decode(String.self, forKey: .difficulty)
-        self.style = try container.decode(String.self, forKey: .style)
+        self.difficulty = try container.decodeIfPresent(String.self, forKey: .difficulty) ?? "unknown"
+        self.style = try container.decodeIfPresent(String.self, forKey: .style) ?? "unknown"
         self.distanceFromStart = try container.decodeIfPresent(Double.self, forKey: .distanceFromStart) ?? 0.0
         self.name = try container.decode(String.self, forKey: .name)
         self.riddenBy = try container.decodeIfPresent([UUID].self, forKey: .riddenBy) ?? []
         self.ridesAtTrail = try container.decodeIfPresent([RideAtTrail].self, forKey: .ridesAtTrail)
+        self.rideCount = try container.decodeIfPresent(Int.self, forKey: .rideCount) ?? 0
         // Handle coordinates that can be either string or array
         if let coordinatesString = try? container.decode(String.self, forKey: .coordinates) {
             // Try to parse JSON string into coordinate array
@@ -94,20 +99,25 @@ struct Trail: Codable, Identifiable, Equatable {
             // Try to decode as array directly
             self.coordinates = try container.decodeIfPresent([[Double]].self, forKey: .coordinates) ?? []
         }
+        
+        self.mapRect = Self.computeMapRect(from: self.coordinates)
     }
 
     // Regular initializer for creating trails
-    init(id: UUID = UUID(),
-         createdAt: Date = Date(),
-         createdBy: UUID = UUID(),
-         description: String,
-         difficulty: String,
-         distanceFromStart: Double,
-         name: String,
-         style: String,
-         coordinates: [[Double]],
-         riddenBy: [UUID] = [],
-         ridesAtTrail: [RideAtTrail]? = nil) {
+    init(
+        id: UUID = UUID(),
+        createdAt: Date = Date(),
+        createdBy: UUID = UUID(),
+        description: String,
+        difficulty: String,
+        distanceFromStart: Double,
+        name: String,
+        style: String,
+        coordinates: [[Double]],
+        riddenBy: [UUID] = [],
+        ridesAtTrail: [RideAtTrail]? = nil,
+        rideCount: Int = 0
+    ) {
         self.id = id
         self.createdAt = createdAt
         self.createdBy = createdBy
@@ -119,6 +129,37 @@ struct Trail: Codable, Identifiable, Equatable {
         self.coordinates = coordinates
         self.riddenBy = riddenBy
         self.ridesAtTrail = ridesAtTrail
+        self.rideCount = rideCount
+        self.mapRect = Self.computeMapRect(from: coordinates)
+    }
+    
+    private static func computeMapRect(from coordinates: [[Double]]) -> MKMapRect {
+        guard !coordinates.isEmpty else { return .null }
+
+        var minLat = Double.greatestFiniteMagnitude
+        var maxLat = -Double.greatestFiniteMagnitude
+        var minLon = Double.greatestFiniteMagnitude
+        var maxLon = -Double.greatestFiniteMagnitude
+
+        for coord in coordinates where coord.count >= 2 {
+            let lon = coord[0]
+            let lat = coord[1]
+
+            minLat = min(minLat, lat)
+            maxLat = max(maxLat, lat)
+            minLon = min(minLon, lon)
+            maxLon = max(maxLon, lon)
+        }
+
+        let sw = MKMapPoint(CLLocationCoordinate2D(latitude: minLat, longitude: minLon))
+        let ne = MKMapPoint(CLLocationCoordinate2D(latitude: maxLat, longitude: maxLon))
+
+        return MKMapRect(
+            x: min(sw.x, ne.x),
+            y: min(sw.y, ne.y),
+            width: abs(ne.x - sw.x),
+            height: abs(ne.y - sw.y)
+        )
     }
 }
 
@@ -155,6 +196,21 @@ extension Trail {
         ]
     )
 }
+
+
+extension Trail {
+    var centroidLocation: CLLocation? {
+        guard !coordinates.isEmpty else { return nil }
+
+        let (latSum, lonSum) = coordinates.reduce((0.0, 0.0)) {
+            ($0.0 + $1[1], $0.1 + $1[0]) // [lon, lat]
+        }
+
+        let count = Double(coordinates.count)
+        return CLLocation(latitude: latSum / count, longitude: lonSum / count)
+    }
+}
+
 
 enum TrailDifficulty: String, CaseIterable {
     case beginner = "beginner"
@@ -203,3 +259,5 @@ enum TrailStyle: String, CaseIterable {
         }
     }
 }
+
+

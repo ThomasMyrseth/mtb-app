@@ -116,17 +116,29 @@ class RidesAtTrailsOperations:
         """
         supabase = get_supabase()
         try:
-            result = supabase.table('rides_at_trails') \
-                .select('ride_id, ride(*)') \
-                .in_('trail_id', trail_ids) \
-                .execute()
+            # Batch trail IDs to avoid URL length limits (50 IDs per batch)
+            batch_size = 50
+            all_rides = []
+            seen_ride_ids = set()
 
-            rides = []
-            for record in result.data:
-                if record.get('ride'):
-                    rides.append(record['ride'])
-                    
-            return rides
+            for i in range(0, len(trail_ids), batch_size):
+                batch = trail_ids[i:i + batch_size]
+
+                result = supabase.table('rides_at_trails') \
+                    .select('ride_id, ride(*)') \
+                    .in_('trail_id', batch) \
+                    .execute()
+
+                for record in result.data:
+                    if record.get('ride'):
+                        ride = record['ride']
+                        # Deduplicate rides (same ride can be on multiple trails)
+                        ride_id = ride.get('id')
+                        if ride_id and ride_id not in seen_ride_ids:
+                            seen_ride_ids.add(ride_id)
+                            all_rides.append(ride)
+
+            return all_rides
 
         except Exception as e:
             print(f"Error getting rides for trails {trail_ids}: {e}")

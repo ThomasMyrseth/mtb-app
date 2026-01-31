@@ -29,3 +29,9 @@ struct NearbyTrailsResponse: Codable {
         let lat: Double
     }
 }
+
+/// Response for /trails/at-point endpoint
+struct TrailAtPointResponse: Codable {
+    let success: Bool
+    let trail: Trail
+}

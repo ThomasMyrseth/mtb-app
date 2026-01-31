@@ -109,7 +109,7 @@ private struct LoadedLeaderBoardTrailView: View {
                                     .font(.title3)
                             } else {
                                 Image(systemName: "person.fill")
-                                    .foregroundColor(.blue)
+                                    .foregroundColor(AppColors.accentPrimary)
                             }
 
                             Text("Your Position:")
@@ -227,7 +227,7 @@ private struct LoadedLeaderBoardTrailView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
                             Image(systemName: "chart.xyaxis.line")
-                                .foregroundColor(.blue)
+                                .foregroundColor(AppColors.accentPrimary)
                             Text("Your Run")
                                 .font(.headline)
                             Spacer()
@@ -320,7 +320,7 @@ private struct BeTheFirstCard: View {
             VStack(spacing: 12) {
                 Image(systemName: "flag.checkered")
                     .font(.system(size: 50))
-                    .foregroundColor(.blue)
+                    .foregroundColor(AppColors.accentPrimary)
 
                 Text("Be the First!")
                     .font(.title2)
@@ -369,8 +369,8 @@ private struct BeTheFirstCard: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background(Color.blue.opacity(0.15))
-                    .foregroundColor(.blue)
+                    .background(AppColors.accentPrimary.opacity(0.15))
+                    .foregroundColor(AppColors.accentPrimary)
                     .cornerRadius(8)
                 }
             }
@@ -385,7 +385,7 @@ private struct BeTheFirstCard: View {
                         .foregroundColor(.secondary)
                 }
                 .padding()
-                .background(Color.blue.opacity(0.1))
+                .background(AppColors.accentPrimary.opacity(0.1))
                 .cornerRadius(10)
             }
             .padding(.horizontal)
