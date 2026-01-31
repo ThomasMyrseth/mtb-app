@@ -1,11 +1,20 @@
-from flask import request, jsonify, Blueprint
+from flask import request, jsonify, Blueprint, Response
 import logging
+import math
+import io
 from auth.requireSupabaseAuth import requireSupabaseAuth
 from serverRoutes import user
 from services.osmService import OSMService
 from db.trails.trailOperations import TrailOperations
 from services.trailDetectionService import TrailDetectionService
 from db.trails.ridesAtTrails import RidesAtTrailsOperations
+
+try:
+    from PIL import Image, ImageDraw
+    PIL_AVAILABLE = True
+except ImportError:
+    PIL_AVAILABLE = False
+    print("Warning: Pillow not installed, tile rendering will be unavailable")
 
 import json
 
@@ -614,5 +623,201 @@ def get_all_trail_names():
         return jsonify({
             "success": False,
             "message": "Error fetching trail names",
+            "error": str(e)
+        }), 500
+
+
+# ============================================================================
+# TILE RENDERING ENDPOINTS
+# ============================================================================
+
+# Difficulty color mapping (RGB tuples)
+DIFFICULTY_COLORS = {
+    'easy': (76, 175, 80),       # Green
+    'moderate': (255, 193, 7),   # Yellow/Amber
+    'hard': (244, 67, 54),       # Red
+    'expert': (156, 39, 176),    # Purple
+    'unknown': (158, 158, 158),  # Gray
+}
+
+def tile_to_lat_lng(z: int, x: int, y: int):
+    """Convert tile coordinates to lat/lng bounding box"""
+    n = 2.0 ** z
+    lon_min = x / n * 360.0 - 180.0
+    lon_max = (x + 1) / n * 360.0 - 180.0
+    lat_max = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / n))))
+    lat_min = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (y + 1) / n))))
+    return lat_min, lon_min, lat_max, lon_max
+
+def lat_lng_to_tile_pixel(lat: float, lng: float, z: int, x: int, y: int, tile_size: int = 256):
+    """Convert lat/lng to pixel coordinates within a tile"""
+    lat_min, lon_min, lat_max, lon_max = tile_to_lat_lng(z, x, y)
+
+    # Calculate pixel position
+    px = (lng - lon_min) / (lon_max - lon_min) * tile_size
+    py = (lat_max - lat) / (lat_max - lat_min) * tile_size
+
+    return px, py
+
+def parse_wkt_linestring(wkt: str):
+    """Parse WKT LINESTRING to list of (lng, lat) tuples"""
+    if not wkt or not wkt.startswith('LINESTRING'):
+        return []
+
+    # Extract coordinates from LINESTRING(lng lat, lng lat, ...)
+    try:
+        coords_str = wkt.replace('LINESTRING(', '').replace(')', '')
+        coords = []
+        for point in coords_str.split(','):
+            parts = point.strip().split(' ')
+            if len(parts) >= 2:
+                lng, lat = float(parts[0]), float(parts[1])
+                coords.append((lng, lat))
+        return coords
+    except Exception as e:
+        print(f"Error parsing WKT: {e}")
+        return []
+
+@trails.route('/tiles/<int:z>/<int:x>/<int:y>.png', methods=['GET'])
+def get_trail_tile(z, x, y):
+    """
+    Get a PNG tile with trail overlays rendered.
+    Uses server-side rendering with Pillow.
+
+    URL: /trails/tiles/{z}/{x}/{y}.png
+
+    Returns:
+        PNG image (256x256) with trails rendered
+    """
+    if not PIL_AVAILABLE:
+        return jsonify({
+            "success": False,
+            "message": "Tile rendering unavailable - Pillow not installed"
+        }), 503
+
+    # Validate zoom level
+    if z < 8 or z > 18:
+        return jsonify({
+            "success": False,
+            "message": "Zoom level must be between 8 and 18"
+        }), 400
+
+    try:
+        # Get trails intersecting this tile
+        trails_data = TrailOperations.get_trails_in_tile(z, x, y)
+
+        # Create transparent tile
+        tile_size = 256
+        img = Image.new('RGBA', (tile_size, tile_size), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+
+        # Calculate line width based on zoom level
+        if z <= 10:
+            line_width = 2
+        elif z <= 13:
+            line_width = 3
+        elif z <= 15:
+            line_width = 4
+        else:
+            line_width = 5
+
+        # Draw each trail
+        for trail in trails_data:
+            geom_wkt = trail.get('geom_wkt')
+            if not geom_wkt:
+                continue
+
+            # Parse WKT geometry
+            coords = parse_wkt_linestring(geom_wkt)
+            if len(coords) < 2:
+                continue
+
+            # Convert to pixel coordinates
+            pixel_coords = []
+            for lng, lat in coords:
+                px, py = lat_lng_to_tile_pixel(lat, lng, z, x, y, tile_size)
+                pixel_coords.append((px, py))
+
+            # Get color based on difficulty
+            difficulty = trail.get('difficulty', 'unknown')
+            color_rgb = DIFFICULTY_COLORS.get(difficulty, DIFFICULTY_COLORS['unknown'])
+            color_rgba = color_rgb + (200,)  # Add alpha
+
+            # Draw the trail line
+            if len(pixel_coords) >= 2:
+                draw.line(pixel_coords, fill=color_rgba, width=line_width, joint='curve')
+
+        # Save to bytes
+        img_bytes = io.BytesIO()
+        img.save(img_bytes, format='PNG', optimize=True)
+        img_bytes.seek(0)
+
+        # Return with cache headers
+        response = Response(img_bytes.getvalue(), mimetype='image/png')
+        response.headers['Cache-Control'] = 'public, max-age=3600'  # 1 hour cache
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+
+    except Exception as e:
+        logging.error(f"Error generating tile z={z}, x={x}, y={y}: {e}")
+        # Return empty transparent tile on error
+        img = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
+        img_bytes = io.BytesIO()
+        img.save(img_bytes, format='PNG')
+        img_bytes.seek(0)
+        return Response(img_bytes.getvalue(), mimetype='image/png')
+
+
+@trails.route('/at-point', methods=['GET'])
+@requireSupabaseAuth
+def get_trail_at_point():
+    """
+    Get the nearest trail to a point (for tap selection on map).
+
+    Query parameters:
+    - lat: latitude (required)
+    - lng: longitude (required)
+    - tolerance: search radius in meters (optional, default: 50)
+
+    Returns:
+        Trail data if found within tolerance, or 404 if no trail nearby
+    """
+    try:
+        lat = request.args.get('lat', type=float)
+        lng = request.args.get('lng', type=float)
+        tolerance = request.args.get('tolerance', 50.0, type=float)
+
+        if lat is None or lng is None:
+            return jsonify({
+                "success": False,
+                "message": "lat and lng parameters are required"
+            }), 400
+
+        # Validate tolerance
+        if tolerance <= 0 or tolerance > 1000:
+            return jsonify({
+                "success": False,
+                "message": "tolerance must be between 1 and 1000 meters"
+            }), 400
+
+        # Get nearest trail
+        trail = TrailOperations.get_trail_at_point(lat, lng, tolerance)
+
+        if not trail:
+            return jsonify({
+                "success": False,
+                "message": "No trail found within tolerance"
+            }), 404
+
+        return jsonify({
+            "success": True,
+            "trail": trail
+        }), 200
+
+    except Exception as e:
+        logging.error(f"Error getting trail at point lat={lat}, lng={lng}: {e}")
+        return jsonify({
+            "success": False,
+            "message": "Error finding trail at point",
             "error": str(e)
         }), 500

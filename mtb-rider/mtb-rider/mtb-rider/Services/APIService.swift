@@ -617,6 +617,27 @@ class APIService: ObservableObject {
 
         return response
     }
+
+    /// Fetch the nearest trail to a point (for tap selection on map tiles)
+    /// - Parameters:
+    ///   - lat: Latitude of the tap point
+    ///   - lng: Longitude of the tap point
+    ///   - tolerance: Search radius in meters (default 50m)
+    /// - Returns: Trail if found within tolerance, nil otherwise
+    func fetchTrailAtPoint(lat: Double, lng: Double, tolerance: Double = 50.0) async throws -> Trail? {
+        let endpoint = "/trails/at-point?lat=\(lat)&lng=\(lng)&tolerance=\(tolerance)"
+
+        do {
+            let response = try await makeRequest(
+                endpoint: endpoint,
+                responseType: TrailAtPointResponse.self
+            )
+            return response.trail
+        } catch APIError.notFound {
+            // No trail found within tolerance - this is expected
+            return nil
+        }
+    }
     
     func fetchTrailLeaderboardInfo(trailId: String, limit: Int = 100, policy: CachePolicy = .cached) async throws -> LeaderboardTrailInfo {
 

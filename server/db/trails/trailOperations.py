@@ -506,3 +506,70 @@ class TrailOperations:
         except Exception as e:
             print(f"Error getting trail IDs and names: {e}")
             return []
+
+    @staticmethod
+    def get_trails_in_tile(z: int, x: int, y: int) -> List[Dict[str, Any]]:
+        """
+        Get trails that intersect with a tile's bounding box.
+        Uses the PostGIS function get_trails_in_tile.
+
+        Args:
+            z: Tile zoom level
+            x: Tile X coordinate
+            y: Tile Y coordinate
+
+        Returns:
+            List of trails with geometry in WKT format
+        """
+        supabase = get_supabase()
+        try:
+            result = supabase.rpc('get_trails_in_tile', {
+                'tile_z': z,
+                'tile_x': x,
+                'tile_y': y
+            }).execute()
+
+            return result.data if result.data else []
+
+        except Exception as e:
+            print(f"Error getting trails in tile z={z}, x={x}, y={y}: {e}")
+            return []
+
+    @staticmethod
+    def get_trail_at_point(lat: float, lng: float, tolerance_meters: float = 50.0) -> Optional[Dict[str, Any]]:
+        """
+        Get the nearest trail to a point within a tolerance.
+        Uses the PostGIS function get_trail_at_point.
+
+        Args:
+            lat: Latitude of the point
+            lng: Longitude of the point
+            tolerance_meters: Search radius in meters (default 50m)
+
+        Returns:
+            Trail data or None if no trail found within tolerance
+        """
+        supabase = get_supabase()
+        try:
+            result = supabase.rpc('get_trail_at_point', {
+                'p_lat': lat,
+                'p_lng': lng,
+                'p_tolerance_meters': tolerance_meters
+            }).execute()
+
+            if result.data and len(result.data) > 0:
+                trail = result.data[0]
+                # Parse coordinates if needed
+                if trail.get('coordinates'):
+                    if isinstance(trail['coordinates'], str):
+                        try:
+                            trail['coordinates'] = json.loads(trail['coordinates'])
+                        except json.JSONDecodeError:
+                            trail['coordinates'] = []
+                return trail
+
+            return None
+
+        except Exception as e:
+            print(f"Error getting trail at point lat={lat}, lng={lng}: {e}")
+            return None
