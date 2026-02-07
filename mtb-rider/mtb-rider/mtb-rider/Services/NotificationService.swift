@@ -9,6 +9,7 @@ import Foundation
 
 extension Notification.Name {
     static let invalidateAllCaches = Notification.Name("invalidateAllCaches")
+    static let tileLoadingStatusChanged = Notification.Name("tileLoadingStatusChanged")
 }
 
 /// Central cache manager that coordinates clearing all app caches

@@ -54,7 +54,14 @@ class TrailTileOverlay: MKTileOverlay {
         var request = URLRequest(url: url)
         request.cachePolicy = .returnCacheDataElseLoad
 
+        DispatchQueue.main.async {
+            TileLoadingManager.shared.increment()
+        }
+
         Self.cachedSession.dataTask(with: request) { data, _, error in
+            DispatchQueue.main.async {
+                TileLoadingManager.shared.decrement()
+            }
             result(data, error)
         }.resume()
     }

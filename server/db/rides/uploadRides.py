@@ -181,11 +181,6 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
         print(f"Error linking ride to trails: {e}")
         raise Exception(f"Error linking ride to trails: {e}")
 
-    # Build geometry from ride_data points for tile rendering
-    try:
-        from db.rides.rideOperations import RideOperations
-        RideOperations.build_ride_geometry(ride.get("id"))
-        print(f"Successfully built geometry for ride {ride.get('id')}")
-    except Exception as e:
-        logging.warning(f"Failed to build geometry for ride {ride.get('id')}: {e}")
-        # Don't raise - geometry is optional, ride upload should still succeed
+    # Note: Ride geometry is now built automatically via database trigger
+    # (trigger_build_ride_geometry) which fires AFTER ride_data insert
+    print(f"Ride {ride.get('id')} uploaded - geometry will be built by database trigger")

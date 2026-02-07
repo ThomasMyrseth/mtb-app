@@ -692,7 +692,7 @@ DIFFICULTY_COLORS = {
     'moderate': (255, 193, 7),   # Yellow/Amber
     'hard': (244, 67, 54),       # Red
     'expert': (139, 0, 0),     # Dark Red
-    'unknown': (240, 248, 255),  # Alice Blue
+    'unknown': (66, 133, 244),  # sky/Google-ish blue
 }
 
 def tile_to_lat_lng(z: int, x: int, y: int):
@@ -780,11 +780,13 @@ def get_trail_tile(z, x, y):
         for trail in trails_data:
             geom_wkt = trail.get('geom_wkt')
             if not geom_wkt:
+                print(f"Trail {trail.get('id')} has no geometry")
                 continue
 
             # Parse WKT geometry
             coords = parse_wkt_linestring(geom_wkt)
             if len(coords) < 2:
+                print("trail has less than 2 coordinates")
                 continue
 
             # Convert to pixel coordinates

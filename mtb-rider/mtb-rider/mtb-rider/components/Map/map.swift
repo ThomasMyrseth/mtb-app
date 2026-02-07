@@ -103,6 +103,9 @@ final class MapViewModel: ObservableObject {
     /// Current tracking mode
     @Published var userTrackingMode: MKUserTrackingMode = .none
 
+    /// Whether tiles (rides/trails) are currently loading
+    @Published var isTilesLoading: Bool = false
+
     // MARK: - Private Properties
 
     private let locationManager = NewLocationManager.shared
@@ -143,6 +146,16 @@ final class MapViewModel: ObservableObject {
                  print("Initial location received, centered map on user and set tracking mode to .follow")
              }
              .store(in: &cancellables)
+
+        // Subscribe to tile loading notifications
+        NotificationCenter.default.publisher(for: .tileLoadingStatusChanged)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] notification in
+                if let isLoading = notification.userInfo?["isLoading"] as? Bool {
+                    self?.isTilesLoading = isLoading
+                }
+            }
+            .store(in: &cancellables)
     }
 
     // MARK: - Public Methods
@@ -276,7 +289,8 @@ struct MapView: View {
                 userLocation: viewModel.currentLocation,
                 tileServerURL: viewModel.getTileServerURL(),
                 showTrails: viewModel.showTrails,
-                showRides: viewModel.showRides
+                showRides: viewModel.showRides,
+                shouldTrackUser: .constant(viewModel.userTrackingMode != .none)
             )
             .ignoresSafeArea()
 
@@ -318,18 +332,54 @@ struct MapView: View {
             if viewModel.isLoadingTrail {
                 VStack {
                     Spacer()
-                    HStack {
+                    HStack(spacing: 12) {
                         ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                            .progressViewStyle(CircularProgressViewStyle(tint: .primary))
                         Text("Finding trail...")
-                            .foregroundColor(.white)
-                            .font(.caption)
+                            .foregroundColor(.primary)
+                            .font(.subheadline)
+                            .fontWeight(.medium)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .fill(.ultraThinMaterial)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .stroke(.white.opacity(0.25), lineWidth: 1)
+                    )
+                    .shadow(color: .black.opacity(0.1), radius: 10, x: 0, y: 5)
+                    .padding(.bottom, 100)
+                }
+            }
+            
+            // Tile loading indicator
+            if viewModel.isTilesLoading {
+                VStack {
+                    HStack(spacing: 12) {
+                        ProgressView()
+                            .progressViewStyle(CircularProgressViewStyle(tint: .primary))
+                            .scaleEffect(0.8)
+                        Text("Loading tiles...")
+                            .foregroundColor(.primary)
+                            .font(.system(size: 14, weight: .medium))
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(Color.black.opacity(0.7))
-                    .cornerRadius(20)
-                    .padding(.bottom, 100)
+                    .padding(.vertical, 10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 15, style: .continuous)
+                            .fill(.ultraThinMaterial)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 15, style: .continuous)
+                            .stroke(.white.opacity(0.25), lineWidth: 1)
+                    )
+                    .shadow(color: .black.opacity(0.1), radius: 5, x: 0, y: 3)
+                    .padding(.top, 160) // Position it below the layer controls
+                    
+                    Spacer()
                 }
             }
         }

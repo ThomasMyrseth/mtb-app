@@ -50,7 +50,15 @@ class RideTileOverlay: MKTileOverlay {
     override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, Error?) -> Void) {
         let url = self.url(forTilePath: path)
 
+        DispatchQueue.main.async {
+            TileLoadingManager.shared.increment()
+        }
+
         Self.cachedSession.dataTask(with: url) { data, response, error in
+            DispatchQueue.main.async {
+                TileLoadingManager.shared.decrement()
+            }
+            
             if let error = error {
                 result(nil, error)
                 return

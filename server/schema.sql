@@ -1251,7 +1251,127 @@ $$;
 ALTER FUNCTION "public"."get_trails_within_distance"("start_lng" double precision, "start_lat" double precision, "distance_meters" integer) OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."remove_like"("liked_by_user_id" "text", "liked_post_ride_id" "text") RETURNS "void"
+    LANGUAGE "plpgsql"
+    AS $$
+BEGIN
+    -- Insert the new like
+    DELETE FROM likes
+    WHERE likes.liked_by = liked_by_user_id
+    AND likes.ride_id = liked_post_ride_id;
 
+    -- Increment the like counter
+    UPDATE ride
+    SET likes = likes - 1
+    WHERE ride.id = liked_post_ride_id;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."remove_like"("liked_by_user_id" "text", "liked_post_ride_id" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."search_users"("q" "text", "lim" integer DEFAULT 10) RETURNS TABLE("id" "text", "firstname" "text", "lastname" "text")
+    LANGUAGE "sql" STABLE
+    AS $$
+  SELECT id, firstname, lastname
+  FROM users
+  WHERE fullname ILIKE '%' || q || '%'
+  ORDER BY similarity(fullname, q) DESC
+  LIMIT lim;
+$$;
+
+
+ALTER FUNCTION "public"."search_users"("q" "text", "lim" integer) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."sync_trail_geom_from_coordinates"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    AS $$
+DECLARE
+  point_list text[];
+  i integer;
+  coord jsonb;
+BEGIN
+  -- Handle NULL or invalid coordinates by clearing geometry
+  IF NEW.coordinates IS NULL OR jsonb_typeof(NEW.coordinates) != 'array' OR jsonb_array_length(NEW.coordinates) < 2 THEN
+    NEW.geom := NULL;
+    NEW.geom_z10 := NULL;
+    NEW.geom_z14 := NULL;
+    RETURN NEW;
+  END IF;
+
+  -- Build array of 'lng lat' strings
+  FOR i IN 0..jsonb_array_length(NEW.coordinates)-1 LOOP
+    coord := NEW.coordinates->i;
+    -- Ensure coordinate is valid [lng, lat]
+    IF jsonb_typeof(coord) = 'array' AND jsonb_array_length(coord) >= 2 THEN
+        point_list := array_append(point_list,
+            (coord->>0) || ' ' || (coord->>1)
+        );
+    END IF;
+  END LOOP;
+
+  -- Only create geometry if we have enough points
+  IF array_length(point_list, 1) >= 2 THEN
+    -- Create LINESTRING from points
+    NEW.geom := ST_SetSRID(
+      ST_GeomFromText('LINESTRING(' || array_to_string(point_list, ', ') || ')'),
+      4326
+    );
+
+    -- Also set simplified versions directly
+    -- z10: ~50m tolerance (zoom levels 8-11)
+    NEW.geom_z10 := ST_Simplify(NEW.geom, 0.0005);
+    -- z14: ~10m tolerance (zoom levels 12-18)
+    NEW.geom_z14 := ST_Simplify(NEW.geom, 0.0001);
+  ELSE
+    NEW.geom := NULL;
+    NEW.geom_z10 := NULL;
+    NEW.geom_z14 := NULL;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."sync_trail_geom_from_coordinates"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."trigger_build_ride_geometry"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    AS $$
+DECLARE
+    point_count INTEGER;
+    ride_geom geometry;
+BEGIN
+    -- Count points for this ride
+    SELECT COUNT(*) INTO point_count FROM ride_data WHERE ride_id = NEW.ride_id;
+    
+    -- Only build geometry if we have at least 2 points
+    IF point_count >= 2 THEN
+        -- Build LineString from all ride_data points ordered by timestamp
+        SELECT ST_SetSRID(
+            ST_MakeLine(ST_MakePoint(longitude, latitude) ORDER BY timestamp),
+            4326
+        ) INTO ride_geom
+        FROM ride_data WHERE ride_id = NEW.ride_id;
+        
+        -- Update ride with full and simplified geometries
+        UPDATE ride SET
+            geom = ride_geom,
+            geom_z10 = ST_Simplify(ride_geom, 0.0005),
+            geom_z14 = ST_Simplify(ride_geom, 0.0001)
+        WHERE id = NEW.ride_id;
+    END IF;
+    
+    RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."trigger_build_ride_geometry"() OWNER TO "postgres";
 
 SET default_tablespace = '';
 
@@ -1573,6 +1693,10 @@ CREATE INDEX "idx_users_fullname" ON "public"."users" USING "gin" ("fullname" "p
 
 
 
+CREATE OR REPLACE TRIGGER "ride_data_geometry_trigger" AFTER INSERT ON "public"."ride_data" FOR EACH ROW EXECUTE FUNCTION "public"."trigger_build_ride_geometry"();
+
+
+
 CREATE OR REPLACE TRIGGER "trail_geom_trigger" BEFORE INSERT OR UPDATE OF "coordinates" ON "public"."trails" FOR EACH ROW EXECUTE FUNCTION "public"."sync_trail_geom_from_coordinates"();
 
 
@@ -1753,12 +1877,6 @@ GRANT ALL ON FUNCTION "public"."get_trails_within_distance"("start_lng" double p
 
 
 
-GRANT ALL ON FUNCTION "public"."insert_trail_geometry"() TO "anon";
-GRANT ALL ON FUNCTION "public"."insert_trail_geometry"() TO "authenticated";
-GRANT ALL ON FUNCTION "public"."insert_trail_geometry"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."remove_like"("liked_by_user_id" "text", "liked_post_ride_id" "text") TO "anon";
 GRANT ALL ON FUNCTION "public"."remove_like"("liked_by_user_id" "text", "liked_post_ride_id" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."remove_like"("liked_by_user_id" "text", "liked_post_ride_id" "text") TO "service_role";
@@ -1777,21 +1895,9 @@ GRANT ALL ON FUNCTION "public"."sync_trail_geom_from_coordinates"() TO "service_
 
 
 
-GRANT ALL ON FUNCTION "public"."sync_trail_simplified_geom"() TO "anon";
-GRANT ALL ON FUNCTION "public"."sync_trail_simplified_geom"() TO "authenticated";
-GRANT ALL ON FUNCTION "public"."sync_trail_simplified_geom"() TO "service_role";
-
-
-
-GRANT ALL ON FUNCTION "public"."update_trail_geom"() TO "anon";
-GRANT ALL ON FUNCTION "public"."update_trail_geom"() TO "authenticated";
-GRANT ALL ON FUNCTION "public"."update_trail_geom"() TO "service_role";
-
-
-
-GRANT ALL ON FUNCTION "public"."update_trail_geometry"() TO "anon";
-GRANT ALL ON FUNCTION "public"."update_trail_geometry"() TO "authenticated";
-GRANT ALL ON FUNCTION "public"."update_trail_geometry"() TO "service_role";
+GRANT ALL ON FUNCTION "public"."trigger_build_ride_geometry"() TO "anon";
+GRANT ALL ON FUNCTION "public"."trigger_build_ride_geometry"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."trigger_build_ride_geometry"() TO "service_role";
 
 
 
