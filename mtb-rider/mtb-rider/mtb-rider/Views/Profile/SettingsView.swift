@@ -9,6 +9,7 @@ struct SettingsView: View {
 
     @State private var showingSignOutAlert = false
     @State private var showingDeleteDataAlert = false
+    @State private var showingClearCacheAlert = false
 
     var body: some View {
         NavigationView {
@@ -49,6 +50,11 @@ struct SettingsView: View {
 
                     Button(action: { showingDeleteDataAlert = true }) {
                         Label("Delete All Ride Data", systemImage: "trash")
+                            .foregroundColor(.red)
+                    }
+                    
+                    Button(action: { showingClearCacheAlert = true }) {
+                        Label("Clear All Caches", systemImage: "arrow.clockwise")
                             .foregroundColor(.red)
                     }
                 }
@@ -100,6 +106,14 @@ struct SettingsView: View {
                 }
             } message: {
                 Text("This will permanently delete all your ride data. This action cannot be undone.")
+            }
+            .alert("Clear Caches", isPresented: $showingClearCacheAlert) {
+                Button("Cancel", role: .cancel) { }
+                Button("Clear", role: .destructive) {
+                    CacheManager.invalidateAllCaches()
+                }
+            } message: {
+                Text("Are you sure you want to clear all caches? This action cannot be undone.")
             }
         }
     }
@@ -183,6 +197,7 @@ struct EditProfileView: View {
                             }
                         }
                     }
+                    
                     
                     Section("Profile Picture") {
                         HStack {

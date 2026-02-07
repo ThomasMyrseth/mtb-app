@@ -4,12 +4,12 @@
 //
 //  Created by Thomas Myrseth on 08/10/2025.
 //  Refactored to use vector tiles for trail rendering
-//
 
 import SwiftUI
 import MapKit
 import CoreLocation
 import Combine
+
 
 // MARK: - Zoom Level Enum
 
@@ -99,6 +99,9 @@ final class MapViewModel: ObservableObject {
 
     /// Whether to show ride tiles on the map
     @Published var showRides: Bool = true
+    
+    /// Current tracking mode
+    @Published var userTrackingMode: MKUserTrackingMode = .none
 
     // MARK: - Private Properties
 
@@ -122,19 +125,24 @@ final class MapViewModel: ObservableObject {
     init() {
         // Subscribe to location updates and center map when first location arrives
         locationManager.$currentLocation
-            .compactMap { $0 }
-            .first()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] location in
-                guard let self = self, !self.hasCenteredOnUser else { return }
-                self.hasCenteredOnUser = true
-                self.region = MKCoordinateRegion(
-                    center: location.coordinate,
-                    span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
-                )
-                print("Centered map on user location: \(location.coordinate)")
-            }
-            .store(in: &cancellables)
+             .compactMap { $0 }
+             .first()
+             .receive(on: DispatchQueue.main)
+             .sink { [weak self] location in
+                 guard let self = self, !self.hasCenteredOnUser else { return }
+                 self.hasCenteredOnUser = true
+                 
+                 // Update the region to center on user
+                 self.region = MKCoordinateRegion(
+                     center: location.coordinate,
+                     span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
+                 )
+                 
+                 // Also set tracking mode to follow initially
+                 self.userTrackingMode = .follow
+                 print("Initial location received, centered map on user and set tracking mode to .follow")
+             }
+             .store(in: &cancellables)
     }
 
     // MARK: - Public Methods
@@ -188,7 +196,7 @@ final class MapViewModel: ObservableObject {
     /// Get the base URL for the tile server
     func getTileServerURL() -> String {
         // Use the same base URL as APIService
-        return "http://192.168.100.53:8080"
+        return Constants.BASEURL
     }
 
     // MARK: - Private Methods

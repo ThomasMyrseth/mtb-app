@@ -183,10 +183,10 @@ class RideService: ObservableObject {
                 self.currentRide = nil
 
                 // Invalidate all caches so new ride appears immediately
-                RideTileOverlay.invalidateCache()
-                TrailTileOverlay.invalidateCache()
-                APIService.shared.invalidateFeedCache()
-
+                //RideTileOverlay.invalidateCache()
+                //TrailTileOverlay.invalidateCache()
+                APIService.shared.invalidateCache(
+                )
             case .noTrailsDetected:
                 print("⚠️ No trails detected - keeping ride data for trail creation")
                 // Keep currentRide intact and throw error with context

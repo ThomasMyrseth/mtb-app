@@ -16,7 +16,7 @@ struct TileMapView: UIViewRepresentable {
 
     /// Binding to the map region
     @Binding var region: MKCoordinateRegion
-
+    
     /// Currently selected trail (shown as polyline overlay)
     var selectedTrail: Trail?
 
@@ -30,7 +30,7 @@ struct TileMapView: UIViewRepresentable {
     var userLocation: CLLocation?
 
     /// Base URL for the tile server
-    var tileServerURL: String = "http://10.0.0.56:8080"
+    var tileServerURL: String = Constants.BASEURL
 
     /// Whether to show trail tiles
     var showTrails: Bool = true
@@ -45,7 +45,7 @@ struct TileMapView: UIViewRepresentable {
         mapView.delegate = context.coordinator
 
         // Configure map
-        mapView.showsUserLocation = true
+        mapView.userTrackingMode = .follow
         mapView.showsCompass = true
         mapView.showsScale = true
         mapView.mapType = .standard
@@ -69,7 +69,32 @@ struct TileMapView: UIViewRepresentable {
         mapView.addGestureRecognizer(tapGesture)
 
         // Set initial region
-        mapView.setRegion(region, animated: false)
+        mapView.setRegion(region, animated: true)
+        
+        // Store reference in coordinator for notification handling
+          context.coordinator.mapView = mapView
+                                                                                                               
+        // Listen for cache invalidation to reload tile renderers
+        NotificationCenter.default.addObserver(
+            forName: .invalidateAllCaches,
+            object: nil,
+            queue: .main
+        ) { [weak mapView] _ in
+            guard let mapView = mapView else { return }
+
+            let tiles = mapView.overlays.compactMap { $0 as? MKTileOverlay }
+            mapView.removeOverlays(tiles)
+
+            // Bump version on trail overlays to bust URL cache
+            for tile in tiles {
+                if let trailTile = tile as? TrailTileOverlay {
+                    trailTile.tileVersion = UUID().uuidString
+                }
+            }
+
+            // Re-add (recreates renderer + forces fresh tile requests)
+            tiles.forEach { mapView.addOverlay($0, level: .aboveRoads) }
+        }
 
         return mapView
     }
@@ -155,6 +180,7 @@ struct TileMapView: UIViewRepresentable {
     class Coordinator: NSObject, MKMapViewDelegate {
         var parent: TileMapView
         var isUserInteracting = false
+        weak var mapView: MKMapView?
 
         init(_ parent: TileMapView) {
             self.parent = parent
@@ -234,7 +260,7 @@ struct TileMapView: UIViewRepresentable {
 #Preview {
     TileMapView(
         region: .constant(MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: 59.91, longitude: 10.75),
+            center: NewLocationManager.shared.currentLocation?.coordinate ??  CLLocationCoordinate2D(latitude: 59.91, longitude: 10.75),
             span: MKCoordinateSpan(latitudeDelta: 0.1, longitudeDelta: 0.1)
         )),
         selectedTrail: nil,

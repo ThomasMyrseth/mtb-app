@@ -329,87 +329,130 @@ def parse_wkt_linestring(wkt: str):
         return []
 
 
+from PIL import Image, ImageDraw, ImageChops, ImageFilter
+
+def build_heat_lut(intencity_scale: int = 1):
+    """
+    0..255 -> RGBA with stops: blue->green->yellow->red
+    and alpha ramping up with intensity.
+    """
+    stops = [
+        (0.00, (0,   0, 255)),   # blue
+        (0.33, (0, 255,   0)),   # green
+        (0.66, (255,255,  0)),   # yellow
+        (1.00, (255,  0,  0)),   # red
+    ]
+
+    def lerp(a, b, t): return int(a + (b - a) * t)
+
+    lut = []
+    for i in range(256):
+        v = i / 255.0
+        
+        # find segment
+        for (p0, c0), (p1, c1) in zip(stops, stops[1:]):
+            if v <= p1:
+                t = 0 if p1 == p0 else (v - p0) / (p1 - p0)
+                r = lerp(c0[0], c1[0], t)
+                g = lerp(c0[1], c1[1], t)
+                b = lerp(c0[2], c1[2], t)
+                break
+        else:
+            r, g, b = stops[-1][1]
+
+        # alpha: transparent when low, stronger when high
+        a = int(255 * (v ** 0.85))  # tweak exponent to taste
+        lut.append((r, g, b, a))
+            
+    return lut
+
 @ride.route('/tiles/<int:z>/<int:x>/<int:y>.png', methods=['GET'])
 def get_ride_tile(z, x, y):
-    """
-    Get a PNG tile with ride overlays rendered.
-    Uses server-side rendering with Pillow.
-
-    URL: /ride/tiles/{z}/{x}/{y}.png
-
-    Returns:
-        PNG image (256x256) with rides rendered
-    """
     if not PIL_AVAILABLE:
-        return jsonify({
-            "success": False,
-            "message": "Tile rendering unavailable - Pillow not installed"
-        }), 503
+        return jsonify({"success": False, "message": "Tile rendering unavailable - Pillow not installed"}), 503
 
-    # Validate zoom level
     if z < 8 or z > 18:
-        return jsonify({
-            "success": False,
-            "message": "Zoom level must be between 8 and 18"
-        }), 400
+        return jsonify({"success": False, "message": "Zoom level must be between 8 and 18"}), 400
 
     try:
-        # Get rides intersecting this tile
         rides_data = RideOperations.get_rides_in_tile(z, x, y)
 
-        # Create transparent tile
         tile_size = 256
-        img = Image.new('RGBA', (tile_size, tile_size), (0, 0, 0, 0))
-        draw = ImageDraw.Draw(img)
 
-        # Calculate line width based on zoom level
+        # --- density buffer (grayscale) ---
+        density = Image.new('L', (tile_size, tile_size), 0)
+
+        # line width and contribution per ride
         if z <= 10:
             line_width = 2
+            blur_radius = 6
+            per_ride = 18
         elif z <= 13:
             line_width = 3
+            blur_radius = 5
+            per_ride = 16
         elif z <= 15:
             line_width = 4
+            blur_radius = 4
+            per_ride = 14
         else:
             line_width = 5
+            blur_radius = 3
+            per_ride = 12
 
-        # Draw each ride
         for ride_record in rides_data:
             geom_wkt = ride_record.get('geom_wkt')
             if not geom_wkt:
                 continue
 
-            # Parse WKT geometry
             coords = parse_wkt_linestring(geom_wkt)
             if len(coords) < 2:
                 continue
 
-            # Convert to pixel coordinates
             pixel_coords = []
             for lng, lat in coords:
                 px, py = lat_lng_to_tile_pixel(lat, lng, z, x, y, tile_size)
                 pixel_coords.append((px, py))
 
-            # Use ride color (blue - distinct from trail difficulty colors)
-            color_rgba = RIDE_COLOR + (150,)  # Add alpha (semi-transparent for layer visibility)
-
-            # Draw the ride line
             if len(pixel_coords) >= 2:
-                draw.line(pixel_coords, fill=color_rgba, width=line_width, joint='curve')
+                # draw into a temp grayscale layer then add to density
+                tmp = Image.new('L', (tile_size, tile_size), 0)
+                tmp_draw = ImageDraw.Draw(tmp)
+                tmp_draw.line(pixel_coords, fill=per_ride, width=line_width, joint='curve')
+                density = ImageChops.add(density, tmp)  # saturates at 255 (fine; we normalize after blur)
 
-        # Save to bytes
+        # If no data, return transparent tile
+        if density.getextrema()[1] == 0:
+            img = Image.new('RGBA', (tile_size, tile_size), (0, 0, 0, 0))
+            img_bytes = io.BytesIO()
+            img.save(img_bytes, format='PNG', optimize=True)
+            img_bytes.seek(0)
+            response = Response(img_bytes.getvalue(), mimetype='image/png')
+            response.headers['Cache-Control'] = 'public, max-age=3600'
+            response.headers['Access-Control-Allow-Origin'] = '*'
+            return response
+
+        # Blur to create the "radiating" effect
+        # High density areas (Red) will blur out into lower density values (Yellow -> Green -> Blue)
+        density_blur = density.filter(ImageFilter.GaussianBlur(radius=blur_radius))
+
+        # Colorize using our absolute LUT
+        # NO NORMALIZATION step here - we want absolute values to dictate color
+        rgba = Image.new('RGBA', (tile_size, tile_size), (0, 0, 0, 0))
+        rgba.putdata([ABSOLUTE_HEAT_LUT[p] for p in density_blur.getdata()])
+
         img_bytes = io.BytesIO()
-        img.save(img_bytes, format='PNG', optimize=True)
+        rgba.save(img_bytes, format='PNG', optimize=True)
         img_bytes.seek(0)
 
-        # Return with cache headers
         response = Response(img_bytes.getvalue(), mimetype='image/png')
-        response.headers['Cache-Control'] = 'public, max-age=3600'  # 1 hour cache
+        response.headers['Cache-Control'] = 'public, max-age=3600'
         response.headers['Access-Control-Allow-Origin'] = '*'
         return response
 
     except Exception as e:
         logging.error(f"Error generating ride tile z={z}, x={x}, y={y}: {e}")
-        # Return empty transparent tile on error
+        # Return transparent tile on error
         img = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
         img_bytes = io.BytesIO()
         img.save(img_bytes, format='PNG')

@@ -61,7 +61,7 @@ class RideTileOverlay: MKTileOverlay {
 
     /// Clear all cached ride tiles (call after uploading a new ride)
     static func invalidateCache() {
-        cachedSession.configuration.urlCache?.removeAllCachedResponses()
+        Self.cachedSession.configuration.urlCache?.removeAllCachedResponses()
         print("Ride tile cache invalidated")
     }
 }

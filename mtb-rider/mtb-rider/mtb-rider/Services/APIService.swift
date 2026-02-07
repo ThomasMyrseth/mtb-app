@@ -1,6 +1,5 @@
 import Foundation
 import Combine
-
 #if canImport(UIKit)
 import UIKit
 internal import Auth
@@ -16,7 +15,7 @@ class APIService: ObservableObject {
     private let locationManager :NewLocationManager = NewLocationManager.shared
 
     // mtb-rider-server-165012395286.europe-north1.run.app
-    private let baseURL = "http://192.168.100.53:8080"
+    private let baseURL = Constants.BASEURL
 
     private var cancellables = Set<AnyCancellable>()
 
@@ -38,10 +37,10 @@ class APIService: ObservableObject {
         // Token management now handled by Supabase
     }
 
-    /// Invalidate the API cache (for feed, profile data, etc.)
-    func invalidateFeedCache() {
+    /// Invalidate all cached API responses (feed, profile, trails, etc.)
+    func invalidateCache() {
         cachedSession.configuration.urlCache?.removeAllCachedResponses()
-        print("API feed cache invalidated")
+        print("API cache invalidated")
     }
 
     // MARK: - Generic Network Methods

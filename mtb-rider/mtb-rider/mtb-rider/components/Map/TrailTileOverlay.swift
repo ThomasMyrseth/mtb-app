@@ -10,7 +10,7 @@ import MapKit
 /// Custom tile overlay that fetches trail tiles from the server.
 /// Tiles are rendered server-side with trails colored by difficulty.
 class TrailTileOverlay: MKTileOverlay {
-
+    var tileVersion: String = "0"
     private let serverBaseURL: String
 
     /// Shared URL session with caching enabled
@@ -42,26 +42,26 @@ class TrailTileOverlay: MKTileOverlay {
 
     /// Generate the URL for a specific tile
     override func url(forTilePath path: MKTileOverlayPath) -> URL {
-        // Construct URL: /trails/tiles/{z}/{x}/{y}.png
-        let urlString = "\(serverBaseURL)/trails/tiles/\(path.z)/\(path.x)/\(path.y).png"
-        return URL(string: urlString)!
+        var comps = URLComponents(string: "\(serverBaseURL)/trails/tiles/\(path.z)/\(path.x)/\(path.y).png")!
+        comps.queryItems = [URLQueryItem(name: "v", value: tileVersion)]
+        return comps.url!
     }
 
     override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, Error?) -> Void) {
         let url = self.url(forTilePath: path)
 
-        Self.cachedSession.dataTask(with: url) { data, response, error in
-            if let error = error {
-                result(nil, error)
-                return
-            }
-            result(data, nil)
+        // Use a request so you can override policy per call if needed
+        var request = URLRequest(url: url)
+        request.cachePolicy = .returnCacheDataElseLoad
+
+        Self.cachedSession.dataTask(with: request) { data, _, error in
+            result(data, error)
         }.resume()
     }
 
     /// Clear all cached trail tiles (call after uploading a new trail)
     static func invalidateCache() {
-        cachedSession.configuration.urlCache?.removeAllCachedResponses()
-        print("Trail tile cache invalidated")
+        Self.cachedSession.configuration.urlCache?.removeAllCachedResponses()
+        print("invalidated trail tile cache")
     }
 }
