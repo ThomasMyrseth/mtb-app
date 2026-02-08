@@ -33,16 +33,23 @@ export default function LandingPage() {
   const [pixelSize, setPixelSize] = useState(1);
 
   useEffect(() => {
-    let startTime = Date.now();
+    const startTime = Date.now();
+    let rafId : number;
+
     const animate = () => {
       const elapsed = (Date.now() - startTime) / 1000;
-      // Oscillate between 1 and 5 using a sine wave
-      // frequency = 0.5Hz (2 seconds per cycle)
-      const value = 3 + Math.sin(elapsed * Math.PI) * 2;
+
+      // stop after 5 seconds
+      if (elapsed >= 5) return;
+
+      const value = 3 + Math.sin((elapsed * 2 * Math.PI) / 10) * 2;
       setPixelSize(value);
-      requestAnimationFrame(animate);
+
+      rafId = requestAnimationFrame(animate);
     };
-    const rafId = requestAnimationFrame(animate);
+
+    rafId = requestAnimationFrame(animate);
+
     return () => cancelAnimationFrame(rafId);
   }, []);
 
