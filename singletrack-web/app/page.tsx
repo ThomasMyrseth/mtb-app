@@ -124,6 +124,10 @@ export default function LandingPage() {
         </div>
         <p className="text-center text-neutral-500 text-sm font-medium">
           &copy; {new Date().getFullYear()} Singletrack. All rights reserved.
+          <span className="mx-2">|</span>
+          <a href="/privacy" className="hover:text-neutral-300 transition-colors">
+            Privacy Policy
+          </a>
         </p>
       </section>
 
