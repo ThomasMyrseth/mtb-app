@@ -1580,6 +1580,7 @@ CREATE TABLE IF NOT EXISTS "public"."users" (
     "profile_image_url" "text",
     "bio" "text",
     "location" "text",
+    "cover_image_url" "text",
     "apple_sub" "text",
     "fullname" "text" GENERATED ALWAYS AS ("lower"(TRIM(BOTH FROM (("firstname" || ' '::"text") || "lastname")))) STORED
 );
@@ -1588,7 +1589,18 @@ CREATE TABLE IF NOT EXISTS "public"."users" (
 ALTER TABLE "public"."users" OWNER TO "postgres";
 
 
-COMMENT ON TABLE "public"."users" IS 'contains the profile info for each user';
+CREATE TABLE IF NOT EXISTS "public"."waitlist" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "email" "text" NOT NULL UNIQUE,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
+);
+
+
+ALTER TABLE "public"."waitlist" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."waitlist" IS 'stores emails for the singletrack waitlist';
+
 
 
 
@@ -1654,6 +1666,10 @@ ALTER TABLE ONLY "public"."trails"
 
 ALTER TABLE ONLY "public"."users"
     ADD CONSTRAINT "users_pkey" PRIMARY KEY ("id");
+
+
+ALTER TABLE ONLY "public"."waitlist"
+    ADD CONSTRAINT "waitlist_pkey" PRIMARY KEY ("id");
 
 
 

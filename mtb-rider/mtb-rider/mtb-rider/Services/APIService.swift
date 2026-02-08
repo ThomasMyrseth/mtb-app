@@ -124,7 +124,7 @@ class APIService: ObservableObject {
         endpoint: String,
         method: HTTPMethod = .POST,
         formFields: [String: String],
-        files: [URL],
+        files: [String: [URL]],
         responseType: T.Type,
         requiresAuth: Bool = true
     ) async throws -> T {
@@ -163,35 +163,37 @@ class APIService: ObservableObject {
         }
 
         // Add files and compress them
-        for fileURL in files {
-            let filename = fileURL.lastPathComponent
-            let ext = fileURL.pathExtension.lowercased()
-            let mimeType = mimeTypeForFileExtension(ext)
+        for (fieldName, fileURLs) in files {
+            for fileURL in fileURLs {
+                let filename = fileURL.lastPathComponent
+                let ext = fileURL.pathExtension.lowercased()
+                let mimeType = mimeTypeForFileExtension(ext)
 
-            var fileData: Data
+                var fileData: Data
 
-            if ["jpg", "jpeg", "png", "heic"].contains(ext),
-               let image = UIImage(contentsOfFile: fileURL.path),
-               let compressed = compressImage(image) {
+                if ["jpg", "jpeg", "png", "heic"].contains(ext),
+                   let image = UIImage(contentsOfFile: fileURL.path),
+                   let compressed = compressImage(image) {
 
-                fileData = compressed
+                    fileData = compressed
 
-            } else {
-                // Non-image or fallback
-                fileData = try Data(contentsOf: fileURL)
+                } else {
+                    // Non-image or fallback
+                    fileData = try Data(contentsOf: fileURL)
+                }
+
+                body.append("--\(boundary)\r\n".data(using: .utf8)!)
+                body.append(
+                    "Content-Disposition: form-data; name=\"\(fieldName)\"; filename=\"\(filename)\"\r\n"
+                    .data(using: .utf8)!
+                )
+                body.append(
+                    "Content-Type: \(mimeType)\r\n\r\n"
+                    .data(using: .utf8)!
+                )
+                body.append(fileData)
+                body.append("\r\n".data(using: .utf8)!)
             }
-
-            body.append("--\(boundary)\r\n".data(using: .utf8)!)
-            body.append(
-                "Content-Disposition: form-data; name=\"files\"; filename=\"\(filename)\"\r\n"
-                .data(using: .utf8)!
-            )
-            body.append(
-                "Content-Type: \(mimeType)\r\n\r\n"
-                .data(using: .utf8)!
-            )
-            body.append(fileData)
-            body.append("\r\n".data(using: .utf8)!)
         }
 
         body.append("--\(boundary)--\r\n".data(using: .utf8)!)
@@ -363,7 +365,7 @@ class APIService: ObservableObject {
         }
     }
     
-    func updateProfile(firstname: String, lastname :String, bio: String, nationality: String, location: String, imageURI :URL?) async throws {
+    func updateProfile(firstname: String, lastname :String, bio: String, nationality: String, location: String, profileImageURI :URL?, coverImageURI: URL?) async throws {
         let endpoint = "/user/"
         let form: [String: String] = [
             "firstname": firstname,
@@ -372,9 +374,16 @@ class APIService: ObservableObject {
             "nationality": nationality,
             "location": location
         ]
-        let files = imageURI != nil ? [imageURI!] : []
-        let _: EmptyResponse = try await makeMultipartRequest(endpoint: endpoint, method: .PUT, formFields: form, files: files, responseType: EmptyResponse.self)
         
+        var files: [String: [URL]] = [:]
+        if let profileImageURI = profileImageURI {
+            files["profile_image"] = [profileImageURI]
+        }
+        if let coverImageURI = coverImageURI {
+            files["cover_image"] = [coverImageURI]
+        }
+        
+        let _: EmptyResponse = try await makeMultipartRequest(endpoint: endpoint, method: .PUT, formFields: form, files: files, responseType: EmptyResponse.self)
     }
     
     
@@ -456,7 +465,7 @@ class APIService: ObservableObject {
                 endpoint: endpoint,
                 method: .POST,
                 formFields: formFields,
-                files: imageFileURLs,
+                files: ["files": imageFileURLs],
                 responseType: Post.self
             )
 
@@ -525,7 +534,7 @@ class APIService: ObservableObject {
             endpoint: endpoint,
             method: .POST,
             formFields: formFields,
-            files: imageFileURLs,
+            files: ["files": imageFileURLs],
             responseType: Post.self
         )
 

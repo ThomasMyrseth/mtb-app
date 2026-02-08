@@ -25,7 +25,6 @@ class RideTileOverlay: MKTileOverlay {
     }()
 
     /// Initialize with the base URL of the tile server
-    /// - Parameter baseURL: Base URL for the API (e.g., "http://localhost:8080")
     init(baseURL: String) {
         self.serverBaseURL = baseURL
 

@@ -17,6 +17,8 @@ struct ContinueSignupWithAppleView: View {
     @State private var bio: String = ""
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var selectedImageURL: URL?
+    @State private var selectedCoverPhoto: PhotosPickerItem?
+    @State private var selectedCoverImageURL: URL?
 
     @State private var isLoading: Bool = false
     @State private var error: Error?
@@ -134,6 +136,46 @@ struct ContinueSignupWithAppleView: View {
                         .padding(.vertical, Spacing.sm)
                     }
 
+                    Section("Cover Photo") {
+                        VStack(alignment: .leading, spacing: Spacing.md) {
+                            if let selectedCoverImageURL = selectedCoverImageURL {
+                                AsyncImage(url: selectedCoverImageURL) { image in
+                                    image
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fill)
+                                } placeholder: {
+                                    ProgressView()
+                                }
+                                .frame(height: 120)
+                                .frame(maxWidth: .infinity)
+                                .clipped()
+                                .cornerRadius(Spacing.radiusMedium)
+                            } else {
+                                gradientBackground
+                                    .frame(height: 120)
+                                    .frame(maxWidth: .infinity)
+                                    .cornerRadius(Spacing.radiusMedium)
+                            }
+
+                            HStack {
+                                PhotosPicker(selection: $selectedCoverPhoto, matching: .images) {
+                                    Text("Choose Cover Photo")
+                                }
+                                .buttonStyle(.bordered)
+
+                                if selectedCoverImageURL != nil {
+                                    Button("Remove Cover") {
+                                        selectedCoverPhoto = nil
+                                        selectedCoverImageURL = nil
+                                    }
+                                    .foregroundColor(.red)
+                                    .font(.caption)
+                                }
+                            }
+                        }
+                        .padding(.vertical, Spacing.sm)
+                    }
+
                     Section {
                         Button(action: completeSignup) {
                             HStack {
@@ -159,6 +201,21 @@ struct ContinueSignupWithAppleView: View {
                             try? data.write(to: tempURL)
                             await MainActor.run {
                                 selectedImageURL = tempURL
+                            }
+                        }
+                    }
+                }
+                .onChange(of: selectedCoverPhoto) { newValue in
+                    Task {
+                        if let data = try? await newValue?.loadTransferable(type: Data.self) {
+                            // Save to temporary file
+                            let tempURL = FileManager.default.temporaryDirectory
+                                .appendingPathComponent(UUID().uuidString)
+                                .appendingPathExtension("jpg")
+
+                            try? data.write(to: tempURL)
+                            await MainActor.run {
+                                selectedCoverImageURL = tempURL
                             }
                         }
                     }
@@ -214,7 +271,8 @@ struct ContinueSignupWithAppleView: View {
                     bio: bio,
                     nationality: nationality,
                     location: location,
-                    imageURI: selectedImageURL
+                    profileImageURI: selectedImageURL,
+                    coverImageURI: selectedCoverImageURL
                 )
 
                 // Fetch the complete user profile now
@@ -255,5 +313,16 @@ private func countryFlag(for countryName: String) -> String {
     }
 
     return "🇦🇶" // Default globe emoji if country not found
+}
+
+private var gradientBackground: some View {
+    LinearGradient(
+        gradient: Gradient(colors: [
+            AppColors.accentPrimary.opacity(0.6),
+            AppColors.accentSecondary.opacity(0.6)
+        ]),
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
 }
 

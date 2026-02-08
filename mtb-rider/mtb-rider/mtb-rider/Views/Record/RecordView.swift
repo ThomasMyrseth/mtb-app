@@ -87,19 +87,7 @@ struct ManageRideView: View {
                                     .foregroundColor(.secondary)
                                 
                                 // Large Compass
-                                ZStack {
-                                    Circle()
-                                        .fill(.ultraThinMaterial)
-                                        .frame(width: 100, height: 100)
-                                        .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
-                                    
-                                    Image(systemName: "safari.fill")
-                                        .resizable()
-                                        .foregroundStyle(.white, .gray)
-                                        .frame(width: 80, height: 80)
-                                        .rotationEffect(Angle(degrees: -(newLocationManager.currentHeading?.magneticHeading ?? 0)))
-                                        .animation(.easeInOut(duration: 0.2), value: newLocationManager.currentHeading?.magneticHeading)
-                                }
+                                CompassView(size: 100)
                                 
                                 Text("\(Int(newLocationManager.currentHeading?.magneticHeading ?? 0))°")
                                     .font(.title3)

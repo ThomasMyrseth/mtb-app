@@ -38,8 +38,8 @@ struct TileMapView: UIViewRepresentable {
     /// Whether to show ride tiles
     var showRides: Bool = true
 
-    /// Whether the map should track user location
-    @Binding var shouldTrackUser: Bool
+    /// Current tracking mode
+    @Binding var userTrackingMode: MKUserTrackingMode
 
     // MARK: - UIViewRepresentable
 
@@ -47,8 +47,8 @@ struct TileMapView: UIViewRepresentable {
         let mapView = MKMapView()
         mapView.delegate = context.coordinator
 
-        // Configure map - never track user, only center initially if requested
-        mapView.userTrackingMode = .none
+        // Configure map
+        mapView.userTrackingMode = userTrackingMode
         mapView.showsUserLocation = true  // Show the blue dot without tracking
         mapView.showsCompass = true
         mapView.showsScale = true
@@ -109,8 +109,13 @@ struct TileMapView: UIViewRepresentable {
         let regionChanged = abs(currentRegion.center.latitude - region.center.latitude) > 0.0001 ||
                            abs(currentRegion.center.longitude - region.center.longitude) > 0.0001
 
-        if regionChanged && !context.coordinator.isUserInteracting {
+        if regionChanged && !context.coordinator.isUserInteracting && userTrackingMode == .none {
             mapView.setRegion(region, animated: true)
+        }
+        
+        // Update tracking mode if changed
+        if mapView.userTrackingMode != userTrackingMode {
+            mapView.userTrackingMode = userTrackingMode
         }
 
         // Update tile overlay visibility
@@ -240,13 +245,16 @@ struct TileMapView: UIViewRepresentable {
             
             // If the map view wasn't initiated by a programmatic scan, it's user interaction
             // However, MKMapView doesn't easily distinguish.
-            // A simple heuristic: if tracking was enabled, disable it when region changes
-            // But we need to be careful not to trigger circular updates.
-            // For now, let's rely on standard behavior: panning disables tracking.
-            // We should update the binding.
-            
-            // Checking view.isUserInteractionEnabled or gesture recognizers is complex here. 
-            // Better to check if tracking mode changed in didChangeUserTrackingMode
+            // If tracking was enabled, let MapKit handle it. 
+            // If the user starts panning, MapKit will automatically set trackingMode to .none.
+        }
+
+        func mapView(_ mapView: MKMapView, didChange mode: MKUserTrackingMode, animated: Bool) {
+            DispatchQueue.main.async {
+                if self.parent.userTrackingMode != mode {
+                    self.parent.userTrackingMode = mode
+                }
+            }
         }
 
         func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
@@ -281,6 +289,6 @@ struct TileMapView: UIViewRepresentable {
         onTrailTap: { coord in
             print("Tapped at: \(coord.latitude), \(coord.longitude)")
         },
-        shouldTrackUser: .constant(true)
+        userTrackingMode: .constant(.follow)
     )
 }

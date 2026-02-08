@@ -10,6 +10,7 @@ struct User: Codable, Identifiable, Equatable, Hashable {
     let profileImageUrl: String?
     let bio: String?
     let location: String?
+    let coverImageUrl: String?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -21,6 +22,7 @@ struct User: Codable, Identifiable, Equatable, Hashable {
         case profileImageUrl = "profile_image_url"
         case bio
         case location
+        case coverImageUrl = "cover_image_url"
     }
     
     init(from decoder: any Decoder) throws {
@@ -60,6 +62,7 @@ struct User: Codable, Identifiable, Equatable, Hashable {
         self.profileImageUrl = try container.decodeIfPresent(String.self, forKey: .profileImageUrl)
         self.bio = try container.decodeIfPresent(String.self, forKey: .bio)
         self.location = try container.decodeIfPresent(String.self, forKey: .location)
+        self.coverImageUrl = try container.decodeIfPresent(String.self, forKey: .coverImageUrl)
     }
 
     init(id: UUID = UUID(),
@@ -70,7 +73,8 @@ struct User: Codable, Identifiable, Equatable, Hashable {
          nationality: String? = nil,
          profileImageUrl: String? = nil,
          bio: String? = nil,
-         location: String? = nil) {
+         location: String? = nil,
+         coverImageUrl: String? = nil) {
         self.id = id
         self.createdAt = createdAt
         self.email = email
@@ -80,6 +84,7 @@ struct User: Codable, Identifiable, Equatable, Hashable {
         self.profileImageUrl = profileImageUrl
         self.bio = bio
         self.location = location
+        self.coverImageUrl = coverImageUrl
     }
 
     var fullName: String {
@@ -100,6 +105,7 @@ struct User: Codable, Identifiable, Equatable, Hashable {
         nationality: "USA",
         profileImageUrl: "https://example.com/profile/alex-rider.jpg",
         bio: "Mountain biking enthusiast who loves exploring new trails and pushing limits on technical terrain.",
-        location: "San Francisco, CA"
+        location: "San Francisco, CA",
+        coverImageUrl: nil
     )
 }

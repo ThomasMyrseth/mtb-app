@@ -290,42 +290,68 @@ struct MapView: View {
                 tileServerURL: viewModel.getTileServerURL(),
                 showTrails: viewModel.showTrails,
                 showRides: viewModel.showRides,
-                shouldTrackUser: .constant(viewModel.userTrackingMode != .none)
+                userTrackingMode: $viewModel.userTrackingMode
             )
             .ignoresSafeArea()
 
-            // Layer toggle controls
+            // Controls Overlay
             VStack {
+                Spacer()
                 HStack {
                     Spacer()
                     VStack(spacing: 8) {
-                        LayerToggleButton(
-                            isOn: $viewModel.showTrails,
-                            icon: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath",
-                            label: "Trails",
-                            color: .green
+                        // Location Tracking Button
+                        Button {
+                            withAnimation {
+                                if viewModel.userTrackingMode == .none {
+                                    viewModel.userTrackingMode = .follow
+                                } else if viewModel.userTrackingMode == .follow {
+                                    viewModel.userTrackingMode = .followWithHeading
+                                } else {
+                                    viewModel.userTrackingMode = .none
+                                }
+                            }
+                        } label: {
+                            Image(systemName: viewModel.userTrackingMode == .followWithHeading ? "location.north.line.fill" : (viewModel.userTrackingMode == .follow ? "location.fill" : "location"))
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundColor(viewModel.userTrackingMode != .none ? .blue : .primary)
+                                .frame(width: 44, height: 44)
+                                .background(.ultraThinMaterial)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(.white.opacity(0.25), lineWidth: 1)
+                                )
+                        }
+
+                        // Layer toggle controls
+                        VStack(spacing: 8) {
+                            LayerToggleButton(
+                                isOn: $viewModel.showTrails,
+                                icon: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath",
+                                label: "Trails",
+                                color: .green
+                            )
+                            LayerToggleButton(
+                                isOn: $viewModel.showRides,
+                                icon: "bicycle",
+                                label: "Rides",
+                                color: .blue
+                            )
+                        }
+                        .padding(8)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(.ultraThinMaterial)
                         )
-                        LayerToggleButton(
-                            isOn: $viewModel.showRides,
-                            icon: "bicycle",
-                            label: "Rides",
-                            color: .blue
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(.white.opacity(0.25), lineWidth: 1)
                         )
                     }
-                    .padding(8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(.ultraThinMaterial)
-                    )
-                    .cornerRadius(12)
                     .padding(.trailing, 12)
-                    .padding(.top, 60)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(.white.opacity(0.25), lineWidth: 1)
-                    )
+                    .padding(.bottom, 20)
                 }
-                Spacer()
             }
 
             // Loading indicator when selecting trail
@@ -362,7 +388,7 @@ struct MapView: View {
                         ProgressView()
                             .progressViewStyle(CircularProgressViewStyle(tint: .primary))
                             .scaleEffect(0.8)
-                        Text("Loading tiles...")
+                        Text("Loading trails...")
                             .foregroundColor(.primary)
                             .font(.system(size: 14, weight: .medium))
                     }
@@ -377,7 +403,7 @@ struct MapView: View {
                             .stroke(.white.opacity(0.25), lineWidth: 1)
                     )
                     .shadow(color: .black.opacity(0.1), radius: 5, x: 0, y: 3)
-                    .padding(.top, 160) // Position it below the layer controls
+                    .padding(.top, 20) // Position it below the layer controls
                     
                     Spacer()
                 }

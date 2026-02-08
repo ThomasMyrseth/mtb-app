@@ -240,10 +240,10 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
 
     // MARK: - Heading Updates
     func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
-        // Only update if heading is valid
-        if newHeading.headingAccuracy < 0 {
-            return // Invalid heading
-        }
+        // print("📍 Heading updated: \(newHeading.magneticHeading)° (accuracy: \(newHeading.headingAccuracy))")
+        
+        // Update published property for UI
+        // In simulator, accuracy might be negative, so we allow it for now to avoid it being "stuck"
         currentHeading = newHeading
     }
 
