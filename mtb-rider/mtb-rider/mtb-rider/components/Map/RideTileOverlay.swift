@@ -25,7 +25,6 @@ class RideTileOverlay: MKTileOverlay {
     }()
 
     /// Initialize with the base URL of the tile server
-    /// - Parameter baseURL: Base URL for the API (e.g., "http://localhost:8080")
     init(baseURL: String) {
         self.serverBaseURL = baseURL
 
@@ -50,7 +49,15 @@ class RideTileOverlay: MKTileOverlay {
     override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, Error?) -> Void) {
         let url = self.url(forTilePath: path)
 
+        DispatchQueue.main.async {
+            TileLoadingManager.shared.increment()
+        }
+
         Self.cachedSession.dataTask(with: url) { data, response, error in
+            DispatchQueue.main.async {
+                TileLoadingManager.shared.decrement()
+            }
+            
             if let error = error {
                 result(nil, error)
                 return
@@ -61,7 +68,7 @@ class RideTileOverlay: MKTileOverlay {
 
     /// Clear all cached ride tiles (call after uploading a new ride)
     static func invalidateCache() {
-        cachedSession.configuration.urlCache?.removeAllCachedResponses()
+        Self.cachedSession.configuration.urlCache?.removeAllCachedResponses()
         print("Ride tile cache invalidated")
     }
 }

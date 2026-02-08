@@ -71,24 +71,29 @@ def updateUserRoute():
     bio = request.form.get("bio")
     nationality = request.form.get("nationality")
     location = request.form.get("location")
-    files = request.files.getlist('files')
+    profile_image = request.files.get('profile_image')
+    cover_image = request.files.get('cover_image')
+
+    import os
+    import tempfile
 
     profileImagePath = None
-    if files:
-        # Save the uploaded file temporarily or to permanent storage
-        import os
-        import tempfile
-
-        profileImage = files[0]
-        # Create a temporary file or save to your upload directory
+    if profile_image:
         temp_dir = tempfile.gettempdir()
-        filename = f"{userId}_profile_{profileImage.filename}"
+        filename = f"{userId}_profile_{profile_image.filename}"
         profileImagePath = os.path.join(temp_dir, filename)
-        profileImage.save(profileImagePath)
+        profile_image.save(profileImagePath)
+
+    coverImagePath = None
+    if cover_image:
+        temp_dir = tempfile.gettempdir()
+        filename = f"{userId}_cover_{cover_image.filename}"
+        coverImagePath = os.path.join(temp_dir, filename)
+        cover_image.save(coverImagePath)
 
     try:
         # Update user information in the database
-        updateUser(userId, firstname=firstname, lastname=lastname, nationality=nationality, bio=bio, location=location, profileImage=profileImagePath)
+        updateUser(userId, firstname=firstname, lastname=lastname, nationality=nationality, bio=bio, location=location, profileImage=profileImagePath, coverImage=coverImagePath)
         return jsonify({"msg": "User updated successfully"}), 200
     except Exception as e:
         logging.error(f"Error updating user {userId}: {e}")

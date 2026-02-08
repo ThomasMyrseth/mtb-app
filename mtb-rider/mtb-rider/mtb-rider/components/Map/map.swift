@@ -4,12 +4,12 @@
 //
 //  Created by Thomas Myrseth on 08/10/2025.
 //  Refactored to use vector tiles for trail rendering
-//
 
 import SwiftUI
 import MapKit
 import CoreLocation
 import Combine
+
 
 // MARK: - Zoom Level Enum
 
@@ -99,6 +99,12 @@ final class MapViewModel: ObservableObject {
 
     /// Whether to show ride tiles on the map
     @Published var showRides: Bool = true
+    
+    /// Current tracking mode
+    @Published var userTrackingMode: MKUserTrackingMode = .none
+
+    /// Whether tiles (rides/trails) are currently loading
+    @Published var isTilesLoading: Bool = false
 
     // MARK: - Private Properties
 
@@ -122,17 +128,32 @@ final class MapViewModel: ObservableObject {
     init() {
         // Subscribe to location updates and center map when first location arrives
         locationManager.$currentLocation
-            .compactMap { $0 }
-            .first()
+             .compactMap { $0 }
+             .first()
+             .receive(on: DispatchQueue.main)
+             .sink { [weak self] location in
+                 guard let self = self, !self.hasCenteredOnUser else { return }
+                 self.hasCenteredOnUser = true
+                 
+                 // Update the region to center on user
+                 self.region = MKCoordinateRegion(
+                     center: location.coordinate,
+                     span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
+                 )
+                 
+                 // Also set tracking mode to follow initially
+                 self.userTrackingMode = .follow
+                 print("Initial location received, centered map on user and set tracking mode to .follow")
+             }
+             .store(in: &cancellables)
+
+        // Subscribe to tile loading notifications
+        NotificationCenter.default.publisher(for: .tileLoadingStatusChanged)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] location in
-                guard let self = self, !self.hasCenteredOnUser else { return }
-                self.hasCenteredOnUser = true
-                self.region = MKCoordinateRegion(
-                    center: location.coordinate,
-                    span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
-                )
-                print("Centered map on user location: \(location.coordinate)")
+            .sink { [weak self] notification in
+                if let isLoading = notification.userInfo?["isLoading"] as? Bool {
+                    self?.isTilesLoading = isLoading
+                }
             }
             .store(in: &cancellables)
     }
@@ -188,7 +209,7 @@ final class MapViewModel: ObservableObject {
     /// Get the base URL for the tile server
     func getTileServerURL() -> String {
         // Use the same base URL as APIService
-        return "http://192.168.100.53:8080"
+        return Constants.BASEURL
     }
 
     // MARK: - Private Methods
@@ -268,60 +289,123 @@ struct MapView: View {
                 userLocation: viewModel.currentLocation,
                 tileServerURL: viewModel.getTileServerURL(),
                 showTrails: viewModel.showTrails,
-                showRides: viewModel.showRides
+                showRides: viewModel.showRides,
+                userTrackingMode: $viewModel.userTrackingMode
             )
             .ignoresSafeArea()
 
-            // Layer toggle controls
+            // Controls Overlay
             VStack {
+                Spacer()
                 HStack {
                     Spacer()
                     VStack(spacing: 8) {
-                        LayerToggleButton(
-                            isOn: $viewModel.showTrails,
-                            icon: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath",
-                            label: "Trails",
-                            color: .green
+                        // Location Tracking Button
+                        Button {
+                            withAnimation {
+                                if viewModel.userTrackingMode == .none {
+                                    viewModel.userTrackingMode = .follow
+                                } else if viewModel.userTrackingMode == .follow {
+                                    viewModel.userTrackingMode = .followWithHeading
+                                } else {
+                                    viewModel.userTrackingMode = .none
+                                }
+                            }
+                        } label: {
+                            Image(systemName: viewModel.userTrackingMode == .followWithHeading ? "location.north.line.fill" : (viewModel.userTrackingMode == .follow ? "location.fill" : "location"))
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundColor(viewModel.userTrackingMode != .none ? .blue : .primary)
+                                .frame(width: 44, height: 44)
+                                .background(.ultraThinMaterial)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(.white.opacity(0.25), lineWidth: 1)
+                                )
+                        }
+
+                        // Layer toggle controls
+                        VStack(spacing: 8) {
+                            LayerToggleButton(
+                                isOn: $viewModel.showTrails,
+                                icon: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath",
+                                label: "Trails",
+                                color: .green
+                            )
+                            LayerToggleButton(
+                                isOn: $viewModel.showRides,
+                                icon: "bicycle",
+                                label: "Rides",
+                                color: .blue
+                            )
+                        }
+                        .padding(8)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(.ultraThinMaterial)
                         )
-                        LayerToggleButton(
-                            isOn: $viewModel.showRides,
-                            icon: "bicycle",
-                            label: "Rides",
-                            color: .blue
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(.white.opacity(0.25), lineWidth: 1)
                         )
                     }
-                    .padding(8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(.ultraThinMaterial)
-                    )
-                    .cornerRadius(12)
                     .padding(.trailing, 12)
-                    .padding(.top, 60)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(.white.opacity(0.25), lineWidth: 1)
-                    )
+                    .padding(.bottom, 20)
                 }
-                Spacer()
             }
 
             // Loading indicator when selecting trail
             if viewModel.isLoadingTrail {
                 VStack {
                     Spacer()
-                    HStack {
+                    HStack(spacing: 12) {
                         ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                            .progressViewStyle(CircularProgressViewStyle(tint: .primary))
                         Text("Finding trail...")
-                            .foregroundColor(.white)
-                            .font(.caption)
+                            .foregroundColor(.primary)
+                            .font(.subheadline)
+                            .fontWeight(.medium)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .fill(.ultraThinMaterial)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .stroke(.white.opacity(0.25), lineWidth: 1)
+                    )
+                    .shadow(color: .black.opacity(0.1), radius: 10, x: 0, y: 5)
+                    .padding(.bottom, 100)
+                }
+            }
+            
+            // Tile loading indicator
+            if viewModel.isTilesLoading {
+                VStack {
+                    HStack(spacing: 12) {
+                        ProgressView()
+                            .progressViewStyle(CircularProgressViewStyle(tint: .primary))
+                            .scaleEffect(0.8)
+                        Text("Loading trails...")
+                            .foregroundColor(.primary)
+                            .font(.system(size: 14, weight: .medium))
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(Color.black.opacity(0.7))
-                    .cornerRadius(20)
-                    .padding(.bottom, 100)
+                    .padding(.vertical, 10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 15, style: .continuous)
+                            .fill(.ultraThinMaterial)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 15, style: .continuous)
+                            .stroke(.white.opacity(0.25), lineWidth: 1)
+                    )
+                    .shadow(color: .black.opacity(0.1), radius: 5, x: 0, y: 3)
+                    .padding(.top, 20) // Position it below the layer controls
+                    
+                    Spacer()
                 }
             }
         }

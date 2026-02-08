@@ -1,7 +1,7 @@
 from db.createClient import get_supabase
 from db.user.getUser import getUser
 
-def updateUser(user_id: str, email = None, firstname = None, lastname = None, nationality = None, bio = None, location = None, profileImage = None):
+def updateUser(user_id: str, email = None, firstname = None, lastname = None, nationality = None, bio = None, location = None, profileImage = None, coverImage = None):
     """
     Updates an existing user in the 'users' or creates a new user table in Supabase.
     
@@ -11,6 +11,7 @@ def updateUser(user_id: str, email = None, firstname = None, lastname = None, na
         firstname (str, optional): The user's first name.
         lastname (str, optional): The user's last name
         nationality (str, optional): The user's
+        coverImage (str, optional): The file path to the cover image.
     """
     isNewUser = False
     supabase = get_supabase()
@@ -48,6 +49,18 @@ def updateUser(user_id: str, email = None, firstname = None, lastname = None, na
         supabase.storage.from_("profile-images").upload(storage_path, file_data)
         public_url = supabase.storage.from_("profile-images").get_public_url(storage_path)
         data["profile_image_url"] = public_url
+
+    if coverImage is not None:
+        import os
+        filename = os.path.basename(coverImage)
+        storage_path = f"public/cover-images/{user_id}/{filename}"
+
+        with open(coverImage, 'rb') as f:
+            file_data = f.read()
+
+        supabase.storage.from_("profile-images").upload(storage_path, file_data)
+        public_url = supabase.storage.from_("profile-images").get_public_url(storage_path)
+        data["cover_image_url"] = public_url
 
     if isNewUser:
         data["id"] = user_id

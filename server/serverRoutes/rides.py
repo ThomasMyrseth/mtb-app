@@ -329,87 +329,330 @@ def parse_wkt_linestring(wkt: str):
         return []
 
 
+from PIL import Image, ImageDraw, ImageChops, ImageFilter
+
+# def build_heat_lut(intencity_scale: int = 1):
+#     """
+#     0..255 -> RGBA with stops: blue->green->yellow->red
+#     and alpha ramping up with intensity.
+#     """
+#     stops = [
+#         (0.00, (0,   0, 255)),   # blue
+#         (0.33, (0, 255,   0)),   # green
+#         (0.66, (255,255,  0)),   # yellow
+#         (1.00, (255,  0,  0)),   # red
+#     ]
+
+#     def lerp(a, b, t): return int(a + (b - a) * t)
+
+#     lut = []
+#     for i in range(256):
+#         v = i / 255.0
+        
+#         # find segment
+#         for (p0, c0), (p1, c1) in zip(stops, stops[1:]):
+#             if v <= p1:
+#                 t = 0 if p1 == p0 else (v - p0) / (p1 - p0)
+#                 r = lerp(c0[0], c1[0], t)
+#                 g = lerp(c0[1], c1[1], t)
+#                 b = lerp(c0[2], c1[2], t)
+#                 break
+#         else:
+#             r, g, b = stops[-1][1]
+
+#         # alpha: transparent when low, stronger when high
+#         a = int(255 * (v ** 0.85))  # tweak exponent to taste
+#         lut.append((r, g, b, a))
+            
+#     return lut
+
+def lerp_color(c0, c1, t):
+    """Linearly interpolate between two RGBA colors"""
+    return tuple(int(c0[i] + (c1[i] - c0[i]) * t) for i in range(4))
+
+def build_absolute_heat_lut(per_ride: int):
+    """
+    Build LUT for 0..255 intensity values.
+    We interpret intensity as roughly (#rides * per_ride), then clamp to 255.
+    Thresholds are expressed in "rides count" and converted to intensity.
+    
+    FIXED: Now single rides are visible with minimum alpha of 80.
+    """
+
+    # --- colors (tweak to taste) ---
+    # Increased base alpha values so single rides are visible
+    BLUE   = (  0,  90, 255, 180)  # low density - visible now!
+    GREEN  = (  0, 255, 120, 200)  # >=3 rides
+    YELLOW = (255, 220,   0, 220)  # >=6 rides
+    RED    = (255,  40,  40, 240)  # >=10 rides
+    BLACK  = (  0,   0,   0, 255)  # >=20 rides
+
+    # --- thresholds in "rides" (lowered for visibility with few rides) ---
+    t_green     = 3   # was 10
+    t_yellow    = 6   # was 15
+    t_red       = 10  # was 20
+    t_black     = 20  # was 50
+
+    # Convert to intensity thresholds (0..255)
+    def rides_to_intensity(rides):
+        return max(0, min(255, int(rides * per_ride)))
+
+    I1 = rides_to_intensity(t_green)   # start green
+    I2 = rides_to_intensity(t_yellow)  # start yellow
+    I3 = rides_to_intensity(t_red)     # start red
+    I4 = rides_to_intensity(t_black)   # start black
+
+    # Ensure monotonic (in case per_ride is tiny)
+    I1 = max(I1, 1)
+    I2 = max(I2, I1 + 1)
+    I3 = max(I3, I2 + 1)
+    I4 = max(I4, I3 + 1)
+
+    # Minimum visible alpha for any non-zero intensity
+    MIN_ALPHA = 80
+
+    lut = []
+    for p in range(256):
+        if p == 0:
+            lut.append((0, 0, 0, 0))
+            continue
+
+        # Piecewise ramps so boundaries blur nicely
+        if p < I1:
+            # 0 -> blue (but with minimum visible alpha)
+            t = p / float(I1)
+            # Start from minimum visible alpha, not 0
+            start_color = (BLUE[0], BLUE[1], BLUE[2], MIN_ALPHA)
+            lut.append(lerp_color(start_color, BLUE, t))
+
+        elif p < I2:
+            # blue -> green
+            t = (p - I1) / float(I2 - I1)
+            lut.append(lerp_color(BLUE, GREEN, t))
+
+        elif p < I3:
+            # green -> yellow
+            t = (p - I2) / float(I3 - I2)
+            lut.append(lerp_color(GREEN, YELLOW, t))
+
+        elif p < I4:
+            # yellow -> red
+            t = (p - I3) / float(I4 - I3)
+            lut.append(lerp_color(YELLOW, RED, t))
+
+        else:
+            # red -> black (and then stay black)
+            # We'll ramp quickly to black, then clamp.
+            # Make the ramp span up to +25 intensity, then clamp to black.
+            ramp_end = min(255, I4 + 25)
+            if p < ramp_end:
+                t = (p - I4) / float(ramp_end - I4)
+                lut.append(lerp_color(RED, BLACK, t))
+            else:
+                lut.append(BLACK)
+
+    return lut
+
+def render_debug_black_lines(rides_data, z, x, y, tile_size=256):
+    """
+    DEBUG: Simple black line rendering without blur/interpolation.
+    Returns an RGBA image with black lines.
+    """
+    img = Image.new('RGBA', (tile_size, tile_size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    
+    lines_drawn = 0
+    
+    for ride_record in rides_data:
+        geom_wkt = ride_record.get('geom_wkt')
+        if not geom_wkt:
+            continue
+            
+        coords = parse_wkt_linestring(geom_wkt)
+        if len(coords) < 2:
+            continue
+            
+        pixel_coords = []
+        for lng, lat in coords:
+            px, py = lat_lng_to_tile_pixel(lat, lng, z, x, y, tile_size)
+            pixel_coords.append((px, py))
+        
+        # Debug: print pixel coordinate bounds
+        if pixel_coords:
+            xs = [p[0] for p in pixel_coords]
+            ys = [p[1] for p in pixel_coords]
+            print(f"DEBUG pixel bounds: x=[{min(xs):.1f}, {max(xs):.1f}], y=[{min(ys):.1f}, {max(ys):.1f}]")
+            
+            # Check if ANY part of the line is within tile bounds
+            in_tile = any(0 <= px <= tile_size and 0 <= py <= tile_size for px, py in pixel_coords)
+            print(f"DEBUG line in tile bounds: {in_tile}")
+        
+        if len(pixel_coords) >= 2:
+            # Draw thick black line
+            draw.line(pixel_coords, fill=(0, 0, 0, 255), width=5)
+            lines_drawn += 1
+    
+    print(f"DEBUG: Drew {lines_drawn} lines on tile z={z}/x={x}/y={y}")
+    return img
+
+
 @ride.route('/tiles/<int:z>/<int:x>/<int:y>.png', methods=['GET'])
 def get_ride_tile(z, x, y):
-    """
-    Get a PNG tile with ride overlays rendered.
-    Uses server-side rendering with Pillow.
-
-    URL: /ride/tiles/{z}/{x}/{y}.png
-
-    Returns:
-        PNG image (256x256) with rides rendered
-    """
     if not PIL_AVAILABLE:
-        return jsonify({
-            "success": False,
-            "message": "Tile rendering unavailable - Pillow not installed"
-        }), 503
+        return jsonify({"success": False, "message": "Tile rendering unavailable - Pillow not installed"}), 503
 
-    # Validate zoom level
     if z < 8 or z > 18:
-        return jsonify({
-            "success": False,
-            "message": "Zoom level must be between 8 and 18"
-        }), 400
+        return jsonify({"success": False, "message": "Zoom level must be between 8 and 18"}), 400
 
     try:
-        # Get rides intersecting this tile
         rides_data = RideOperations.get_rides_in_tile(z, x, y)
+        print("rides_data: ", rides_data)
 
-        # Create transparent tile
         tile_size = 256
-        img = Image.new('RGBA', (tile_size, tile_size), (0, 0, 0, 0))
-        draw = ImageDraw.Draw(img)
 
-        # Calculate line width based on zoom level
+        # ===== DEBUG MODE: Use simple black lines =====
+        DEBUG_MODE = False  # Set to True to debug with black lines
+        if DEBUG_MODE:
+            print(f"DEBUG: Rendering tile z={z}/x={x}/y={y} with {len(rides_data)} rides")
+            # Print tile bounds for debugging
+            lat_min, lon_min, lat_max, lon_max = tile_to_lat_lng(z, x, y)
+            print(f"DEBUG tile bounds: lat=[{lat_min:.6f}, {lat_max:.6f}], lon=[{lon_min:.6f}, {lon_max:.6f}]")
+            
+            img = render_debug_black_lines(rides_data, z, x, y, tile_size)
+            img_bytes = io.BytesIO()
+            img.save(img_bytes, format='PNG', optimize=True)
+            img_bytes.seek(0)
+            response = Response(img_bytes.getvalue(), mimetype='image/png')
+            response.headers['Cache-Control'] = 'no-cache'  # Don't cache debug tiles
+            response.headers['Access-Control-Allow-Origin'] = '*'
+            return response
+        # ===== END DEBUG MODE =====
+
+        # --- Snap Map-style glow rendering ---
+        # We'll create two layers: 
+        # 1. A wide, soft outer glow (blurred blue)
+        # 2. A bright, sharp inner core (cyan/white)
+
+        # line width settings per zoom
         if z <= 10:
-            line_width = 2
+            core_width = 2
+            glow_width = 8
+            blur_radius = 8
         elif z <= 13:
-            line_width = 3
+            core_width = 3
+            glow_width = 12
+            blur_radius = 10
         elif z <= 15:
-            line_width = 4
+            core_width = 4
+            glow_width = 16
+            blur_radius = 12
         else:
-            line_width = 5
+            core_width = 5
+            glow_width = 20
+            blur_radius = 14
 
-        # Draw each ride
+        # Create layers
+        glow_layer = Image.new('L', (tile_size, tile_size), 0)
+        core_layer = Image.new('L', (tile_size, tile_size), 0)
+        glow_draw = ImageDraw.Draw(glow_layer)
+        core_draw = ImageDraw.Draw(core_layer)
+
         for ride_record in rides_data:
             geom_wkt = ride_record.get('geom_wkt')
             if not geom_wkt:
                 continue
 
-            # Parse WKT geometry
             coords = parse_wkt_linestring(geom_wkt)
             if len(coords) < 2:
                 continue
 
-            # Convert to pixel coordinates
             pixel_coords = []
             for lng, lat in coords:
                 px, py = lat_lng_to_tile_pixel(lat, lng, z, x, y, tile_size)
                 pixel_coords.append((px, py))
 
-            # Use ride color (blue - distinct from trail difficulty colors)
-            color_rgba = RIDE_COLOR + (150,)  # Add alpha (semi-transparent for layer visibility)
-
-            # Draw the ride line
             if len(pixel_coords) >= 2:
-                draw.line(pixel_coords, fill=color_rgba, width=line_width, joint='curve')
+                # Draw outer glow (wide, will be blurred)
+                glow_draw.line(pixel_coords, fill=255, width=glow_width, joint='curve')
+                # Draw bright core (thin, sharp)
+                core_draw.line(pixel_coords, fill=255, width=core_width, joint='curve')
 
-        # Save to bytes
+        # If no data, return transparent tile
+        if glow_layer.getextrema()[1] == 0:
+            img = Image.new('RGBA', (tile_size, tile_size), (0, 0, 0, 0))
+            img_bytes = io.BytesIO()
+            img.save(img_bytes, format='PNG', optimize=True)
+            img_bytes.seek(0)
+            response = Response(img_bytes.getvalue(), mimetype='image/png')
+            response.headers['Cache-Control'] = 'public, max-age=3600'
+            response.headers['Access-Control-Allow-Origin'] = '*'
+            return response
+
+        # Blur the glow layer for soft radiating effect
+        glow_blurred = glow_layer.filter(ImageFilter.GaussianBlur(radius=blur_radius))
+        
+        # Light blur on core for slight softness
+        core_blurred = core_layer.filter(ImageFilter.GaussianBlur(radius=2))
+
+        # Build the final RGBA image
+        rgba = Image.new('RGBA', (tile_size, tile_size), (0, 0, 0, 0))
+        
+        # Glow color (vibrant blue)
+        GLOW_COLOR = (0, 120, 255)  # Bright blue
+        # Core color (bright cyan/white for luminosity)
+        CORE_COLOR = (100, 220, 255)  # Bright cyan
+        
+        glow_data = list(glow_blurred.getdata())
+        core_data = list(core_blurred.getdata())
+        
+        result_pixels = []
+        for i in range(len(glow_data)):
+            glow_intensity = glow_data[i]
+            core_intensity = core_data[i]
+            
+            if glow_intensity == 0 and core_intensity == 0:
+                result_pixels.append((0, 0, 0, 0))
+                continue
+            
+            # Calculate glow contribution (outer blue glow)
+            glow_alpha = int(glow_intensity * 0.7)  # Softer outer glow
+            
+            # Calculate core contribution (bright center)
+            core_alpha = core_intensity  # Full intensity for bright core
+            
+            # Blend: core on top of glow
+            # Glow base color
+            r = GLOW_COLOR[0]
+            g = GLOW_COLOR[1]
+            b = GLOW_COLOR[2]
+            a = glow_alpha
+            
+            # Add core luminosity on top
+            if core_intensity > 0:
+                t = core_intensity / 255.0
+                # Lerp towards bright cyan core
+                r = int(r + (CORE_COLOR[0] - r) * t)
+                g = int(g + (CORE_COLOR[1] - g) * t)
+                b = int(b + (CORE_COLOR[2] - b) * t)
+                # Boost alpha for core
+                a = min(255, glow_alpha + core_alpha)
+            
+            result_pixels.append((r, g, b, a))
+        
+        rgba.putdata(result_pixels)
+
         img_bytes = io.BytesIO()
-        img.save(img_bytes, format='PNG', optimize=True)
+        rgba.save(img_bytes, format='PNG', optimize=True)
         img_bytes.seek(0)
 
-        # Return with cache headers
         response = Response(img_bytes.getvalue(), mimetype='image/png')
-        response.headers['Cache-Control'] = 'public, max-age=3600'  # 1 hour cache
+        response.headers['Cache-Control'] = 'public, max-age=3600'
         response.headers['Access-Control-Allow-Origin'] = '*'
         return response
 
     except Exception as e:
         logging.error(f"Error generating ride tile z={z}, x={x}, y={y}: {e}")
-        # Return empty transparent tile on error
+        # Return transparent tile on error
         img = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
         img_bytes = io.BytesIO()
         img.save(img_bytes, format='PNG')

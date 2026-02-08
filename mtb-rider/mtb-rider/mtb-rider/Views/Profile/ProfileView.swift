@@ -97,16 +97,22 @@ struct ProfileHeaderView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Cover/Background gradient
-            LinearGradient(
-                gradient: Gradient(colors: [
-                    AppColors.accentPrimary.opacity(0.6),
-                    AppColors.accentSecondary.opacity(0.6)
-                ]),
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            // Cover/Background photo
+            ZStack {
+                if let coverUrl = user.coverImageUrl, let url = URL(string: coverUrl) {
+                    AsyncImage(url: url) { image in
+                        image
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                    } placeholder: {
+                        gradientBackground
+                    }
+                } else {
+                    gradientBackground
+                }
+            }
             .frame(height: 120)
+            .clipped()
             .overlay(alignment: .bottom) {
                 // Profile Image overlapping the gradient
                 AsyncImage(url: URL(string: user.profileImageUrl ?? "")) { image in
@@ -176,6 +182,17 @@ struct ProfileHeaderView: View {
         .sheet(isPresented: $showingEditProfile) {
             EditProfileView(user: user)
         }
+    }
+
+    private var gradientBackground: some View {
+        LinearGradient(
+            gradient: Gradient(colors: [
+                AppColors.accentPrimary.opacity(0.6),
+                AppColors.accentSecondary.opacity(0.6)
+            ]),
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
     }
 }
 

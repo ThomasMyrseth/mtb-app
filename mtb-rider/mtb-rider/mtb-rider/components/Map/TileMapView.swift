@@ -16,7 +16,7 @@ struct TileMapView: UIViewRepresentable {
 
     /// Binding to the map region
     @Binding var region: MKCoordinateRegion
-
+    
     /// Currently selected trail (shown as polyline overlay)
     var selectedTrail: Trail?
 
@@ -30,13 +30,16 @@ struct TileMapView: UIViewRepresentable {
     var userLocation: CLLocation?
 
     /// Base URL for the tile server
-    var tileServerURL: String = "http://10.0.0.56:8080"
+    var tileServerURL: String = Constants.BASEURL
 
     /// Whether to show trail tiles
     var showTrails: Bool = true
 
     /// Whether to show ride tiles
     var showRides: Bool = true
+
+    /// Current tracking mode
+    @Binding var userTrackingMode: MKUserTrackingMode
 
     // MARK: - UIViewRepresentable
 
@@ -45,7 +48,8 @@ struct TileMapView: UIViewRepresentable {
         mapView.delegate = context.coordinator
 
         // Configure map
-        mapView.showsUserLocation = true
+        mapView.userTrackingMode = userTrackingMode
+        mapView.showsUserLocation = true  // Show the blue dot without tracking
         mapView.showsCompass = true
         mapView.showsScale = true
         mapView.mapType = .standard
@@ -68,20 +72,50 @@ struct TileMapView: UIViewRepresentable {
         )
         mapView.addGestureRecognizer(tapGesture)
 
-        // Set initial region
+        // Set initial region (always set it, whether tracking or not)
         mapView.setRegion(region, animated: false)
+        
+        // Store reference in coordinator for notification handling
+          context.coordinator.mapView = mapView
+                                                                                                               
+        // Listen for cache invalidation to reload tile renderers
+        NotificationCenter.default.addObserver(
+            forName: .invalidateAllCaches,
+            object: nil,
+            queue: .main
+        ) { [weak mapView] _ in
+            guard let mapView = mapView else { return }
+
+            let tiles = mapView.overlays.compactMap { $0 as? MKTileOverlay }
+            mapView.removeOverlays(tiles)
+
+            // Bump version on trail overlays to bust URL cache
+            for tile in tiles {
+                if let trailTile = tile as? TrailTileOverlay {
+                    trailTile.tileVersion = UUID().uuidString
+                }
+            }
+
+            // Re-add (recreates renderer + forces fresh tile requests)
+            tiles.forEach { mapView.addOverlay($0, level: .aboveRoads) }
+        }
 
         return mapView
     }
 
     func updateUIView(_ mapView: MKMapView, context: Context) {
-        // Update region if it changed significantly
+        // Update region if it changed significantly and user isn't interacting
         let currentRegion = mapView.region
         let regionChanged = abs(currentRegion.center.latitude - region.center.latitude) > 0.0001 ||
                            abs(currentRegion.center.longitude - region.center.longitude) > 0.0001
 
-        if regionChanged && !context.coordinator.isUserInteracting {
+        if regionChanged && !context.coordinator.isUserInteracting && userTrackingMode == .none {
             mapView.setRegion(region, animated: true)
+        }
+        
+        // Update tracking mode if changed
+        if mapView.userTrackingMode != userTrackingMode {
+            mapView.userTrackingMode = userTrackingMode
         }
 
         // Update tile overlay visibility
@@ -155,6 +189,7 @@ struct TileMapView: UIViewRepresentable {
     class Coordinator: NSObject, MKMapViewDelegate {
         var parent: TileMapView
         var isUserInteracting = false
+        weak var mapView: MKMapView?
 
         init(_ parent: TileMapView) {
             self.parent = parent
@@ -207,6 +242,19 @@ struct TileMapView: UIViewRepresentable {
 
         func mapView(_ mapView: MKMapView, regionWillChangeAnimated animated: Bool) {
             isUserInteracting = true
+            
+            // If the map view wasn't initiated by a programmatic scan, it's user interaction
+            // However, MKMapView doesn't easily distinguish.
+            // If tracking was enabled, let MapKit handle it. 
+            // If the user starts panning, MapKit will automatically set trackingMode to .none.
+        }
+
+        func mapView(_ mapView: MKMapView, didChange mode: MKUserTrackingMode, animated: Bool) {
+            DispatchQueue.main.async {
+                if self.parent.userTrackingMode != mode {
+                    self.parent.userTrackingMode = mode
+                }
+            }
         }
 
         func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
@@ -234,12 +282,13 @@ struct TileMapView: UIViewRepresentable {
 #Preview {
     TileMapView(
         region: .constant(MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: 59.91, longitude: 10.75),
+            center: NewLocationManager.shared.currentLocation?.coordinate ??  CLLocationCoordinate2D(latitude: 59.91, longitude: 10.75),
             span: MKCoordinateSpan(latitudeDelta: 0.1, longitudeDelta: 0.1)
         )),
         selectedTrail: nil,
         onTrailTap: { coord in
             print("Tapped at: \(coord.latitude), \(coord.longitude)")
-        }
+        },
+        userTrackingMode: .constant(.follow)
     )
 }

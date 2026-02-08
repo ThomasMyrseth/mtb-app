@@ -24,8 +24,8 @@ struct RecordView: View {
 
 
 struct ManageRideView: View {
-    @EnvironmentObject var rideService: RideService
     @EnvironmentObject var newLocationManager: NewLocationManager
+    @EnvironmentObject var rideService: RideService
     @State private var isStarting = false
     @State private var showingError = false
     @State private var errorMessage = ""
@@ -35,82 +35,100 @@ struct ManageRideView: View {
     @State private var recordingDotColorPulse = false
     @State private var showingEndRideModal = false
     
+    // Map State - only used for initial centering, no tracking
+    @State private var mapRegion = MKCoordinateRegion(
+        center: NewLocationManager.shared.currentLocation?.coordinate ?? CLLocationCoordinate2D(latitude: 59.91, longitude: 10.75),
+        span: MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01)
+    )
+    @State private var hasInitializedMapLocation = false
+    
     var body: some View {
         VStack(spacing: Spacing.xl) {
             if rideService.isRecording {
-                // Show recording UI with stats
-                VStack(spacing: Spacing.xxl) {
-                    // Status indicator
+                // Recording UI with Bento Grid Layout
+                VStack(spacing: Spacing.md) {
+                    // Header & Recording Status
                     HStack {
-                        Circle()
-                            .fill(AppColors.danger)
-                            .frame(width: 12, height: 12)
-                            .scaleEffect(recordingDotPulsing ? 1.5 : 1.0)
-                            .opacity(recordingDotColorPulse ? 0.5 : 1.0)
-                            .animation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true), value: recordingDotPulsing)
-                            .animation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true), value: recordingDotColorPulse)
-                        Text("Recording Ride")
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(AppColors.danger)
+                                .frame(width: 8, height: 8)
+                                .scaleEffect(recordingDotPulsing ? 1.5 : 1.0)
+                                .opacity(recordingDotColorPulse ? 0.5 : 1.0)
+                                .animation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true), value: recordingDotPulsing)
+                                .animation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true), value: recordingDotColorPulse)
+                            Text("RECORDING")
+                                .font(.caption)
+                                .fontWeight(.bold)
+                                .foregroundColor(AppColors.danger)
+                        }
+                        Spacer()
+                        Text(formatTime(RideService.shared.elapsedTime))
                             .font(.title2)
-                            .fontWeight(.semibold)
+                            .fontWeight(.bold)
+                            .monospacedDigit()
                     }
                     .onAppear {
                         recordingDotPulsing = true
                         recordingDotColorPulse = true
                     }
-
-                    // Bento Grid Stats
-                    VStack(spacing: Spacing.lg) {
-                        // Clock on top - full width
-                        BentoStatCard(
-                            icon: "clock.fill",
-                            label: "Time",
-                            value: formatTime(RideService.shared.elapsedTime),
-                            color: AppColors.iconClock,
-                            isLarge: true
-                        )
-
-                        // Coordinates - full width
-                        BentoStatCard(
-                            icon: "mappin.and.ellipse",
-                            label: "Current Location",
-                            value: formatCoordinates(newLocationManager.currentLocation?.coordinate),
-                            color: AppColors.iconLocation,
-                            isLarge: true
-                        )
-
-                        // Speed and Distance side by side
-                        HStack(spacing: Spacing.lg) {
-                            BentoStatCard(
-                                icon: "location.fill",
-                                label: "Distance",
-                                value: String(format: "%.2f km", (rideService.totalDistance) / 1000),
-                                color: AppColors.iconDistance,
-                                isLarge: false
-                            )
-
-                            if let speed = newLocationManager.currentLocation?.speed, speed >= 0 {
-                                BentoStatCard(
-                                    icon: "speedometer",
-                                    label: "Speed",
-                                    value: String(format: "%.1f km/h", speed * 3.6),
-                                    color: AppColors.iconSpeed,
-                                    isLarge: false
-                                )
-                            } else {
-                                BentoStatCard(
-                                    icon: "speedometer",
-                                    label: "Speed",
-                                    value: "-- km/h",
-                                    color: AppColors.iconSpeed,
-                                    isLarge: false
-                                )
+                    
+                    // Bento Grid: Large Compass + Stats
+                    HStack(spacing: Spacing.md) {
+                        // Large Compass Card (Left side, takes ~40% width)
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(AppColors.backgroundTertiary)
+                            
+                            VStack(spacing: 8) {
+                                Text("Heading")
+                                    .font(.caption)
+                                    .fontWeight(.medium)
+                                    .foregroundColor(.secondary)
+                                
+                                // Large Compass
+                                CompassView(size: 100)
+                                
+                                Text("\(Int(newLocationManager.currentHeading?.magneticHeading ?? 0))°")
+                                    .font(.title3)
+                                    .fontWeight(.bold)
+                                    .monospacedDigit()
                             }
+                            .padding()
                         }
+                        .frame(maxWidth: .infinity)
+                        
+                        // Stats Grid (Right side, takes ~60% width)
+                        VStack(spacing: Spacing.md) {
+                            CompactStatBox(
+                                label: "Distance",
+                                value: String(format: "%.2f", (rideService.totalDistance) / 1000),
+                                unit: "km",
+                                icon: "location.fill",
+                                color: AppColors.iconDistance
+                            )
+                            
+                            CompactStatBox(
+                                label: "Speed",
+                                value: String(format: "%.1f", (newLocationManager.currentLocation?.speed ?? 0) * 3.6),
+                                unit: "km/h",
+                                icon: "speedometer",
+                                color: AppColors.iconSpeed
+                            )
+                        }
+                        .frame(maxWidth: .infinity)
                     }
-
+                    .frame(height: 180)
+                    
                     Spacer()
-
-                    // Control buttons
+                    
+                    // Map View (Bottom Half)
+                    MapView()
+                        .cornerRadius(16)
+                        .frame(height: 300)
+                        .shadow(radius: 4)
+                    
+                    // Control buttons (Always visible at bottom)
                     HStack(spacing: Spacing.xl) {
                         Button("Pause") {
                             Task {
@@ -128,7 +146,7 @@ struct ManageRideView: View {
                         Button("End") {
                             Task {
                                 do {
-                                    try await rideService.endRide() //stop GPS tracking
+                                    try await rideService.endRide()
                                     showingEndRideModal = true
                                 } catch {
                                     print("Error ending ride: \(error)")
@@ -139,6 +157,13 @@ struct ManageRideView: View {
                         }
                         .disabled(isStarting)
                         .primaryStyle(isDestructive: true)
+                    }
+                }
+                .onAppear {
+                    // Center map on user location only once on initial load
+                    if !hasInitializedMapLocation, let location = newLocationManager.currentLocation {
+                        mapRegion.center = location.coordinate
+                        hasInitializedMapLocation = true
                     }
                 }
             } else if newLocationManager.hasAlwaysPermission {
@@ -221,8 +246,6 @@ struct ManageRideView: View {
             })
         }
     }
-
-    
     
     private func formatTime(_ timeInterval: TimeInterval) -> String {
         let hours = Int(timeInterval) / 3600
@@ -235,53 +258,47 @@ struct ManageRideView: View {
             return String(format: "%d:%02d", minutes, seconds)
         }
     }
-    
-    private func formatCoordinates(_ coordinate: CLLocationCoordinate2D?) -> String {
-        guard let coord = coordinate else { return "Unknown" }
-        return String(format: "%.4f, %.4f", coord.latitude, coord.longitude)
-    }
 }
 
-struct BentoStatCard: View {
-    let icon: String
+struct CompactStatBox: View {
     let label: String
     let value: String
+    let unit: String
+    let icon: String
     let color: Color
-    let isLarge: Bool
     
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
-            HStack {
-                Image(systemName: icon)
-                    .font(.system(size: isLarge ? 28 : 24))
-                    .foregroundColor(color)
-
-                Spacer()
-            }
-
-            VStack(alignment: .leading, spacing: Spacing.xs) {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.title2)
+                .foregroundColor(color)
+                .frame(width: 32)
+            
+            VStack(alignment: .leading, spacing: 2) {
                 Text(label)
-                    .font(isLarge ? .headline : .subheadline)
+                    .font(.caption)
                     .fontWeight(.medium)
                     .foregroundColor(.secondary)
-
-                Text(value)
-                    .font(isLarge ? .largeTitle : .title2)
-                    .fontWeight(.bold)
-                    .foregroundColor(.primary)
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(isLarge ? 2 : 1)
+                
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    Text(value)
+                        .font(.title3)
+                        .fontWeight(.bold)
+                        .foregroundColor(.primary)
+                        .monospacedDigit()
+                    
+                    Text(unit)
+                        .font(.caption)
+                        .fontWeight(.semibold)
+                        .foregroundColor(.secondary)
+                }
             }
-
-            Spacer(minLength: 0)
+            Spacer()
         }
-        .padding(isLarge ? Spacing.xxl : Spacing.xl)
-        .frame(maxWidth: .infinity, minHeight: isLarge ? 120 : 100)
-        .background(
-            RoundedRectangle(cornerRadius: Spacing.radiusXLarge)
-                .fill(AppColors.backgroundTertiary)
-                .shadow(color: .black.opacity(Spacing.shadowOpacity), radius: Spacing.shadowRadius, x: 0, y: Spacing.shadowY)
-        )
+        .padding(.vertical, 8)
+        .padding(.horizontal, 12)
+        .background(AppColors.backgroundTertiary)
+        .cornerRadius(12)
     }
 }
 
@@ -358,7 +375,7 @@ struct EndRideModal: View {
     @State private var isLoading: Bool = false
     @State private var title: String = "Crazy send"
     @State private var description: String = "I know you are watching Redbull"
-    @State private var isPublic: Bool = false
+    @State private var isPublic: Bool = true
     @State private var imageUris: [String] = []
     @State private var endRideModalError: String = ""
     @State private var showImagePicker: Bool = false
