@@ -2,7 +2,7 @@ import React from "react";
 
 export default function SingletrackSupport() {
   return (
-    <main style={styles.container}>
+    <main style={styles.container} className="bg-white">
       <h1 style={styles.title}>Singletrack Support</h1>
 
       <p style={styles.text}>
