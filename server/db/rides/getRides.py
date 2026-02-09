@@ -64,7 +64,7 @@ def getUserPublicRides(target_user_id: str) -> List[Dict[str, Any]]:
     supabase = get_supabase()   
     try:
         # Use the same RPC function but for the target user
-        resp = supabase.rpc('get_my_posts', {'input_user_id': target_user_id, 'number_of_posts': 20, 'post_offset': 0}).execute()
+        resp = supabase.rpc('get_my_posts', {'input_user_id': target_user_id.lower(), 'number_of_posts': 20, 'post_offset': 0}).execute()
         posts = resp.data or []
     except Exception as e:
         logging.error(f"Error retrieving public rides for user {target_user_id}: {e}")

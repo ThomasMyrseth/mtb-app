@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LeaderboardView: View {
     @State private var selectedTrailId: String?
+    private var locationManager :NewLocationManager = NewLocationManager.shared
     @State private var leaderboard: Leaderboard?
     @State private var isLoading = false
     @State private var errorMessage: String?
@@ -56,6 +57,7 @@ struct LeaderboardView: View {
 
     private func fetchLeaderboard(for trailId: String) async {
         do {
+            locationManager.startTracking()
             leaderboard = try await APIService.shared.getLeaderBoardFor(trailId: trailId, limit: 30)
         } catch {
             errorMessage = "Failed to load leaderboard: \(error.localizedDescription)"
@@ -384,6 +386,8 @@ struct TrailSearchView: View {
     @State private var allTrails: [LeaderboardTrail] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
+    
+    @ObservedObject var locationManager = NewLocationManager.shared
 
     var filteredRiddenTrails: [LeaderboardTrail] {
         if searchText.isEmpty {
@@ -426,8 +430,13 @@ struct TrailSearchView: View {
             .padding(Spacing.lg)
 
             if isLoading {
-                ProgressView("Loading trails...")
-                    .padding(Spacing.lg)
+                VStack(spacing: Spacing.md) {
+                    ProgressView()
+                    Text("Finding your location and trails...")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                .padding(Spacing.lg)
             } else if let errorMessage = errorMessage {
                 VStack(spacing: Spacing.md) {
                     Text("Error loading trails")
@@ -487,15 +496,42 @@ struct TrailSearchView: View {
             }
         }
         .task {
+            isLoading = true
             await fetchTrails()
         }
     }
 
     private func fetchTrails() async {
-        do {
+        // Ensure location tracking is started
+        if !locationManager.isTracking {
+            locationManager.startTracking()
+        }
+        
+        // Wait for location if needed (max 5 seconds)
+        if locationManager.currentLocation == nil {
+            print("⏳ Waiting for location in LeaderboardView...")
+            // Simple polling for a few seconds
+            for _ in 0..<10 {
+                if locationManager.currentLocation != nil { break }
+                try? await Task.sleep(nanoseconds: 500_000_000) // 0.5s
+            }
+        }
+        
+        if let loc = locationManager.currentLocation {
+            print("📍 LeaderboardView using location: \(loc)")
+        } else {
+            print("⚠️ User location still nil after waiting, fetching trails might return empty results or defaults")
+        }
 
+        do {
             trailsIHaveRidden = try await APIService.shared.fetchTrailsIHaveRidden()
             nearbyTrailNames = try await APIService.shared.fetchNearbyTrailsNames()
+            
+            // Combine strict nearby results with potentially broader results if needed, 
+            // but for now let's just use what the API gives us.
+            // If we want "all trails", we might need a different endpoint or combine results.
+            // For now, let's assume nearbyTrailNames populates "allTrails" (or what user sees as available to select)
+            allTrails = nearbyTrailNames 
 
         } catch {
             print("❌ Error fetching trails: \(error)")

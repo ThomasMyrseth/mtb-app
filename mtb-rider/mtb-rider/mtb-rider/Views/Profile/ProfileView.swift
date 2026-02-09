@@ -341,13 +341,12 @@ struct RecentRidesSection: View {
 
     var body: some View {
 
-        return VStack(alignment: .leading, spacing: Spacing.lg) {
-            HStack {
+        return VStack(alignment: .center, spacing: Spacing.lg) {
+            HStack(alignment: .center) {
                 Text("Recent Rides")
                     .font(.title2)
                     .fontWeight(.bold)
-
-                Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             if posts.isEmpty {
