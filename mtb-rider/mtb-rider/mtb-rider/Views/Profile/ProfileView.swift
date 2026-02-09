@@ -358,7 +358,7 @@ struct RecentRidesSection: View {
                         FeedCardView(
                             post: $post, currentUser: currentUser, onUserTap: onUserTap
                         )
-                        .background(Color(.secondarySystemBackground))
+                        .background(AppColors.backgroundSecondary)
                         .cornerRadius(Spacing.radiusMedium)
                         .padding(.bottom, Spacing.md)
                     }

@@ -125,6 +125,10 @@ struct FeedCardView: View {
             x: 0,
             y: Spacing.shadowY
         )
+        .overlay(
+            RoundedRectangle(cornerRadius: Spacing.radiusMedium)
+                .stroke(AppColors.accentPrimary.opacity(0.15), lineWidth: 1)
+        )
         .padding(Spacing.md)
     }
 
@@ -170,7 +174,7 @@ struct UserHeaderView: View {
                                 Text(user.initials)
                                     .font(.subheadline)
                                     .fontWeight(.semibold)
-                                    .foregroundColor(.white)
+                                    .foregroundColor(.black) // Black text for contrast on Neon Green
                             }
                     }
                     .frame(width: 40, height: 40)
@@ -242,7 +246,7 @@ struct ActionButtonsView: View {
                 Button(action: onLike) {
                     Image(systemName: isLiked ? "heart.fill" : "heart")
                         .font(.title2)
-                        .foregroundColor(isLiked ? .red : .primary)
+                        .foregroundColor(isLiked ? AppColors.neonPink : .primary)
                 }
                 Text("\(likeCount)")
                     .fontWeight(.semibold)

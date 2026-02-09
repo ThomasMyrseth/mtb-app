@@ -8,56 +8,66 @@
 import SwiftUI
 
 struct AppColors {
+    // MARK: - Neon Palette
+    static let neonGreen = Color(hex: "32D618")
+    static let neonBlue = Color(hex: "00FFFF")
+    static let neonPink = Color(hex: "FF00FF")
+    static let neonOrange = Color(hex: "FF5F1F")
+
     // MARK: - Primary Brand Colors
-    static let accentPrimary = Color(hex: "0D4715")      // Dark forest green
-    static let accentSecondary = Color(hex: "B17F59")    // Warm tan/brown
+    static let accentPrimary = neonGreen      // Electric Green
+    static let accentSecondary = neonOrange    // Neon Orange
 
-    // Dark mode variants for better contrast
-    static let accentPrimaryDark = Color(hex: "15662A")  // Lighter green for dark mode
-    static let accentSecondaryDark = Color(hex: "D4A574") // Lighter tan for dark mode
+    // Dark mode variants (keeping them bright for glow effect)
+    static let accentPrimaryDark = neonGreen
+    static let accentSecondaryDark = neonOrange
 
-    // MARK: - Functional Colors (Preserved)
-    static let danger = Color.red              // Slow speed, errors, delete actions
-    static let warning = Color.yellow          // Medium speed, caution states
-    static let success = Color.green           // Fast speed, completion states
+    // MARK: - Functional Colors
+    static let danger = Color(hex: "FF3131")              // Neon Red
+    static let warning = Color(hex: "FFF01F")          // Neon Yellow
+    static let success = neonGreen           // Neon Green
 
-    // MARK: - Trail Difficulty Colors (Preserved System)
-    static let difficultyBeginner = Color.green
-    static let difficultyIntermediate = Color.blue      // Keep blue for functional meaning
-    static let difficultyAdvanced = Color.orange
-    static let difficultyExpert = Color.red
+    // MARK: - Trail Difficulty Colors
+    static let difficultyBeginner = neonGreen
+    static let difficultyIntermediate = neonBlue
+    static let difficultyAdvanced = neonOrange
+    static let difficultyExpert = danger
     static let difficultyUnknown = Color.gray
 
-    // MARK: - Medal Colors (Preserved)
-    static let medal1st = Color.yellow
-    static let medal2nd = Color.gray
-    static let medal3rd = Color.orange
+    // MARK: - Medal Colors
+    static let medal1st = Color(hex: "FFD700") // Gold
+    static let medal2nd = Color(hex: "C0C0C0") // Silver
+    static let medal3rd = Color(hex: "CD7F32") // Bronze
 
     // MARK: - UI Element Colors
-    #if canImport(UIKit)
-    static let backgroundPrimary = Color(uiColor: .systemBackground)
-    static let backgroundSecondary = Color(uiColor: .secondarySystemBackground)
-    static let backgroundTertiary = Color(uiColor: .systemGray6)
-    #else
-    static let backgroundPrimary = Color(.white)
-    static let backgroundSecondary = Color(.gray).opacity(0.1)
-    static let backgroundTertiary = Color(.gray).opacity(0.2)
-    #endif
+    static let backgroundPrimary = Color(UIColor { traitCollection in
+        return traitCollection.userInterfaceStyle == .dark ? .black : .systemBackground
+    })
+    
+    static let backgroundSecondary = Color(UIColor { traitCollection in
+        // Dark Mode: Very Dark Gray (almost black) | Light Mode: Very Light Gray/White
+        return traitCollection.userInterfaceStyle == .dark ? UIColor(white: 0.07, alpha: 1.0) : .secondarySystemBackground
+    })
+    
+    static let backgroundTertiary = Color(UIColor { traitCollection in
+        // Dark Mode: Darker Gray | Light Mode: System Gray 6
+        return traitCollection.userInterfaceStyle == .dark ? UIColor(white: 0.12, alpha: 1.0) : .systemGray6
+    })
 
     static let textPrimary = Color.primary
     static let textSecondary = Color.secondary
 
-    // MARK: - Speed Gradient (Preserved for functional meaning)
-    static let speedSlow = Color.red
-    static let speedMedium = Color.yellow
-    static let speedFast = Color.green
+    // MARK: - Speed Gradient
+    static let speedSlow = danger
+    static let speedMedium = warning
+    static let speedFast = neonGreen
 
-    // MARK: - Icon Colors (Semantic naming for consistency)
-    static let iconClock = Color(hex: "B17F59")         // Tan - time-related
-    static let iconLocation = Color.green               // Green - location/map
-    static let iconSpeed = Color(hex: "0D4715")         // Dark green - speed/performance
-    static let iconDistance = Color(hex: "B17F59")      // Tan - distance metrics
-    static let iconDefault = Color(hex: "0D4715")       // Dark green - general icons
+    // MARK: - Icon Colors
+    static let iconClock = neonBlue         // Cyan
+    static let iconLocation = neonOrange    // Orange
+    static let iconSpeed = neonGreen        // Green
+    static let iconDistance = neonPink      // Pink
+    static let iconDefault = neonGreen
 
     // MARK: - Helper method for adaptive colors
     static func adaptivePrimary(for colorScheme: ColorScheme) -> Color {
