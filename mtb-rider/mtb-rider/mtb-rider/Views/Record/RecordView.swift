@@ -201,7 +201,7 @@ struct ManageRideView: View {
                         .background(
                             Circle()
                                 .fill(isStarting ? Color.gray : (colorPulse ? AppColors.accentPrimary.opacity(0.7) : AppColors.accentPrimary))
-                                .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
+                                .shadow(color: AppColors.accentPrimary.opacity(0.5), radius: 20, x: 0, y: 0) // Neon Glow
                         )
                     }
                     .id("start-button-\(rideService.currentRide?.status!.rawValue ?? "none")")
@@ -321,7 +321,7 @@ struct LocationPermissionView: View {
                     icon: "location.fill"
                 )
                 .padding(Spacing.lg)
-                .background(Color.red)
+                .background(AppColors.danger)
                 .cornerRadius(Spacing.radiusMedium)
 
                 // When in use permission card (only show if we don't have it yet)
@@ -332,7 +332,7 @@ struct LocationPermissionView: View {
                         icon: "location.fill"
                     )
                     .padding(Spacing.lg)
-                    .background(Color.red)
+                    .background(AppColors.danger)
                     .cornerRadius(Spacing.radiusMedium)
 
                     Button("Request When In Use Permission") {

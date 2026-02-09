@@ -133,7 +133,7 @@ struct TrailHeaderCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.lg)
-        .background(Color(.systemBackground))
+        .background(AppColors.backgroundSecondary)
         .cornerRadius(Spacing.radiusMedium)
         .shadow(radius: 2)
         .padding(.horizontal, Spacing.lg)
@@ -316,7 +316,7 @@ struct LeaderboardEntryRow: View {
             }
         }
         .padding(Spacing.lg)
-        .background(Color(.systemBackground))
+        .background(AppColors.backgroundSecondary)
         .cornerRadius(Spacing.radiusMedium)
         .shadow(radius: 1)
         .padding(.horizontal, Spacing.lg)
@@ -324,9 +324,9 @@ struct LeaderboardEntryRow: View {
 
     private func medalColor(for position: Int) -> Color {
         switch position {
-        case 1: return Color.yellow
-        case 2: return Color.gray
-        case 3: return Color.orange
+        case 1: return AppColors.medal1st
+        case 2: return AppColors.medal2nd
+        case 3: return AppColors.medal3rd
         default: return Color.gray.opacity(0.3)
         }
     }
@@ -421,7 +421,7 @@ struct TrailSearchView: View {
                 }
             }
             .padding(Spacing.lg)
-            .background(Color(.systemGray6))
+            .background(AppColors.backgroundTertiary)
             .cornerRadius(Spacing.radiusMedium)
             .padding(Spacing.lg)
 
@@ -580,7 +580,7 @@ struct TrailRow: View {
                 .font(.caption)
         }
         .padding(Spacing.lg)
-        .background(Color(.systemBackground))
+        .background(AppColors.backgroundSecondary)
         .cornerRadius(Spacing.radiusMedium)
         .shadow(radius: 1)
         .padding(.horizontal, Spacing.lg)
