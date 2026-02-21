@@ -87,12 +87,9 @@ enum RideStatus: String, Codable, CaseIterable {
 
 extension Ride {
     var formattedDistance: String {
-        let formatter = MeasurementFormatter()
-        formatter.unitOptions = .providedUnit
-        formatter.numberFormatter.maximumFractionDigits = 2
-
-        let distance = Measurement(value: totalDistance / 1000, unit: UnitLength.kilometers)
-        return formatter.string(from: distance)
+        let systemStr = UserDefaults.standard.string(forKey: "unitSystem") ?? UnitSystem.metric.rawValue
+        let system = UnitSystem(rawValue: systemStr) ?? .metric
+        return UnitConverter.formatDistance(totalDistance, system: system)
     }
 
     var totalDuration: TimeInterval {
@@ -114,16 +111,20 @@ extension Ride {
 
     var averageSpeed: Double {
         guard totalDuration > 0 else { return 0 }
-        return totalDistance / totalDuration * 3.6 // Convert m/s to km/h
+        return totalDistance / totalDuration // m/s
     }
 
     var formattedAverageSpeed: String {
-        String(format: "%.1f km/h", averageSpeed)
+        let systemStr = UserDefaults.standard.string(forKey: "unitSystem") ?? UnitSystem.metric.rawValue
+        let system = UnitSystem(rawValue: systemStr) ?? .metric
+        return UnitConverter.formatSpeed(averageSpeed, system: system)
     }
 
     var formattedTopSpeed: String {
         guard let topSpeed = topSpeed, topSpeed > 0 else { return "N/A" }
-        return String(format: "%.1f km/h", topSpeed * 3.6) // Convert m/s to km/h
+        let systemStr = UserDefaults.standard.string(forKey: "unitSystem") ?? UnitSystem.metric.rawValue
+        let system = UnitSystem(rawValue: systemStr) ?? .metric
+        return UnitConverter.formatSpeed(topSpeed, system: system)
     }
 
     static let sample = Ride(

@@ -227,13 +227,13 @@ class RideService: ObservableObject {
                 return startTime >= weekStart && startTime <= now
             }.reduce(0) { $0 + $1.totalDistance }
             
-            let totalStr = String(format: "%.1f km", totalDist / 1000)
-            let weeklyStr = String(format: "%.1f km", weeklyDist / 1000)
+            let systemStr = UserDefaults.standard.string(forKey: "unitSystem") ?? UnitSystem.metric.rawValue
             
             if let sharedDefaults = UserDefaults(suiteName: SharedDefaults.appGroup) {
-                sharedDefaults.set(totalStr, forKey: SharedDefaults.totalDistanceKey)
-                sharedDefaults.set(weeklyStr, forKey: SharedDefaults.weeklyDistanceKey)
-                print("✅ Updated widget data: Total: \(totalStr), Weekly: \(weeklyStr)")
+                sharedDefaults.set(totalDist, forKey: SharedDefaults.totalDistanceMetersKey)
+                sharedDefaults.set(weeklyDist, forKey: SharedDefaults.weeklyDistanceMetersKey)
+                sharedDefaults.set(systemStr, forKey: SharedDefaults.unitSystemKey)
+                print("✅ Updated widget data: Total: \(totalDist)m, Weekly: \(weeklyDist)m")
                 
                 await MainActor.run {
                     WidgetCenter.shared.reloadAllTimelines()
@@ -323,7 +323,7 @@ class RideService: ObservableObject {
 
         // Calculate average speed
         if elapsedTime > 0 {
-            averageSpeed = (totalDistance / elapsedTime) * 3.6 // Convert to km/h
+            averageSpeed = (totalDistance / elapsedTime) // m/s
         }
     }
 
@@ -405,7 +405,7 @@ class RideService: ObservableObject {
             distance += prev.distance(from: curr)
 
             if rideData[i].speed >= 0 {
-                maxSpeedValue = max(maxSpeedValue, rideData[i].speed * 3.6)
+                maxSpeedValue = max(maxSpeedValue, rideData[i].speed)
             }
         }
 
@@ -416,13 +416,13 @@ class RideService: ObservableObject {
             let totalTime = Date().timeIntervalSince(startTime)
             elapsedTime = totalTime - pausedTime
             if elapsedTime > 0 {
-                averageSpeed = (totalDistance / elapsedTime) * 3.6
+                averageSpeed = (totalDistance / elapsedTime)
             }
         }
 
         // Update current speed from last location
         if let lastData = rideData.last, lastData.speed >= 0 {
-            currentSpeed = lastData.speed * 3.6
+            currentSpeed = lastData.speed
         }
     }
 
@@ -444,12 +444,15 @@ class RideService: ObservableObject {
     }
 
     func formatDistance(_ distance: Double) -> String {
-        let km = distance / 1000
-        return String(format: "%.2f km", km)
+        let systemStr = UserDefaults.standard.string(forKey: "unitSystem") ?? UnitSystem.metric.rawValue
+        let system = UnitSystem(rawValue: systemStr) ?? .metric
+        return UnitConverter.formatDistance(distance, system: system)
     }
 
     func formatSpeed(_ speed: Double) -> String {
-        return String(format: "%.1f km/h", speed)
+        let systemStr = UserDefaults.standard.string(forKey: "unitSystem") ?? UnitSystem.metric.rawValue
+        let system = UnitSystem(rawValue: systemStr) ?? .metric
+        return UnitConverter.formatSpeed(speed, system: system)
     }
 
     func formatTime(_ time: TimeInterval) -> String {

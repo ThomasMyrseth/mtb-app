@@ -212,7 +212,9 @@ struct MyPositionCard: View {
                         .foregroundColor(.secondary)
 
                     if let topSpeed = entry.ride.topSpeed, topSpeed > 0 {
-                        Text(String(format: "%.1f km/h", topSpeed * 3.6))
+                        let systemStr = UserDefaults.standard.string(forKey: "unitSystem") ?? UnitSystem.metric.rawValue
+                        let system = UnitSystem(rawValue: systemStr) ?? .metric
+                        Text(UnitConverter.formatSpeed(topSpeed, system: system))
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }

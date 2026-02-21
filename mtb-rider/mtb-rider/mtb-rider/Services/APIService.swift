@@ -365,15 +365,19 @@ class APIService: ObservableObject {
         }
     }
     
-    func updateProfile(firstname: String, lastname :String, bio: String, nationality: String, location: String, profileImageURI :URL?, coverImageURI: URL?) async throws {
+    func updateProfile(firstname: String, lastname :String, bio: String, nationality: String, location: String, unitSystem: String?, profileImageURI :URL?, coverImageURI: URL?) async throws {
         let endpoint = "/user/"
-        let form: [String: String] = [
+        var form: [String: String] = [
             "firstname": firstname,
             "lastname": lastname,
             "bio": bio,
             "nationality": nationality,
             "location": location
         ]
+        
+        if let unitSystem = unitSystem {
+            form["unit_system"] = unitSystem
+        }
         
         var files: [String: [URL]] = [:]
         if let profileImageURI = profileImageURI {

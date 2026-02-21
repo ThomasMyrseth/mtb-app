@@ -1585,6 +1585,7 @@ CREATE TABLE IF NOT EXISTS "public"."users" (
     "location" "text",
     "cover_image_url" "text",
     "apple_sub" "text",
+    "unit_system" "text" DEFAULT 'metric' NOT NULL,
     "fullname" "text" GENERATED ALWAYS AS ("lower"(TRIM(BOTH FROM (("firstname" || ' '::"text") || "lastname")))) STORED
 );
 

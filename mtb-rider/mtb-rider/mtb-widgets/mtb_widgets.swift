@@ -5,8 +5,9 @@ import SwiftUI
 
 struct RideStatsEntry: TimelineEntry {
     let date: Date
-    let totalRideDistance: String
-    let weeklyRideDistance: String
+    let totalRideDistance: Double
+    let weeklyRideDistance: Double
+    let unitSystem: UnitSystem
 }
 
 // MARK: - Provider (Shared)
@@ -14,7 +15,7 @@ struct RideStatsEntry: TimelineEntry {
 struct Provider: TimelineProvider {
 
     func placeholder(in context: Context) -> RideStatsEntry {
-        RideStatsEntry(date: .now, totalRideDistance: "1250.5", weeklyRideDistance: "45.2")
+        RideStatsEntry(date: .now, totalRideDistance: 1250500.0, weeklyRideDistance: 45200.0, unitSystem: .metric)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (RideStatsEntry) -> Void) {
@@ -31,10 +32,13 @@ struct Provider: TimelineProvider {
     }
     
     private func createEntry() -> RideStatsEntry {
-        let total = UserDefaults(suiteName: SharedDefaults.appGroup)?.string(forKey: SharedDefaults.totalDistanceKey) ?? "0.0"
-        let weekly = UserDefaults(suiteName: SharedDefaults.appGroup)?.string(forKey: SharedDefaults.weeklyDistanceKey) ?? "0.0"
+        let sharedDefaults = UserDefaults(suiteName: SharedDefaults.appGroup)
+        let total = sharedDefaults?.double(forKey: SharedDefaults.totalDistanceMetersKey) ?? 0.0
+        let weekly = sharedDefaults?.double(forKey: SharedDefaults.weeklyDistanceMetersKey) ?? 0.0
+        let systemStr = sharedDefaults?.string(forKey: SharedDefaults.unitSystemKey) ?? UnitSystem.metric.rawValue
+        let system = UnitSystem(rawValue: systemStr) ?? .metric
         
-        return RideStatsEntry(date: .now, totalRideDistance: total, weeklyRideDistance: weekly)
+        return RideStatsEntry(date: .now, totalRideDistance: total, weeklyRideDistance: weekly, unitSystem: system)
     }
 }
 
@@ -60,14 +64,14 @@ struct WeeklyDistanceEntryView: View {
             Spacer(minLength: 8)
 
             // Dominant Number
-            Text(entry.weeklyRideDistance)
+            Text(UnitConverter.formatDistance(entry.weeklyRideDistance, system: entry.unitSystem, addUnitSuffix: false))
                 .font(.system(size: 56, weight: .bold, design: .rounded))
                 .foregroundStyle(AppColors.neonBlue)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
 
-            // KM at very bottom
-            Text("km")
+            // unit suffix at the bottom
+            Text(UnitConverter.distanceUnitLabel(system: entry.unitSystem))
                 .font(.caption2)
                 .fontWeight(.medium)
                 .foregroundStyle(AppColors.neonBlue)
@@ -94,14 +98,14 @@ struct TotalDistanceEntryView: View {
             Spacer(minLength: 8)
             
             // Dominant Number
-            Text(entry.totalRideDistance)
+            Text(UnitConverter.formatDistance(entry.totalRideDistance, system: entry.unitSystem, addUnitSuffix: false))
                 .font(.system(size: 56, weight: .bold, design: .rounded))
                 .foregroundStyle(AppColors.neonOrange)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             
             // KM at very bottom
-            Text("km")
+            Text(UnitConverter.distanceUnitLabel(system: entry.unitSystem))
                 .font(.caption2)
                 .fontWeight(.medium)
                 .foregroundStyle(AppColors.neonOrange)
@@ -146,12 +150,12 @@ struct TotalDistanceWidget: Widget {
 #Preview("Weekly", as: .systemSmall) {
     WeeklyDistanceWidget()
 } timeline: {
-    RideStatsEntry(date: .now, totalRideDistance: "1200", weeklyRideDistance: "85.4")
+    RideStatsEntry(date: .now, totalRideDistance: 1200000.0, weeklyRideDistance: 85400.0, unitSystem: .metric)
 }
 
 #Preview("Total", as: .systemSmall) {
     TotalDistanceWidget()
 } timeline: {
-    RideStatsEntry(date: .now, totalRideDistance: "1200", weeklyRideDistance: "85.4")
+    RideStatsEntry(date: .now, totalRideDistance: 1200000.0, weeklyRideDistance: 85400.0, unitSystem: .metric)
 }
 

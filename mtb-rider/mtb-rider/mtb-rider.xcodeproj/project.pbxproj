@@ -95,6 +95,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Theme/Colors.swift,
+				Utils/UnitConverter.swift,
 			);
 			target = A6C66C972F3EC7CF0025B0DE /* mtb-widgetsExtension */;
 		};

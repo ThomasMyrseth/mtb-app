@@ -271,6 +271,7 @@ struct ContinueSignupWithAppleView: View {
                     bio: bio,
                     nationality: nationality,
                     location: location,
+                    unitSystem: UserDefaults.standard.string(forKey: "unitSystem"),
                     profileImageURI: selectedImageURL,
                     coverImageURI: selectedCoverImageURL
                 )

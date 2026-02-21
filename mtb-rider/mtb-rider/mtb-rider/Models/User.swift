@@ -11,6 +11,7 @@ struct User: Codable, Identifiable, Equatable, Hashable {
     let bio: String?
     let location: String?
     let coverImageUrl: String?
+    let unitSystem: String?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -23,6 +24,7 @@ struct User: Codable, Identifiable, Equatable, Hashable {
         case bio
         case location
         case coverImageUrl = "cover_image_url"
+        case unitSystem = "unit_system"
     }
     
     init(from decoder: any Decoder) throws {
@@ -63,6 +65,7 @@ struct User: Codable, Identifiable, Equatable, Hashable {
         self.bio = try container.decodeIfPresent(String.self, forKey: .bio)
         self.location = try container.decodeIfPresent(String.self, forKey: .location)
         self.coverImageUrl = try container.decodeIfPresent(String.self, forKey: .coverImageUrl)
+        self.unitSystem = try container.decodeIfPresent(String.self, forKey: .unitSystem)
     }
 
     init(id: UUID = UUID(),
@@ -74,7 +77,8 @@ struct User: Codable, Identifiable, Equatable, Hashable {
          profileImageUrl: String? = nil,
          bio: String? = nil,
          location: String? = nil,
-         coverImageUrl: String? = nil) {
+         coverImageUrl: String? = nil,
+         unitSystem: String? = "metric") {
         self.id = id
         self.createdAt = createdAt
         self.email = email
@@ -85,6 +89,7 @@ struct User: Codable, Identifiable, Equatable, Hashable {
         self.bio = bio
         self.location = location
         self.coverImageUrl = coverImageUrl
+        self.unitSystem = unitSystem
     }
 
     var fullName: String {
@@ -106,6 +111,7 @@ struct User: Codable, Identifiable, Equatable, Hashable {
         profileImageUrl: "https://example.com/profile/alex-rider.jpg",
         bio: "Mountain biking enthusiast who loves exploring new trails and pushing limits on technical terrain.",
         location: "San Francisco, CA",
-        coverImageUrl: nil
+        coverImageUrl: nil,
+        unitSystem: "metric"
     )
 }

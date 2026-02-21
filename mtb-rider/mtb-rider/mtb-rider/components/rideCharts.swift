@@ -20,56 +20,100 @@ struct AltitudeDataPoint: Identifiable {
     let altitude: Double // m
 }
 
+enum ChartDisplayMode: String, CaseIterable, Identifiable {
+    case both = "Both"
+    case speed = "Speed"
+    case altitude = "Altitude"
+    var id: String { self.rawValue }
+}
+
 struct RideChart: View {
     let rideData: [RideData]
     let speedData: [SpeedDataPoint]
     let altitudeData: [AltitudeDataPoint]
+    
+    @AppStorage("unitSystem") private var unitSystemStr: String = UnitSystem.metric.rawValue
+    private var unitSystem: UnitSystem {
+        UnitSystem(rawValue: unitSystemStr) ?? .metric
+    }
+
+    @State private var displayMode: ChartDisplayMode = .both
 
     init(rideData: [RideData]) {
         self.rideData = rideData
-        (self.speedData, self.altitudeData) = convertRideIntoChartData(rideData: rideData)
+        let data = convertRideIntoChartData(rideData: rideData)
+        self.speedData = data.0
+        self.altitudeData = data.1
     }
         
-    
-    
-    
     var body: some View {
         let startTime = rideData
             .map { $0.timestamp }
             .min() ?? Date()
+            
+        let altitudeLabel = "Altitude (\(UnitConverter.elevationUnitLabel(system: unitSystem)))"
+        let speedLabel = "Speed (\(UnitConverter.speedUnitLabel(system: unitSystem)))"
 
-        Chart {
-            // Altitude line
-            ForEach(altitudeData) { point in
-                LineMark(
-                    x: .value("Time (minutes)", point.time.timeIntervalSince(startTime) / 60.0),
-                    y: .value("Altitude", point.altitude)
-                )
-                .symbol(.circle)
-                .foregroundStyle(by: .value("Metric", "Altitude (m)"))
+        VStack(spacing: 20) {
+            Picker("Chart Display", selection: $displayMode) {
+                ForEach(ChartDisplayMode.allCases) { mode in
+                    Text(mode.rawValue).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+
+            if displayMode == .altitude || displayMode == .both {
+                VStack(alignment: .leading) {
+                    Text(altitudeLabel)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        
+                    Chart {
+                        ForEach(altitudeData) { point in
+                            LineMark(
+                                x: .value("Time (minutes)", point.time.timeIntervalSince(startTime) / 60.0),
+                                y: .value("Altitude", UnitConverter.elevationValue(point.altitude, system: unitSystem))
+                            )
+                            .symbol(.circle)
+                            .foregroundStyle(AppColors.accentSecondary)
+                        }
+                    }
+                    .chartXAxis {
+                        AxisMarks(position: .bottom)
+                    }
+                    .chartYAxis {
+                        AxisMarks(position: .leading)
+                    }
+                    .frame(height: displayMode == .both ? 150 : 300)
+                }
             }
 
-            // Speed line
-            ForEach(speedData) { point in
-                LineMark(
-                    x: .value("Time (minutes)", point.time.timeIntervalSince(startTime) / 60.0),
-                    y: .value("Speed", point.speed * 3.6) // m/s → km/h
-                )
-                .symbol(.square)
-                .foregroundStyle(by: .value("Metric", "Speed (km/h)"))
+            if displayMode == .speed || displayMode == .both {
+                VStack(alignment: .leading) {
+                    Text(speedLabel)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        
+                    Chart {
+                        ForEach(speedData) { point in
+                            LineMark(
+                                x: .value("Time (minutes)", point.time.timeIntervalSince(startTime) / 60.0),
+                                y: .value("Speed", UnitConverter.speedValue(point.speed, system: unitSystem))
+                            )
+                            .symbol(.square)
+                            .foregroundStyle(AppColors.accentPrimary)
+                        }
+                    }
+                    .chartXAxis {
+                        AxisMarks(position: .bottom)
+                    }
+                    .chartYAxis {
+                        AxisMarks(position: .leading)
+                    }
+                    .frame(height: displayMode == .both ? 150 : 300)
+                }
             }
         }
-        .chartForegroundStyleScale([
-            "Altitude (m)": AppColors.accentSecondary,
-            "Speed (km/h)": AppColors.accentPrimary
-        ])
-        .chartXAxis {
-            AxisMarks(position: .bottom)
-        }
-        .chartYAxis {
-            AxisMarks(position: .leading)
-        }
-        .frame(height: 300)
         .padding()
     }
 }

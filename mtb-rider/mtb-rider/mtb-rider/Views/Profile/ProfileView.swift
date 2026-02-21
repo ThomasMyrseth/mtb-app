@@ -50,14 +50,13 @@ class ProfileViewModel: ObservableObject {
             return startTime >= weekStart && startTime <= now
         }.reduce(0) { $0 + $1.ride.totalDistance }
         
-        // Format to km with 1 decimal place
-        let totalStr = String(format: "%.1f km", totalDist / 1000)
-        let weeklyStr = String(format: "%.1f km", weeklyDist / 1000)
+        let systemStr = UserDefaults.standard.string(forKey: "unitSystem") ?? UnitSystem.metric.rawValue
         
         if let sharedDefaults = UserDefaults(suiteName: SharedDefaults.appGroup) {
-            sharedDefaults.set(totalStr, forKey: SharedDefaults.totalDistanceKey)
-            sharedDefaults.set(weeklyStr, forKey: SharedDefaults.weeklyDistanceKey)
-            print("✅ Updated widget data: Total: \(totalStr), Weekly: \(weeklyStr)")
+            sharedDefaults.set(totalDist, forKey: SharedDefaults.totalDistanceMetersKey)
+            sharedDefaults.set(weeklyDist, forKey: SharedDefaults.weeklyDistanceMetersKey)
+            sharedDefaults.set(systemStr, forKey: SharedDefaults.unitSystemKey)
+            print("✅ Updated widget data: Total: \(totalDist)m, Weekly: \(weeklyDist)m")
             WidgetCenter.shared.reloadAllTimelines()
         } else {
             print("❌ Failed to load Shared UserDefaults. Check App Group configuration.")
@@ -318,7 +317,9 @@ private func formatTotalDistance(posts :[Post]) -> String {
     for post in posts {
         total += (post.ride.totalDistance)
     }
-    return String(format: "%.1f km", total / 1000)
+    let systemStr = UserDefaults.standard.string(forKey: "unitSystem") ?? UnitSystem.metric.rawValue
+    let system = UnitSystem(rawValue: systemStr) ?? .metric
+    return UnitConverter.formatDistance(total, system: system)
 }
 
 private func formatTotalTime(posts :[Post]) -> String {

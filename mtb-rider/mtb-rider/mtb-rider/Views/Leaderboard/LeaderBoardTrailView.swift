@@ -100,11 +100,9 @@ private struct LoadedLeaderBoardTrailView: View {
     }
 
     private var formattedLength: String {
-        if trailLength >= 1000 {
-            return String(format: "%.1f km", trailLength / 1000)
-        } else {
-            return String(format: "%.0f m", trailLength)
-        }
+        let systemStr = UserDefaults.standard.string(forKey: "unitSystem") ?? UnitSystem.metric.rawValue
+        let system = UnitSystem(rawValue: systemStr) ?? .metric
+        return UnitConverter.formatDistance(trailLength, system: system)
     }
 
     private func difficultyColor(for difficulty: TrailDifficulty) -> Color {

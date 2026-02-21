@@ -13,6 +13,7 @@ struct OnboardingView: View {
     @State private var showSubtitle = false
     @State private var showButton = false
     @State private var navigateToSignUp = false
+    @AppStorage("unitSystem") private var unitSystem: String = UnitSystem.metric.rawValue
 
     var body: some View {
         NavigationStack {
@@ -66,22 +67,32 @@ struct OnboardingView: View {
 
                     Spacer()
 
-                    // Get Started Button
-                    Button(action: {
-                        navigateToSignUp = true;
-                        callback(true);
-                    }) {
-                        Text("Let's Get Started")
-                            .font(.title3)
-                            .fontWeight(.bold)
-                            .foregroundColor(AppColors.accentPrimary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 18)
-                            .background(Color.white)
-                            .cornerRadius(Spacing.radiusLarge)
-                            .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
+                    VStack(spacing: Spacing.md) {
+                        Picker(selection: $unitSystem, label: Text("Unit System")) {
+                            Text("Metric (km, m)").tag(UnitSystem.metric.rawValue)
+                            Text("Imperial (mi, ft)").tag(UnitSystem.imperial.rawValue)
+                        }
+                        .pickerStyle(.segmented)
+                        .background(Color.white.opacity(0.2))
+                        .cornerRadius(8)
+                        .padding(.horizontal, 40)
+                        
+                        Button(action: {
+                            navigateToSignUp = true;
+                            callback(true);
+                        }) {
+                            Text("Let's Get Started")
+                                .font(.title3)
+                                .fontWeight(.bold)
+                                .foregroundColor(AppColors.accentPrimary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 18)
+                                .background(Color.white)
+                                .cornerRadius(Spacing.radiusLarge)
+                                .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
+                        }
+                        .padding(.horizontal, 40)
                     }
-                    .padding(.horizontal, 40)
                     .opacity(showButton ? 1 : 0)
                     .offset(y: showButton ? 0 : 30)
                     .animation(.easeOut(duration: 0.6).delay(1.2), value: showButton)
