@@ -67,17 +67,17 @@ struct AppleSignInButton: View {
                                 } catch {
                                     print("Supabase sign-in failed:", error)
                                     await MainActor.run {
-                                        onComplete(nil, "Supabase signIn failed with error: \(error)" as! any Error as Error)
+                                        onComplete(nil, NSError(domain: "AppleAuth", code: 0, userInfo: [NSLocalizedDescriptionKey: "Supabase signIn failed with error: \(error)"]))
                                     }
                                 }
                             }
                         } else {
-                            onComplete(nil, "Unknown error while signing in with supabase" as! any Error as Error)
+                            onComplete(nil, NSError(domain: "AppleAuth", code: 0, userInfo: [NSLocalizedDescriptionKey: "Unknown error while signing in with supabase"]))
                         }
 
                     case .failure(let error):
                         print("Apple login failed:", error.localizedDescription)
-                        onComplete(nil, "apple login failed with error: \(error.localizedDescription)" as! any Error as Error)
+                        onComplete(nil, NSError(domain: "AppleAuth", code: 0, userInfo: [NSLocalizedDescriptionKey: "apple login failed with error: \(error.localizedDescription)"]))
                     }
                 }
             )

@@ -61,6 +61,7 @@ class AuthService: ObservableObject {
             await MainActor.run {
                 self.currentUser = user
                 self.isAuthenticated = true
+                UserDefaults.standard.set(user.unitSystem ?? "metric", forKey: "unitSystem")
             }
             print("✅ Successfully restored user session")
         } catch {

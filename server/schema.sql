@@ -1066,7 +1066,10 @@ CREATE OR REPLACE FUNCTION "public"."get_trail_names_within_distance"("p_lng" do
             AND r.ended_at IS NOT NULL                                                       
         ) as best_time_ms                                                                    
       FROM trails t                                                                          
-      WHERE t.geom IS NOT NULL                                                               
+      WHERE t.geom IS NOT NULL         
+      AND t.name != ''    
+      AND t.name != ' '
+      AND LOWER(t.name) NOT LIKE '%unknown%'                                               
       ORDER BY t.geom <-> ST_SetSRID(ST_MakePoint(p_lng, p_lat), 4326)                       
       LIMIT p_limit                                                                          
     ) trails_data;                                                                           
@@ -1582,6 +1585,7 @@ CREATE TABLE IF NOT EXISTS "public"."users" (
     "location" "text",
     "cover_image_url" "text",
     "apple_sub" "text",
+    "unit_system" "text" DEFAULT 'metric' NOT NULL,
     "fullname" "text" GENERATED ALWAYS AS ("lower"(TRIM(BOTH FROM (("firstname" || ' '::"text") || "lastname")))) STORED
 );
 

@@ -3,6 +3,7 @@ import PhotosUI
 
 struct SettingsView: View {
     @EnvironmentObject var authService: AuthService
+    private var apiService: APIService = APIService.shared
     @EnvironmentObject var rideService: RideService
     @EnvironmentObject var newLocationManager: NewLocationManager
     @Environment(\.dismiss) private var dismiss
@@ -10,6 +11,7 @@ struct SettingsView: View {
     @State private var showingSignOutAlert = false
     @State private var showingDeleteDataAlert = false
     @State private var showingClearCacheAlert = false
+    @AppStorage("unitSystem") private var unitSystem: String = UnitSystem.metric.rawValue
 
     var body: some View {
         NavigationView {
@@ -33,8 +35,14 @@ struct SettingsView: View {
                         Label("Notifications", systemImage: "bell")
                     }
 
-                    NavigationLink(destination: Text("Units")) {
-                        Label("Units & Preferences", systemImage: "ruler")
+                    Picker(selection: $unitSystem, label: Label("Units & Preferences", systemImage: "ruler")) {
+                        Text("Metric (km, m, km/h)")
+                            .tag(UnitSystem.metric.rawValue)
+                        Text("Imperial (mi, ft, mph)")
+                            .tag(UnitSystem.imperial.rawValue)
+                    }
+                    .onChange(of: unitSystem) { newValue in
+                        updateUnitPreference(newValue)
                     }
 
                     Button(action: requestLocationPermission) {
@@ -142,6 +150,31 @@ struct SettingsView: View {
 
     private func requestLocationPermission() {
         newLocationManager.requestAlwaysLocation()
+    }
+
+    private func updateUnitPreference(_ newSystem: String) {
+        Task {
+            if let user = authService.currentUser {
+                do {
+                    try await APIService.shared.updateProfile(
+                        firstname: user.firstname,
+                        lastname: user.lastname,
+                        bio: user.bio ?? "",
+                        nationality: user.nationality ?? "",
+                        location: user.location ?? "",
+                        unitSystem: newSystem,
+                        profileImageURI: nil,
+                        coverImageURI: nil
+                    )
+                    //kill all caches
+                    CacheManager.invalidateAllCaches()
+                    // Request a reload of user state to ensure frontend remains in sync
+                    try? await apiService.getCurrentUser(policy: .force)
+                } catch {
+                    print("❌ Failed to sync unit preference to backend: \(error)")
+                }
+            }
+        }
     }
 }
 
@@ -364,6 +397,7 @@ struct EditProfileView: View {
                         bio: bio,
                         nationality: nationality,
                         location: location,
+                        unitSystem: UserDefaults.standard.string(forKey: "unitSystem") ?? "metric",
                         profileImageURI: selectedImageURL,
                         coverImageURI: selectedCoverImageURL
                     )

@@ -1,7 +1,7 @@
 from db.createClient import get_supabase
 from db.user.getUser import getUser
 
-def updateUser(user_id: str, email = None, firstname = None, lastname = None, nationality = None, bio = None, location = None, profileImage = None, coverImage = None):
+def updateUser(user_id: str, email = None, firstname = None, lastname = None, nationality = None, bio = None, location = None, unit_system = None, profileImage = None, coverImage = None):
     """
     Updates an existing user in the 'users' or creates a new user table in Supabase.
     
@@ -11,6 +11,7 @@ def updateUser(user_id: str, email = None, firstname = None, lastname = None, na
         firstname (str, optional): The user's first name.
         lastname (str, optional): The user's last name
         nationality (str, optional): The user's
+        unit_system (str, optional): The user's unit system (metric/imperial)
         coverImage (str, optional): The file path to the cover image.
     """
     isNewUser = False
@@ -34,6 +35,8 @@ def updateUser(user_id: str, email = None, firstname = None, lastname = None, na
         data["bio"] = bio
     if location is not None:
         data["location"] = location
+    if unit_system is not None:
+        data["unit_system"] = unit_system
 
     #upload the image to supabase storage and get the public url
     if profileImage is not None:

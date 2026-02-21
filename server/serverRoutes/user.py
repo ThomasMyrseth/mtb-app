@@ -71,6 +71,7 @@ def updateUserRoute():
     bio = request.form.get("bio")
     nationality = request.form.get("nationality")
     location = request.form.get("location")
+    unit_system = request.form.get("unit_system")
     profile_image = request.files.get('profile_image')
     cover_image = request.files.get('cover_image')
 
@@ -93,7 +94,7 @@ def updateUserRoute():
 
     try:
         # Update user information in the database
-        updateUser(userId, firstname=firstname, lastname=lastname, nationality=nationality, bio=bio, location=location, profileImage=profileImagePath, coverImage=coverImagePath)
+        updateUser(userId, firstname=firstname, lastname=lastname, nationality=nationality, bio=bio, location=location, unit_system=unit_system, profileImage=profileImagePath, coverImage=coverImagePath)
         return jsonify({"msg": "User updated successfully"}), 200
     except Exception as e:
         logging.error(f"Error updating user {userId}: {e}")

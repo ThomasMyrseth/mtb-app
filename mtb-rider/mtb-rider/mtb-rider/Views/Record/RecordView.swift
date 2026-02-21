@@ -34,6 +34,7 @@ struct ManageRideView: View {
     @State private var recordingDotPulsing = false
     @State private var recordingDotColorPulse = false
     @State private var showingEndRideModal = false
+    @AppStorage("unitSystem") private var unitSystem: String = UnitSystem.metric.rawValue
     
     // Map State - only used for initial centering, no tracking
     @State private var mapRegion = MKCoordinateRegion(
@@ -100,18 +101,19 @@ struct ManageRideView: View {
                         
                         // Stats Grid (Right side, takes ~60% width)
                         VStack(spacing: Spacing.md) {
+                            let system = UnitSystem(rawValue: unitSystem) ?? .metric
                             CompactStatBox(
                                 label: "Distance",
-                                value: String(format: "%.2f", (rideService.totalDistance) / 1000),
-                                unit: "km",
+                                value: String(format: "%.2f", UnitConverter.distanceValue(rideService.totalDistance, system: system)),
+                                unit: UnitConverter.distanceUnitLabel(system: system),
                                 icon: "location.fill",
                                 color: AppColors.iconDistance
                             )
                             
                             CompactStatBox(
                                 label: "Speed",
-                                value: String(format: "%.1f", (newLocationManager.currentLocation?.speed ?? 0) * 3.6),
-                                unit: "km/h",
+                                value: String(format: "%.1f", UnitConverter.speedValue(newLocationManager.currentLocation?.speed ?? 0, system: system)),
+                                unit: UnitConverter.speedUnitLabel(system: system),
                                 icon: "speedometer",
                                 color: AppColors.iconSpeed
                             )

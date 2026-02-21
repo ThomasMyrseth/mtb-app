@@ -5,6 +5,7 @@
 //  Created by Thomas Myrseth on 15/11/2025.
 //
 import SwiftUI
+import MapKit
 
 struct LeaderBoardTrailView: View {
     let trailId: String
@@ -69,6 +70,7 @@ private struct LoadedLeaderBoardTrailView: View {
     @State private var showUserProfile = false
     @State private var selectedUser: User?
     @State private var fastestPost: Post?
+    @State private var myRidePost: Post?
     @State private var fullScreenMap = false
 
     init(
@@ -79,184 +81,183 @@ private struct LoadedLeaderBoardTrailView: View {
         _fastestPost = State(
             initialValue: trailInfo.rides.first { $0.id == trailInfo.bestTimeRideId }
         )
+        _myRidePost = State(
+            initialValue: trailInfo.myRide
+        )
         self.forceRefresh = forceRefresh
     }
 
-    private func positionIcon(for position: Int) -> String {
-        switch position {
-        case 1: return "🥇"
-        case 2: return "🥈"
-        case 3: return "🥉"
-        default: return ""
+    private var trailLength: Double {
+        let coords = trailInfo.trail.locationCoordinates
+        guard coords.count >= 2 else { return 0 }
+        var totalDistance: Double = 0
+        for i in 1..<coords.count {
+            let loc1 = CLLocation(latitude: coords[i-1].latitude, longitude: coords[i-1].longitude)
+            let loc2 = CLLocation(latitude: coords[i].latitude, longitude: coords[i].longitude)
+            totalDistance += loc1.distance(from: loc2)
+        }
+        return totalDistance
+    }
+
+    private var formattedLength: String {
+        let systemStr = UserDefaults.standard.string(forKey: "unitSystem") ?? UnitSystem.metric.rawValue
+        let system = UnitSystem(rawValue: systemStr) ?? .metric
+        return UnitConverter.formatDistance(trailLength, system: system)
+    }
+
+    private func difficultyColor(for difficulty: TrailDifficulty) -> Color {
+        switch difficulty {
+        case .beginner: return .green
+        case .intermediate: return .blue
+        case .advanced: return .orange
+        case .expert: return .red
+        case .unknown: return .gray
+        }
+    }
+
+    private func styleIcon(for style: TrailStyle) -> String {
+        switch style {
+        case .downhill: return "arrow.down.right"
+        case .crossCountry: return "figure.outdoor.cycle"
+        case .enduro: return "mountain.2"
+        case .freeride: return "wind"
+        case .trail: return "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath"
+        case .unknown: return "questionmark"
         }
     }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                // Header Section
-                VStack(spacing: 12) {
+                // MARK: - Header Section (Popup Style)
+                VStack(alignment: .leading, spacing: 20) {
+                    // Trail Name
                     Text(trailInfo.trail.name)
-                        .font(.title2)
+                        .font(.title)
                         .fontWeight(.bold)
-                        .multilineTextAlignment(.center)
+                        .padding(.horizontal)
+                        .frame(maxWidth: .infinity, alignment: .center)
 
-                    // My Position Card
-                    if let myPosition = trailInfo.myPosition {
-                        HStack(spacing: 8) {
-                            if myPosition <= 3 {
-                                Text(positionIcon(for: myPosition))
-                                    .font(.title3)
-                            } else {
-                                Image(systemName: "person.fill")
-                                    .foregroundColor(AppColors.accentPrimary)
-                            }
-
-                            Text("Your Position:")
+                    // Badges Row
+                    HStack(spacing: 12) {
+                        // Difficulty Badge
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(difficultyColor(for: trailInfo.trail.difficultyLevel))
+                                .frame(width: 10, height: 10)
+                            Text(trailInfo.trail.difficultyLevel.displayName)
                                 .font(.subheadline)
+                                .fontWeight(.medium)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(difficultyColor(for: trailInfo.trail.difficultyLevel).opacity(0.15))
+                        .foregroundColor(difficultyColor(for: trailInfo.trail.difficultyLevel))
+                        .cornerRadius(20)
+
+                        // Style Badge
+                        HStack(spacing: 6) {
+                            Image(systemName: styleIcon(for: trailInfo.trail.styleType))
+                                .font(.caption)
+                            Text(trailInfo.trail.styleType.displayName)
+                                .font(.subheadline)
+                                .fontWeight(.medium)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(AppColors.accentPrimary.opacity(0.15))
+                        .foregroundColor(AppColors.accentPrimary)
+                        .cornerRadius(20)
+                    }
+                    .padding(.horizontal)
+                    .frame(maxWidth: .infinity, alignment: .center)
+
+                    // Stats Cards
+                    HStack(spacing: 12) {
+                        LeaderboardTrailStatCard(
+                            icon: "ruler",
+                            title: "Length",
+                            value: formattedLength
+                        )
+
+                        LeaderboardTrailStatCard(
+                            icon: "person.2.fill",
+                            title: "Riders",
+                            value: "\(trailInfo.trail.riddenBy.count)"
+                        )
+
+                        LeaderboardTrailStatCard(
+                            icon: "bicycle",
+                            title: "Rides",
+                            value: "\(trailInfo.trail.rideCount)"
+                        )
+                    }
+                    .padding(.horizontal)
+
+                    // Description
+                    if !trailInfo.trail.description.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("About")
+                                .font(.headline)
+                            Text(trailInfo.trail.description)
+                                .font(.body)
                                 .foregroundColor(.secondary)
-
-                            Text("#\(myPosition)")
-                                .font(.title3)
-                                .fontWeight(.semibold)
-                                .foregroundColor(.primary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
+                        .padding()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color(.systemGray6))
                         .cornerRadius(12)
-                    }
-
-                    // Times Comparison Card (when user has ridden)
-                    if let myTimeMs = trailInfo.myTimeMs,
-                       let bestTimeMs = trailInfo.bestTimeMs {
-                        VStack(spacing: 8) {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text("Your Time")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                    Text(convertMsToHoursMinutesSeconds(ms: myTimeMs))
-                                        .font(.headline)
-                                        .fontWeight(.semibold)
-                                }
-
-                                Spacer()
-
-                                Divider()
-                                    .frame(height: 30)
-
-                                Spacer()
-
-                                VStack(alignment: .trailing, spacing: 4) {
-                                    Text("Best Time")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                    HStack(spacing: 4) {
-                                        Image(systemName: "crown.fill")
-                                            .font(.caption)
-                                            .foregroundColor(.yellow)
-                                        Text(convertMsToHoursMinutesSeconds(ms: bestTimeMs))
-                                            .font(.headline)
-                                            .fontWeight(.semibold)
-                                    }
-                                }
-                            }
-                        }
-                        .padding(16)
-                        .background(Color(.systemGray6))
-                        .cornerRadius(12)
-                    } else if let bestTimeMs = trailInfo.bestTimeMs {
-                        // Best Time Only Card (when user hasn't ridden)
-                        VStack(spacing: 8) {
-                            HStack {
-                                Image(systemName: "crown.fill")
-                                    .font(.title3)
-                                    .foregroundColor(.yellow)
-
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text("World Record")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                    Text(convertMsToHoursMinutesSeconds(ms: bestTimeMs))
-                                        .font(.title3)
-                                        .fontWeight(.bold)
-                                }
-
-                                Spacer()
-                            }
-                        }
-                        .padding(16)
-                        .background(Color(.systemGray6))
-                        .cornerRadius(12)
-                    }
-                }
-                .padding(.horizontal)
-                .padding(.top, 8)
-
-                // Map Section
-                if let firstRide = trailInfo.rides.first {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Trail Map")
-                            .font(.headline)
-                            .padding(.horizontal)
-
-                        ZStack(alignment: .topTrailing) {
-                            FeedMapView(rideData: firstRide.rideData)
-                                .frame(height: fullScreenMap ? 500 : 250)
-                                .cornerRadius(12)
-
-                            // Fullscreen toggle button
-                            Button(action: {
-                                self.fullScreenMap.toggle()
-                            }) {
-                                Image(systemName: fullScreenMap ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
-                                    .padding(8)
-                                    .background(Color.black.opacity(0.6))
-                                    .foregroundColor(.white)
-                                    .cornerRadius(8)
-                            }
-                            .padding(8)
-                        }
                         .padding(.horizontal)
                     }
                 }
+                .padding(.top)
 
-                // My Run Section
-                if let myRide = trailInfo.myRide {
+                // MARK: - Trail Map Section
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Trail Map")
+                        .font(.headline)
+                        .padding(.horizontal)
+
+                    TrailMapView(trail: trailInfo.trail)
+                        .frame(height: 250)
+                        .cornerRadius(12)
+                        .padding(.horizontal)
+                        .shadow(radius: 2)
+                }
+
+                // MARK: - My Run Section
+                if myRidePost != nil, let currentUser = authService.currentUser {
                     VStack(alignment: .leading, spacing: 12) {
-                        HStack {
+                        HStack(alignment: .center) {
                             Image(systemName: "chart.xyaxis.line")
                                 .foregroundColor(AppColors.accentPrimary)
                             Text("Your Run")
                                 .font(.headline)
-                            Spacer()
                         }
                         .padding(.horizontal)
+                        .frame(maxWidth: .infinity, alignment: .center)
 
-                        // Ride Stats
-                        RideStatsView(ride: myRide.ride)
-                            .padding(.horizontal)
-
-                        // Ride Description
-                        if let description = myRide.ride.description, !description.isEmpty {
-                            Text(description)
-                                .font(.body)
-                                .foregroundColor(.secondary)
-                                .padding(.horizontal)
-                        }
-
-                        RideChart(rideData: myRide.rideData)
-                            .padding(.horizontal)
+                        FeedCardView(
+                            post: Binding(
+                                get: { myRidePost! },
+                                set: { myRidePost = $0 }
+                            ),
+                            currentUser: currentUser,
+                            onUserTap: { user in
+                                selectedUser = user
+                                showUserProfile = true
+                            }
+                        )
                     }
                     .padding(.vertical, 12)
-                    .background(Color(.systemBackground))
+                    .background(Color(.systemBackground)) // Or clear if FeedCardView handles its own background well
                     .cornerRadius(12)
-                    .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
+                    // .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2) // FeedCardView has its own shadow
                     .padding(.horizontal)
                 }
 
-                // Best Run Section or Empty State
+                // MARK: - Best Run Section
                 if fastestPost != nil, let currentUser = authService.currentUser {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
@@ -264,9 +265,9 @@ private struct LoadedLeaderBoardTrailView: View {
                                 .foregroundColor(.yellow)
                             Text("Best Run")
                                 .font(.headline)
-                            Spacer()
                         }
                         .padding(.horizontal)
+                        .frame(maxWidth: .infinity, alignment: .center)
 
                         FeedCardView(
                             post: Binding(
@@ -281,16 +282,12 @@ private struct LoadedLeaderBoardTrailView: View {
                         )
                     }
                     .padding(.vertical, 12)
-                    .background(colorScheme == .dark
-                        ? Color.black
-                        : Color.white
-                    )
+                    .background(Color(.systemBackground))
                     .cornerRadius(12)
-                    .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
                     .padding(.horizontal)
-                } else {
+                } else if trailInfo.rides.isEmpty {
                     // No rides yet - Be the first!
-                    BeTheFirstCard(trailInfo: trailInfo, fullScreenMap: $fullScreenMap)
+                    BeTheFirstCard(trailInfo: trailInfo)
                 }
 
                 Spacer(minLength: 20)
@@ -308,10 +305,38 @@ private struct LoadedLeaderBoardTrailView: View {
     }
 }
 
+// MARK: - Trail Stat Card
+private struct LeaderboardTrailStatCard: View {
+    let icon: String
+    let title: String
+    let value: String
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.title2)
+                .foregroundColor(AppColors.accentPrimary)
+
+            Text(value)
+                .font(.headline)
+                .fontWeight(.bold)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+
+            Text(title)
+                .font(.caption)
+                .foregroundColor(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 16)
+        .background(Color(.systemGray6))
+        .cornerRadius(12)
+    }
+}
+
 // MARK: - Be The First Card
 private struct BeTheFirstCard: View {
     let trailInfo: LeaderboardTrailInfo
-    @Binding var fullScreenMap: Bool
     @Environment(\.colorScheme) var colorScheme
 
     var body: some View {
@@ -334,46 +359,6 @@ private struct BeTheFirstCard: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical)
-
-            // Trail info
-            VStack(spacing: 12) {
-                Text(trailInfo.trail.description)
-                    .font(.body)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal)
-
-                // Trail badges
-                HStack(spacing: 12) {
-                    // Difficulty badge
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(difficultyColor(for: trailInfo.trail.difficultyLevel))
-                            .frame(width: 8, height: 8)
-                        Text(trailInfo.trail.difficultyLevel.displayName)
-                            .font(.caption)
-                            .fontWeight(.medium)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(difficultyColor(for: trailInfo.trail.difficultyLevel).opacity(0.15))
-                    .cornerRadius(8)
-
-                    // Style badge
-                    HStack(spacing: 4) {
-                        Image(systemName: "bicycle")
-                            .font(.caption2)
-                        Text(trailInfo.trail.styleType.displayName)
-                            .font(.caption)
-                            .fontWeight(.medium)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(AppColors.accentPrimary.opacity(0.15))
-                    .foregroundColor(AppColors.accentPrimary)
-                    .cornerRadius(8)
-                }
-            }
 
             // Call to Action
             VStack(spacing: 8) {

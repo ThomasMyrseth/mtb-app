@@ -361,10 +361,7 @@ struct TrailInfoView: View {
                 .foregroundColor(.secondary)
                 .frame(maxWidth: .infinity, alignment: .center)
 
-            LazyVGrid(columns: [
-                GridItem(.flexible()),
-                GridItem(.flexible())
-            ], spacing: 8) {
+            VStack(alignment: .center, spacing: 8) {
                 ForEach(trails.prefix(4)) { trail in
                     TrailBadge(trail: trail)
                 }
@@ -377,21 +374,22 @@ struct TrailBadge: View {
     let trail: Trail
 
     var body: some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(difficultyColor)
-                .frame(width: 8, height: 8)
+        NavigationLink(destination: LeaderBoardTrailView(trailId: trail.id.uuidString, trailName: trail.name)) {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(difficultyColor)
+                    .frame(width: 8, height: 8)
 
-            Text(trail.name)
-                .font(.caption)
-                .lineLimit(1)
-
-            Spacer(minLength: 0)
+                Text(trail.name)
+                    .font(.caption)
+                    .lineLimit(1)
+                    .foregroundColor(.primary)
+            }
+            .padding(.horizontal, Spacing.sm)
+            .padding(.vertical, Spacing.xs)
+            .background(AppColors.backgroundTertiary)
+            .cornerRadius(Spacing.radiusSmall)
         }
-        .padding(.horizontal, Spacing.sm)
-        .padding(.vertical, Spacing.xs)
-        .background(AppColors.backgroundSecondary)
-        .cornerRadius(Spacing.radiusSmall)
     }
 
     private var difficultyColor: Color {

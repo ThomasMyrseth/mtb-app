@@ -8,6 +8,9 @@
 
 /* Begin PBXBuildFile section */
 		A64272852E82CCC30005C775 /* SQLite in Frameworks */ = {isa = PBXBuildFile; productRef = A64271CB2E82C9FD0005C775 /* SQLite */; };
+		A6C66C9A2F3EC7CF0025B0DE /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A6C66C992F3EC7CF0025B0DE /* WidgetKit.framework */; };
+		A6C66C9C2F3EC7CF0025B0DE /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A6C66C9B2F3EC7CF0025B0DE /* SwiftUI.framework */; };
+		A6C66CAD2F3EC7D10025B0DE /* mtb-widgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A6C66C982F3EC7CF0025B0DE /* mtb-widgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A6F545C62F07ADD000A2389F /* Auth in Frameworks */ = {isa = PBXBuildFile; productRef = A6F545C52F07ADD000A2389F /* Auth */; };
 		A6F545C82F07ADD000A2389F /* Functions in Frameworks */ = {isa = PBXBuildFile; productRef = A6F545C72F07ADD000A2389F /* Functions */; };
 		A6F545CA2F07ADD000A2389F /* PostgREST in Frameworks */ = {isa = PBXBuildFile; productRef = A6F545C92F07ADD000A2389F /* PostgREST */; };
@@ -31,6 +34,13 @@
 			remoteGlobalIDString = A642712B2E82BD4B0005C775;
 			remoteInfo = "mtb-rider";
 		};
+		A6C66CAB2F3EC7D10025B0DE /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A64271242E82BD4B0005C775 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A6C66C972F3EC7CF0025B0DE;
+			remoteInfo = "mtb-widgetsExtension";
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -44,12 +54,26 @@
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A6C66CB22F3EC7D10025B0DE /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A6C66CAD2F3EC7D10025B0DE /* mtb-widgetsExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A642712C2E82BD4B0005C775 /* mtb-rider.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "mtb-rider.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A64271392E82BD4D0005C775 /* mtb-riderTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "mtb-riderTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A64271432E82BD4D0005C775 /* mtb-riderUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "mtb-riderUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A6C66C982F3EC7CF0025B0DE /* mtb-widgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "mtb-widgetsExtension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A6C66C992F3EC7CF0025B0DE /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		A6C66C9B2F3EC7CF0025B0DE /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -60,6 +84,21 @@
 			);
 			target = A642712B2E82BD4B0005C775 /* mtb-rider */;
 		};
+		A6C66CB12F3EC7D10025B0DE /* Exceptions for "mtb-widgets" folder in "mtb-widgetsExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A6C66C972F3EC7CF0025B0DE /* mtb-widgetsExtension */;
+		};
+		A6C66CB42F3ECC7F0025B0DE /* Exceptions for "mtb-rider" folder in "mtb-widgetsExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Theme/Colors.swift,
+				Utils/UnitConverter.swift,
+			);
+			target = A6C66C972F3EC7CF0025B0DE /* mtb-widgetsExtension */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -67,6 +106,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				A656465E2E8D6E360012DB02 /* Exceptions for "mtb-rider" folder in "mtb-rider" target */,
+				A6C66CB42F3ECC7F0025B0DE /* Exceptions for "mtb-rider" folder in "mtb-widgetsExtension" target */,
 			);
 			path = "mtb-rider";
 			sourceTree = "<group>";
@@ -94,6 +134,14 @@
 		A642716B2E82BD4E0005C775 /* mtb-rider Watch AppUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = "mtb-rider Watch AppUITests";
+			sourceTree = "<group>";
+		};
+		A6C66C9D2F3EC7CF0025B0DE /* mtb-widgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A6C66CB12F3EC7D10025B0DE /* Exceptions for "mtb-widgets" folder in "mtb-widgetsExtension" target */,
+			);
+			path = "mtb-widgets";
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -127,6 +175,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A6C66C952F3EC7CF0025B0DE /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A6C66C9C2F3EC7CF0025B0DE /* SwiftUI.framework in Frameworks */,
+				A6C66C9A2F3EC7CF0025B0DE /* WidgetKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -139,6 +196,7 @@
 				A64271532E82BD4D0005C775 /* mtb-rider Watch App */,
 				A64271612E82BD4E0005C775 /* mtb-rider Watch AppTests */,
 				A642716B2E82BD4E0005C775 /* mtb-rider Watch AppUITests */,
+				A6C66C9D2F3EC7CF0025B0DE /* mtb-widgets */,
 				A6F545CF2F07AF1500A2389F /* Frameworks */,
 				A642712D2E82BD4B0005C775 /* Products */,
 			);
@@ -150,6 +208,7 @@
 				A642712C2E82BD4B0005C775 /* mtb-rider.app */,
 				A64271392E82BD4D0005C775 /* mtb-riderTests.xctest */,
 				A64271432E82BD4D0005C775 /* mtb-riderUITests.xctest */,
+				A6C66C982F3EC7CF0025B0DE /* mtb-widgetsExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -157,6 +216,8 @@
 		A6F545CF2F07AF1500A2389F /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				A6C66C992F3EC7CF0025B0DE /* WidgetKit.framework */,
+				A6C66C9B2F3EC7CF0025B0DE /* SwiftUI.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -172,10 +233,12 @@
 				A64271292E82BD4B0005C775 /* Frameworks */,
 				A642712A2E82BD4B0005C775 /* Resources */,
 				A64271752E82BD4E0005C775 /* Embed Watch Content */,
+				A6C66CB22F3EC7D10025B0DE /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A6C66CAC2F3EC7D10025B0DE /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A642712E2E82BD4B0005C775 /* mtb-rider */,
@@ -240,6 +303,28 @@
 			productReference = A64271432E82BD4D0005C775 /* mtb-riderUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		A6C66C972F3EC7CF0025B0DE /* mtb-widgetsExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A6C66CAE2F3EC7D10025B0DE /* Build configuration list for PBXNativeTarget "mtb-widgetsExtension" */;
+			buildPhases = (
+				A6C66C942F3EC7CF0025B0DE /* Sources */,
+				A6C66C952F3EC7CF0025B0DE /* Frameworks */,
+				A6C66C962F3EC7CF0025B0DE /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A6C66C9D2F3EC7CF0025B0DE /* mtb-widgets */,
+			);
+			name = "mtb-widgetsExtension";
+			packageProductDependencies = (
+			);
+			productName = "mtb-widgetsExtension";
+			productReference = A6C66C982F3EC7CF0025B0DE /* mtb-widgetsExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -247,7 +332,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2600;
+				LastSwiftUpdateCheck = 2620;
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
 					A642712B2E82BD4B0005C775 = {
@@ -260,6 +345,9 @@
 					A64271422E82BD4D0005C775 = {
 						CreatedOnToolsVersion = 26.0.1;
 						TestTargetID = A642712B2E82BD4B0005C775;
+					};
+					A6C66C972F3EC7CF0025B0DE = {
+						CreatedOnToolsVersion = 26.2;
 					};
 				};
 			};
@@ -284,6 +372,7 @@
 				A642712B2E82BD4B0005C775 /* mtb-rider */,
 				A64271382E82BD4D0005C775 /* mtb-riderTests */,
 				A64271422E82BD4D0005C775 /* mtb-riderUITests */,
+				A6C66C972F3EC7CF0025B0DE /* mtb-widgetsExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -304,6 +393,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A64271412E82BD4D0005C775 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A6C66C962F3EC7CF0025B0DE /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -334,6 +430,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A6C66C942F3EC7CF0025B0DE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -346,6 +449,11 @@
 			isa = PBXTargetDependency;
 			target = A642712B2E82BD4B0005C775 /* mtb-rider */;
 			targetProxy = A64271442E82BD4D0005C775 /* PBXContainerItemProxy */;
+		};
+		A6C66CAC2F3EC7D10025B0DE /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A6C66C972F3EC7CF0025B0DE /* mtb-widgetsExtension */;
+			targetProxy = A6C66CAB2F3EC7D10025B0DE /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -643,6 +751,73 @@
 			};
 			name = Release;
 		};
+		A6C66CAF2F3EC7D10025B0DE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = "mtb-widgets/mtb-widgets.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LMVNU4H3BZ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "mtb-widgets/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "mtb-widgets";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.thomasmyrseth.mtb-rider.mtb-widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A6C66CB02F3EC7D10025B0DE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = "mtb-widgets/mtb-widgets.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LMVNU4H3BZ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "mtb-widgets/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "mtb-widgets";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.thomasmyrseth.mtb-rider.mtb-widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -678,6 +853,15 @@
 			buildConfigurations = (
 				A642717D2E82BD4E0005C775 /* Debug */,
 				A642717E2E82BD4E0005C775 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A6C66CAE2F3EC7D10025B0DE /* Build configuration list for PBXNativeTarget "mtb-widgetsExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A6C66CAF2F3EC7D10025B0DE /* Debug */,
+				A6C66CB02F3EC7D10025B0DE /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

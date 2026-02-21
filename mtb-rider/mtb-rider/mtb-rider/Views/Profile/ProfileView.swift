@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import WidgetKit
 
 @MainActor
 class ProfileViewModel: ObservableObject {
@@ -30,6 +31,35 @@ class ProfileViewModel: ObservableObject {
         } catch {
             errorMessage = error.localizedDescription
             print("❌ Failed to fetch rides: \(error)")
+        }
+        
+        await MainActor.run {
+            self.updateWidgetData()
+        }
+    }
+    
+    private func updateWidgetData() {
+        let totalDist = posts.reduce(0) { $0 + $1.ride.totalDistance }
+        
+        let calendar = Calendar.current
+        let now = Date()
+        let weekStart = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now)) ?? now
+        
+        let weeklyDist = posts.filter { post in
+            guard let startTime = post.ride.startTime else { return false }
+            return startTime >= weekStart && startTime <= now
+        }.reduce(0) { $0 + $1.ride.totalDistance }
+        
+        let systemStr = UserDefaults.standard.string(forKey: "unitSystem") ?? UnitSystem.metric.rawValue
+        
+        if let sharedDefaults = UserDefaults(suiteName: SharedDefaults.appGroup) {
+            sharedDefaults.set(totalDist, forKey: SharedDefaults.totalDistanceMetersKey)
+            sharedDefaults.set(weeklyDist, forKey: SharedDefaults.weeklyDistanceMetersKey)
+            sharedDefaults.set(systemStr, forKey: SharedDefaults.unitSystemKey)
+            print("✅ Updated widget data: Total: \(totalDist)m, Weekly: \(weeklyDist)m")
+            WidgetCenter.shared.reloadAllTimelines()
+        } else {
+            print("❌ Failed to load Shared UserDefaults. Check App Group configuration.")
         }
     }
 }
@@ -287,7 +317,9 @@ private func formatTotalDistance(posts :[Post]) -> String {
     for post in posts {
         total += (post.ride.totalDistance)
     }
-    return String(format: "%.1f km", total / 1000)
+    let systemStr = UserDefaults.standard.string(forKey: "unitSystem") ?? UnitSystem.metric.rawValue
+    let system = UnitSystem(rawValue: systemStr) ?? .metric
+    return UnitConverter.formatDistance(total, system: system)
 }
 
 private func formatTotalTime(posts :[Post]) -> String {
@@ -341,13 +373,12 @@ struct RecentRidesSection: View {
 
     var body: some View {
 
-        return VStack(alignment: .leading, spacing: Spacing.lg) {
-            HStack {
+        return VStack(alignment: .center, spacing: Spacing.lg) {
+            HStack(alignment: .center) {
                 Text("Recent Rides")
                     .font(.title2)
                     .fontWeight(.bold)
-
-                Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             if posts.isEmpty {

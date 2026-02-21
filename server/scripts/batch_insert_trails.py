@@ -10,6 +10,11 @@ from gotrue import SyncGoTrueClient
 
 load_dotenv()
 
+# Config
+BATCH_SIZE = 500
+OSM_FILE = "north-america-latest.osm.pbf"
+MIN_LENGTH_M = 2000  # Skip trails shorter than 1000 meters
+
 # Supabase client
 supabase: Optional[Client] = None
 SUPABASE_PROJECT_URL = os.getenv("SUPABASE_PROJECT_URL")
@@ -44,10 +49,7 @@ def get_auth_client() -> SyncGoTrueClient:
 get_auth_client()
 get_supabase()
 
-# Config
-BATCH_SIZE = 500
-OSM_FILE = "Norway_OSM.pbf"
-MIN_LENGTH_M = 1  # Skip trails shorter than 1000 meters
+
 
 # Only include real MTB trails and hiking paths, skip urban cycleways and paths
 VALID_HIGHWAYS = {"track", "path", "bridleway"}
