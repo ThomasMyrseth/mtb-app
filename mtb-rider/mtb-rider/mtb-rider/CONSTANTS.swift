@@ -7,5 +7,5 @@
 
  /// https://mtb-rider-server-165012395286.europe-north1.run.app
 public enum Constants {
-    public static let BASEURL = "http://10.0.0.56:8080"
+    public static let BASEURL = "http://192.168.100.20:8080"
 }

@@ -1,111 +1,157 @@
-//
-//  mtb_widgets.swift
-//  mtb-widgets
-//
-//  Created by Thomas Myrseth on 12/02/2026.
-//
-
 import WidgetKit
 import SwiftUI
 
-struct Provider: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> SimpleEntry {
-        SimpleEntry(date: Date(), configuration: ConfigurationAppIntent())
-    }
+// MARK: - Timeline Entry
 
-    func snapshot(for configuration: ConfigurationAppIntent, in context: Context) async -> SimpleEntry {
-        SimpleEntry(date: Date(), configuration: configuration)
-    }
-    
-    func timeline(for configuration: ConfigurationAppIntent, in context: Context) async -> Timeline<SimpleEntry> {
-        var entries: [SimpleEntry] = []
-
-        // Generate a timeline consisting of five entries an hour apart, starting from the current date.
-        let currentDate = Date()
-        for hourOffset in 0 ..< 5 {
-            let entryDate = Calendar.current.date(byAdding: .hour, value: hourOffset, to: currentDate)!
-            let entry = SimpleEntry(date: entryDate, configuration: configuration)
-            entries.append(entry)
-        }
-
-        return Timeline(entries: entries, policy: .atEnd)
-    }
-
-//    func relevances() async -> WidgetRelevances<ConfigurationAppIntent> {
-//        // Generate a list containing the contexts this widget is relevant in.
-//    }
-}
-
-struct SimpleEntry: TimelineEntry {
+struct RideStatsEntry: TimelineEntry {
     let date: Date
     let totalRideDistance: String
+    let weeklyRideDistance: String
 }
 
-// MARK: - Provider (read-only)
+// MARK: - Provider (Shared)
 
 struct Provider: TimelineProvider {
 
-    func placeholder(in context: Context) -> SimpleEntry {
-        SimpleEntry(date: .now, totalRideDistance: "100 km")
+    func placeholder(in context: Context) -> RideStatsEntry {
+        RideStatsEntry(date: .now, totalRideDistance: "1250.5", weeklyRideDistance: "45.2")
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (SimpleEntry) -> Void) {
-        completion(SimpleEntry(date: .now, totalRideDistance: "100 km"))
+    func getSnapshot(in context: Context, completion: @escaping (RideStatsEntry) -> Void) {
+        let entry = createEntry()
+        completion(entry)
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<SimpleEntry>) -> Void) {
-        // One entry now; refresh later if you want.
-        let entry = SimpleEntry(date: .now, totalRideDistance: "100 km")
-
+    func getTimeline(in context: Context, completion: @escaping (Timeline<RideStatsEntry>) -> Void) {
+        let entry = createEntry()
+        
+        // Update every hour
         let nextUpdate = Calendar.current.date(byAdding: .hour, value: 1, to: .now) ?? .now.addingTimeInterval(3600)
         completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
     }
+    
+    private func createEntry() -> RideStatsEntry {
+        let total = UserDefaults(suiteName: SharedDefaults.appGroup)?.string(forKey: SharedDefaults.totalDistanceKey) ?? "0.0"
+        let weekly = UserDefaults(suiteName: SharedDefaults.appGroup)?.string(forKey: SharedDefaults.weeklyDistanceKey) ?? "0.0"
+        
+        return RideStatsEntry(date: .now, totalRideDistance: total, weeklyRideDistance: weekly)
+    }
 }
 
-// MARK: - View
+// MARK: - Views
 
-struct mtb_widgetsEntryView: View {
+struct WeeklyDistanceEntryView: View {
+    var entry: Provider.Entry
+
+    // Keep color separation: pick a different accent than TotalDistanceEntryView.
+    // Swap this to whatever your “weekly” color is (neonBlue / neonGreen / etc).
+    private var accent: Color { AppColors.neonBlue }
+
+    var body: some View {
+        VStack(spacing: 2) {
+
+            // Header (tight spacing)
+            Text("Weekly Distance")
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(.white.opacity(0.9))
+                .minimumScaleFactor(0.7)
+
+            Spacer(minLength: 8)
+
+            // Dominant Number
+            Text(entry.weeklyRideDistance)
+                .font(.system(size: 56, weight: .bold, design: .rounded))
+                .foregroundStyle(AppColors.neonBlue)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+
+            // KM at very bottom
+            Text("km")
+                .font(.caption2)
+                .fontWeight(.medium)
+                .foregroundStyle(AppColors.neonBlue)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .multilineTextAlignment(.center)
+        .padding()
+        .containerBackground(AppColors.neonOrange.gradient, for: .widget)
+    }
+}
+
+struct TotalDistanceEntryView: View {
     var entry: Provider.Entry
 
     var body: some View {
-        VStack {
-            Text("Time:")
-            Text(entry.date, style: .time)
+        VStack(spacing: 2) {
+            
+            // Header (tight spacing)
+            Text("Total Distance")
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(.white.opacity(0.9))
 
-            Text("Favorite Emoji:")
-            Text(entry.configuration.favoriteEmoji)
+            Spacer(minLength: 8)
+            
+            // Dominant Number
+            Text(entry.totalRideDistance)
+                .font(.system(size: 56, weight: .bold, design: .rounded))
+                .foregroundStyle(AppColors.neonOrange)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            
+            // KM at very bottom
+            Text("km")
+                .font(.caption2)
+                .fontWeight(.medium)
+                .foregroundStyle(AppColors.neonOrange)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .multilineTextAlignment(.center)
+        .padding()
+        .containerBackground(AppColors.neonBlue.gradient, for: .widget)
     }
 }
 
-struct mtb_widgets: Widget {
-    let kind: String = "mtb_widgets"
+// MARK: - Widgets
+
+struct WeeklyDistanceWidget: Widget {
+    let kind: String = "WeeklyDistanceWidget"
 
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: kind, intent: ConfigurationAppIntent.self, provider: Provider()) { entry in
-            mtb_widgetsEntryView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
+        StaticConfiguration(kind: kind, provider: Provider()) { entry in
+            WeeklyDistanceEntryView(entry: entry)
         }
+        .configurationDisplayName("Weekly Distance")
+        .description("Shows your ride distance for the current week.")
+        .supportedFamilies([.systemSmall])
     }
 }
 
-extension ConfigurationAppIntent {
-    fileprivate static var smiley: ConfigurationAppIntent {
-        let intent = ConfigurationAppIntent()
-        intent.favoriteEmoji = "😀"
-        return intent
-    }
-    
-    fileprivate static var starEyes: ConfigurationAppIntent {
-        let intent = ConfigurationAppIntent()
-        intent.favoriteEmoji = "🤩"
-        return intent
+struct TotalDistanceWidget: Widget {
+    let kind: String = "TotalDistanceWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: Provider()) { entry in
+            TotalDistanceEntryView(entry: entry)
+        }
+        .configurationDisplayName("Total Distance")
+        .description("Shows your total ride distance of all time.")
+        .supportedFamilies([.systemSmall])
     }
 }
 
-#Preview(as: .systemSmall) {
-    mtb_widgets()
+// MARK: - Preview
+
+#Preview("Weekly", as: .systemSmall) {
+    WeeklyDistanceWidget()
 } timeline: {
-    SimpleEntry(date: .now, configuration: .smiley)
-    SimpleEntry(date: .now, configuration: .starEyes)
+    RideStatsEntry(date: .now, totalRideDistance: "1200", weeklyRideDistance: "85.4")
 }
+
+#Preview("Total", as: .systemSmall) {
+    TotalDistanceWidget()
+} timeline: {
+    RideStatsEntry(date: .now, totalRideDistance: "1200", weeklyRideDistance: "85.4")
+}
+

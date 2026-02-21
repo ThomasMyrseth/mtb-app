@@ -9,7 +9,7 @@ import WidgetKit
 import AppIntents
 
 struct ConfigurationAppIntent: WidgetConfigurationIntent {
-    static var title: LocalizedStringResource { "Configuration" }
+    static var title: LocalizedStringResource { "This week" }
     static var description: IntentDescription { "This is an example widget." }
 
     // An example configurable parameter.

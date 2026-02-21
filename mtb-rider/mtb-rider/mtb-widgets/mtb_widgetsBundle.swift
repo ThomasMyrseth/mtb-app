@@ -11,7 +11,8 @@ import SwiftUI
 @main
 struct mtb_widgetsBundle: WidgetBundle {
     var body: some Widget {
-        mtb_widgets()
+        WeeklyDistanceWidget()
+        TotalDistanceWidget()
         mtb_widgetsControl()
         mtb_widgetsLiveActivity()
     }

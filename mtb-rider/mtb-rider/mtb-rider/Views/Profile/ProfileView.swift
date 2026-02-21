@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import WidgetKit
 
 @MainActor
 class ProfileViewModel: ObservableObject {
@@ -30,6 +31,36 @@ class ProfileViewModel: ObservableObject {
         } catch {
             errorMessage = error.localizedDescription
             print("❌ Failed to fetch rides: \(error)")
+        }
+        
+        await MainActor.run {
+            self.updateWidgetData()
+        }
+    }
+    
+    private func updateWidgetData() {
+        let totalDist = posts.reduce(0) { $0 + $1.ride.totalDistance }
+        
+        let calendar = Calendar.current
+        let now = Date()
+        let weekStart = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now)) ?? now
+        
+        let weeklyDist = posts.filter { post in
+            guard let startTime = post.ride.startTime else { return false }
+            return startTime >= weekStart && startTime <= now
+        }.reduce(0) { $0 + $1.ride.totalDistance }
+        
+        // Format to km with 1 decimal place
+        let totalStr = String(format: "%.1f km", totalDist / 1000)
+        let weeklyStr = String(format: "%.1f km", weeklyDist / 1000)
+        
+        if let sharedDefaults = UserDefaults(suiteName: SharedDefaults.appGroup) {
+            sharedDefaults.set(totalStr, forKey: SharedDefaults.totalDistanceKey)
+            sharedDefaults.set(weeklyStr, forKey: SharedDefaults.weeklyDistanceKey)
+            print("✅ Updated widget data: Total: \(totalStr), Weekly: \(weeklyStr)")
+            WidgetCenter.shared.reloadAllTimelines()
+        } else {
+            print("❌ Failed to load Shared UserDefaults. Check App Group configuration.")
         }
     }
 }

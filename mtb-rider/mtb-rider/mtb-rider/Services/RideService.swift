@@ -1,6 +1,7 @@
 import Foundation
 import CoreLocation
 import Combine
+import WidgetKit
 
 enum RideServiceError: Error {
     case noTrailsDetected(RideUploadContext)
@@ -185,8 +186,9 @@ class RideService: ObservableObject {
                 // Invalidate all caches so new ride appears immediately
                 //RideTileOverlay.invalidateCache()
                 //TrailTileOverlay.invalidateCache()
-                APIService.shared.invalidateCache(
-                )
+                APIService.shared.invalidateCache()
+                
+                await self.updateWidgetData()
             case .noTrailsDetected:
                 print("⚠️ No trails detected - keeping ride data for trail creation")
                 // Keep currentRide intact and throw error with context
@@ -211,6 +213,39 @@ class RideService: ObservableObject {
             throw RideServiceError.uploadFailed(error)
         }
     }
+    private func updateWidgetData() async {
+        do {
+            let allRides = try await getAllRides()
+            let totalDist = allRides.reduce(0) { $0 + $1.totalDistance }
+            
+            let calendar = Calendar.current
+            let now = Date()
+            let weekStart = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now)) ?? now
+            
+            let weeklyDist = allRides.filter { ride in
+                guard let startTime = ride.startTime else { return false }
+                return startTime >= weekStart && startTime <= now
+            }.reduce(0) { $0 + $1.totalDistance }
+            
+            let totalStr = String(format: "%.1f km", totalDist / 1000)
+            let weeklyStr = String(format: "%.1f km", weeklyDist / 1000)
+            
+            if let sharedDefaults = UserDefaults(suiteName: SharedDefaults.appGroup) {
+                sharedDefaults.set(totalStr, forKey: SharedDefaults.totalDistanceKey)
+                sharedDefaults.set(weeklyStr, forKey: SharedDefaults.weeklyDistanceKey)
+                print("✅ Updated widget data: Total: \(totalStr), Weekly: \(weeklyStr)")
+                
+                await MainActor.run {
+                    WidgetCenter.shared.reloadAllTimelines()
+                }
+            } else {
+                print("❌ Failed to load Shared UserDefaults in RideService. Check App Group.")
+            }
+        } catch {
+            print("❌ Failed to sync widget data: \(error)")
+        }
+    }
+
     // MARK: - Data Retrieval
 
     func getAllRides() async throws -> [Ride] {

@@ -10,7 +10,7 @@ import SwiftUI
 struct AppColors {
     // MARK: - Neon Palette
     static let neonGreen = Color(hex: "32D618")
-    static let neonBlue = Color(hex: "00FFFF")
+    static let neonBlue = Color(hex: "00E6E6")
     static let neonPink = Color(hex: "FF00FF")
     static let neonOrange = Color(hex: "FF5F1F")
 
