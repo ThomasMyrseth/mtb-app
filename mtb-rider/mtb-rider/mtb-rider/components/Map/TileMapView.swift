@@ -17,6 +17,9 @@ struct TileMapView: UIViewRepresentable {
     /// Binding to the map region
     @Binding var region: MKCoordinateRegion
     
+    /// Trigger ID for programmed camera moves
+    var mapRegionUpdateId: UUID
+    
     /// Currently selected trail (shown as polyline overlay)
     var selectedTrail: Trail?
 
@@ -104,13 +107,14 @@ struct TileMapView: UIViewRepresentable {
     }
 
     func updateUIView(_ mapView: MKMapView, context: Context) {
-        // Update region if it changed significantly and user isn't interacting
-        let currentRegion = mapView.region
-        let regionChanged = abs(currentRegion.center.latitude - region.center.latitude) > 0.0001 ||
-                           abs(currentRegion.center.longitude - region.center.longitude) > 0.0001
-
-        if regionChanged && !context.coordinator.isUserInteracting && userTrackingMode == .none {
-            mapView.setRegion(region, animated: true)
+        // Update region if explicitly requested by ViewModel
+        if context.coordinator.lastHandledUpdateId != mapRegionUpdateId {
+            context.coordinator.lastHandledUpdateId = mapRegionUpdateId
+            
+            // Only force region when we're not natively tracking user
+            if userTrackingMode == .none {
+                mapView.setRegion(region, animated: true)
+            }
         }
         
         // Update tracking mode if changed
@@ -189,6 +193,7 @@ struct TileMapView: UIViewRepresentable {
     class Coordinator: NSObject, MKMapViewDelegate {
         var parent: TileMapView
         var isUserInteracting = false
+        var lastHandledUpdateId: UUID?
         weak var mapView: MKMapView?
 
         init(_ parent: TileMapView) {
@@ -258,12 +263,11 @@ struct TileMapView: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
-            isUserInteracting = false
-
-            // Update the binding
+            // Update the binding and sync user interaction flag
             DispatchQueue.main.async {
                 self.parent.region = mapView.region
                 self.parent.onRegionChange?(mapView.region)
+                self.isUserInteracting = false
             }
         }
 
@@ -285,6 +289,7 @@ struct TileMapView: UIViewRepresentable {
             center: NewLocationManager.shared.currentLocation?.coordinate ??  CLLocationCoordinate2D(latitude: 59.91, longitude: 10.75),
             span: MKCoordinateSpan(latitudeDelta: 0.1, longitudeDelta: 0.1)
         )),
+        mapRegionUpdateId: UUID(),
         selectedTrail: nil,
         onTrailTap: { coord in
             print("Tapped at: \(coord.latitude), \(coord.longitude)")

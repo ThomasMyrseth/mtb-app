@@ -76,7 +76,7 @@ class RideService: ObservableObject {
         userDefaults.set(ride.id, forKey: currentRideKey)
 
         // Start location tracking
-        locationManager.startTracking()
+        locationManager.startRideTracking()
 
         // Start timer for elapsed time updates
         startTimer()
@@ -97,7 +97,7 @@ class RideService: ObservableObject {
         try await databaseService.updateRide(ride)
         currentRide = ride
 
-        locationManager.stopTracking()
+        locationManager.stopRideTracking()
         stopTimer()
 
         print("✅ Ride paused: \(ride.id)")
@@ -119,7 +119,7 @@ class RideService: ObservableObject {
         try await databaseService.updateRide(ride)
         currentRide = ride
 
-        locationManager.startTracking()
+        locationManager.startRideTracking()
         startTimer()
 
         print("✅ Ride resumed: \(ride.id)")
@@ -147,7 +147,7 @@ class RideService: ObservableObject {
         // Now reset the UI stats (but currentRide still has the values)
         resetStats()
 
-        locationManager.stopTracking()
+        locationManager.stopRideTracking()
         stopTimer()
 
         // Remove from UserDefaults
@@ -186,7 +186,7 @@ class RideService: ObservableObject {
                 // Invalidate all caches so new ride appears immediately
                 //RideTileOverlay.invalidateCache()
                 //TrailTileOverlay.invalidateCache()
-                APIService.shared.invalidateCache()
+                CacheManager.invalidateAllCaches()
                 
                 await self.updateWidgetData()
             case .noTrailsDetected:

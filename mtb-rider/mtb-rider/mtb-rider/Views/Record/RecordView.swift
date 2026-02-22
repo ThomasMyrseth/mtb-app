@@ -105,7 +105,7 @@ struct ManageRideView: View {
                             CompactStatBox(
                                 label: "Distance",
                                 value: String(format: "%.2f", UnitConverter.distanceValue(rideService.totalDistance, system: system)),
-                                unit: UnitConverter.distanceUnitLabel(system: system),
+                                unit: UnitConverter.dynamicDistanceUnitLabel(rideService.totalDistance, system: system),
                                 icon: "location.fill",
                                 color: AppColors.iconDistance
                             )
@@ -242,7 +242,7 @@ struct ManageRideView: View {
         } message: {
             Text(errorMessage)
         }
-        .sheet(isPresented: $showingEndRideModal) {
+        .fullScreenCover(isPresented: $showingEndRideModal) {
             EndRideModal(onComplete: {
                 showingEndRideModal = false
             })

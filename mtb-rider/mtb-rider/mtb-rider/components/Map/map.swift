@@ -85,6 +85,9 @@ final class MapViewModel: ObservableObject {
         span: MKCoordinateSpan(latitudeDelta: 0.1, longitudeDelta: 0.1)
     )
 
+    /// Explicitly triggers a map animation to the current `region`
+    @Published var mapRegionUpdateId: UUID = UUID()
+
     /// Selected trail (fetched when user taps on map)
     @Published var selectedTrail: Trail?
 
@@ -140,6 +143,7 @@ final class MapViewModel: ObservableObject {
                      center: location.coordinate,
                      span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
                  )
+                 self.mapRegionUpdateId = UUID()
                  
                  // Also set tracking mode to follow initially
                  self.userTrackingMode = .follow
@@ -163,6 +167,11 @@ final class MapViewModel: ObservableObject {
     func onAppear() {
         startLocationTrackingIfNeeded()
         centerOnUserLocationIfAvailable()
+    }
+
+    func onDisappear() {
+        locationManager.releaseBasicTracking()
+        print("Map released basic tracking")
     }
 
     /// Handle region changes from the map
@@ -215,9 +224,9 @@ final class MapViewModel: ObservableObject {
     // MARK: - Private Methods
 
     private func startLocationTrackingIfNeeded() {
-        if !locationManager.isTracking {
-            locationManager.startTracking()
-            print("Started location tracking")
+        if !locationManager.isTracking || !locationManager.isRecordingRide {
+            locationManager.requestBasicTracking()
+            print("Map requested basic tracking")
         }
     }
 
@@ -229,6 +238,7 @@ final class MapViewModel: ObservableObject {
                 center: location.coordinate,
                 span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
             )
+            mapRegionUpdateId = UUID()
         }
     }
 
@@ -277,6 +287,7 @@ struct MapView: View {
             // Use TileMapView for tile-based rendering
             TileMapView(
                 region: $viewModel.region,
+                mapRegionUpdateId: viewModel.mapRegionUpdateId,
                 selectedTrail: viewModel.selectedTrail,
                 onTrailTap: { coordinate in
                     Task {
@@ -411,6 +422,9 @@ struct MapView: View {
         }
         .onAppear {
             viewModel.onAppear()
+        }
+        .onDisappear {
+            viewModel.onDisappear()
         }
         .sheet(item: $viewModel.selectedTrail) { trail in
             TrailDetailSheet(trail: trail)

@@ -182,6 +182,9 @@ struct MakeNewTrailPublicView: View {
                 isUploading = false
                 onFinished()
             }
+            
+            //clear caches to display the new trail
+            CacheManager.invalidateAllCaches()
 
         } catch {
             print("❌ Error uploading trail and ride: \(error)")
@@ -242,6 +245,9 @@ func uploadRideWithoutTrail(context: RideUploadContext) async {
             topSpeed: context.topSpeed,
             dontAskToUploadNewTrail: true
         )
+        
+        //clear cache
+        CacheManager.invalidateAllCaches()
         print("✅ Ride uploaded without trail")
     } catch {
         print("❌ Error uploading ride without trail: \(error)")

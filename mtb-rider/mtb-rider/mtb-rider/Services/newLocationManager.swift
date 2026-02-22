@@ -14,8 +14,10 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
     static let shared = NewLocationManager()
     @Published var currentLocation: CLLocation?
     @Published var currentHeading: CLHeading?
-    @Published var currentAcceleration: CMAcceleration?
+    var currentAcceleration: CMAcceleration? // Removed @Published to stop 10Hz SwiftUI view invalidation
     @Published var isTracking: Bool = false
+    @Published var isRecordingRide: Bool = false // Tracks if an active ride is using high accuracy
+
     @Published var hasAlwaysPermission: Bool = false
     @Published var hasWhenInUsePermission: Bool = false
     @Published var authorizationStatus: CLAuthorizationStatus = .notDetermined
@@ -23,6 +25,7 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
     private var locationManager: CLLocationManager?
     private var motionManager: CMMotionManager?
     private var pendingStartTracking = false
+    private var basicTrackingCount = 0 // Reference counter for Map/Leaderboard views
     
     override init() {
         super.init()
@@ -31,8 +34,13 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
     
     private func setupLocationManager() {
         locationManager = CLLocationManager()
-        locationManager?.desiredAccuracy = kCLLocationAccuracyBest
+        // Filters to prevent battery drain from micro-movements
+        locationManager?.distanceFilter = 5.0
+        locationManager?.headingFilter = 5.0
         locationManager?.activityType = .fitness
+        locationManager?.allowsBackgroundLocationUpdates = true
+        locationManager?.showsBackgroundLocationIndicator = true
+        locationManager?.pausesLocationUpdatesAutomatically = false
         locationManager?.delegate = self
 
         // Setup motion manager
@@ -46,47 +54,99 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
         }
     }
     
-    // CHANGED: Improved startTracking with better state management
-    func startTracking() {
+    // MARK: - Lifecycle Management
+    
+    /// Called when the user starts recording a ride (Applies High Accuracy + Motion + Compass)
+    func startRideTracking() {
+        isRecordingRide = true
+        updateTrackingState()
+    }
+    
+    /// Called when the user stops or pauses a ride
+    func stopRideTracking() {
+        isRecordingRide = false
+        updateTrackingState()
+    }
+    
+    /// Called when opening a view that needs location (Map, Leaderboard)
+    func requestBasicTracking() {
+        basicTrackingCount += 1
+        updateTrackingState()
+    }
+    
+    /// Called when closing a view that needs location
+    func releaseBasicTracking() {
+        if basicTrackingCount > 0 {
+            basicTrackingCount -= 1
+        }
+        updateTrackingState()
+    }
+    
+    /// Re-evaluates what sensors should be running based on current app state
+    private func updateTrackingState() {
         guard checkIfLocationServiceIsEnabled() else {
             print("Location services disabled on device")
+            stopAllSensors()
             return
         }
         
         guard let locationManager = locationManager else { return }
         
-        switch locationManager.authorizationStatus {
-            case .authorizedAlways, .authorizedWhenInUse:
-                // We have permission, start tracking immediately
-                locationManager.startUpdatingLocation()
-                locationManager.startUpdatingHeading()
-                startMotionUpdates()
-                isTracking = true
-                print("Started location, heading, and motion tracking")
-                
-            case .notDetermined:
-                // NEW: Set flag to start tracking once permission is granted
-                pendingStartTracking = true
-                print("Permission not determined - requesting when-in-use first")
-                requestWhenInUsePermission()
-                
-            case .denied, .restricted:
-                print("Cannot start tracking: insufficient location permissions")
-                // NEW: Offer to open settings
-                offerToOpenSettings()
-                
-            @unknown default:
-                print("Unknown authorization status")
+        // Ensure we have permission
+        let status = locationManager.authorizationStatus
+        if status == .notDetermined {
+            pendingStartTracking = true
+            requestWhenInUsePermission()
+            return
+        } else if status == .denied || status == .restricted {
+            offerToOpenSettings()
+            stopAllSensors()
+            return
+        }
+        
+        // We have permission, apply the appropriate state
+        if isRecordingRide {
+            // HIGH POWER MODE: Recording Ride
+            locationManager.desiredAccuracy = kCLLocationAccuracyBest
+            locationManager.startUpdatingLocation()
+            locationManager.startUpdatingHeading()
+            startMotionUpdates()
+            isTracking = true
+            print("Tracking State: RIDE RECORDING ENABLED (High Accuracy + Heading + Motion)")
+            
+        } else if basicTrackingCount > 0 {
+            // MEDIUM POWER MODE: Viewing Map or Leaderboard
+            locationManager.desiredAccuracy = kCLLocationAccuracyHundredMeters // Save battery
+            locationManager.startUpdatingLocation()
+            locationManager.stopUpdatingHeading()
+            stopMotionUpdates()
+            isTracking = true
+            print("Tracking State: BASIC TRACKING ENABLED (\(basicTrackingCount) views active)")
+            
+        } else {
+            // LOW POWER MODE: Everything Off
+            stopAllSensors()
         }
     }
     
-    func stopTracking() {
+    private func stopAllSensors() {
         locationManager?.stopUpdatingLocation()
         locationManager?.stopUpdatingHeading()
         stopMotionUpdates()
         isTracking = false
         pendingStartTracking = false
-        print("Stopped location, heading, and motion tracking")
+        print("Tracking State: ALL SENSORS DISABLED")
+    }
+
+    // Deprecated legacy tracking functions (safe-guards during migration)
+    @available(*, deprecated, message: "Use requestBasicTracking/startRideTracking instead")
+    func startTracking() {
+        requestBasicTracking()
+    }
+    
+    @available(*, deprecated, message: "Use releaseBasicTracking/stopRideTracking instead")
+    func stopTracking() {
+        releaseBasicTracking()
     }
     
     private func checkIfLocationServiceIsEnabled() -> Bool {
@@ -185,12 +245,9 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
                 
                 // NEW: Start tracking if we were waiting for permission
                 if pendingStartTracking {
-                    manager.startUpdatingLocation()
-                    manager.startUpdatingHeading()
-                    startMotionUpdates()
-                    isTracking = true
                     pendingStartTracking = false
-                    print("Auto-started location, heading, and motion tracking after permission grant")
+                    updateTrackingState()
+                    print("Auto-evaluated tracking state after permission grant")
                 }
                 
             case .denied, .restricted:
@@ -255,6 +312,8 @@ class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate 
             return
         }
 
+        // Remove [weak self] usage on currentAcceleration because it's no longer @Published
+        // meaning assigning to it directly from a background thread won't crash SwiftUI.
         motionManager.startDeviceMotionUpdates(to: .main) { [weak self] (motion, error) in
             if let error = error {
                 print("Motion update error: \(error)")

@@ -49,6 +49,17 @@ struct UnitConverter {
         }
     }
 
+    /// Returns the active distance unit label (e.g. "km" vs "m") based on actual distance dynamically
+    static func dynamicDistanceUnitLabel(_ distanceMeters: Double, system: UnitSystem) -> String {
+        switch system {
+        case .metric:
+            return distanceMeters >= 1000 ? "km" : "m"
+        case .imperial:
+            let distanceMiles = distanceMeters * 0.000621371
+            return distanceMiles >= 0.1 ? "mi" : "ft"
+        }
+    }
+
     // MARK: - Speed
     
     static func formatSpeed(_ speedMps: Double, system: UnitSystem, addUnitSuffix: Bool = true) -> String {

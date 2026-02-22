@@ -46,7 +46,7 @@ struct Provider: TimelineProvider {
 
 struct WeeklyDistanceEntryView: View {
     var entry: Provider.Entry
-
+    
     // Keep color separation: pick a different accent than TotalDistanceEntryView.
     // Swap this to whatever your “weekly” color is (neonBlue / neonGreen / etc).
     private var accent: Color { AppColors.neonBlue }
