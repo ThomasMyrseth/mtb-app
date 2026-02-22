@@ -47,6 +47,11 @@ def follow_user():
             return jsonify({"msg": "user_id is required"}), 400
         
         result = addFollowing(user_id, user_to_follow_id)
+        
+        # Fire-and-forget push notification
+        from services.notificationService import notify_follow
+        notify_follow(user_id, user_to_follow_id)
+        
         return jsonify({
             "msg": "Successfully followed user",
             "relationship": result

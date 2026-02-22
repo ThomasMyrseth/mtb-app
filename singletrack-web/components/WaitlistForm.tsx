@@ -31,6 +31,8 @@ export function WaitlistForm() {
       } else {
         toast.success("Welcome to Singletrack! We'll keep you posted.");
         setEmail("");
+        // Fire Meta Pixel CompleteRegistration event
+        window.fbq?.("track", "CompleteRegistration");
       }
     } catch (err) {
       toast.error("An unexpected error occurred.");

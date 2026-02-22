@@ -120,6 +120,10 @@ def syncRidesRoute():
                 logging.error(f"Failed to fetch user data for userId {userId}: {e}")
                 return jsonify({"msg": "Ride uploaded but failed to fetch user data", "error": str(e)}), 500
             
+            # Fire-and-forget push notification
+            from services.notificationService import notify_new_ride
+            notify_new_ride(userId, ride.get("id") if isinstance(ride, dict) else None)
+
             # Return a proper Post response (you might need to adjust this based on your uploadRide return value)
             return jsonify({
                 "ride": ride,

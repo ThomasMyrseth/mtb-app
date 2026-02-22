@@ -50,6 +50,11 @@ def add_comment():
     userName = request.json.get('user_name')
     try:
         res = insertCommentFor(ride_id, user_id, comment, userName)
+        
+        # Fire-and-forget push notification
+        from services.notificationService import notify_comment
+        notify_comment(ride_id, user_id, userName)
+        
         return jsonify({"success": True}), 201
     except Exception as e:
         logging.error(f"Error adding comment: {e}")

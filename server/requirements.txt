@@ -21,6 +21,9 @@ hyperframe==6.1.0
 hpack==4.1.0
 websockets==14.2
 
+PyApNs2==2.0.0
+flask-jwt-extended==4.7.1
+
 # ================================
 # Async / Concurrency
 # ================================
