@@ -6,8 +6,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 declare global {
   interface Window {
-    fbq?: (...args: any[]) => void;
-    _fbq?: any;
+    fbq: any;
+    _fbq: any;
   }
 }
 
@@ -19,31 +19,26 @@ export function MetaPixel() {
 
   // Track pageviews on SPA route changes
   useEffect(() => {
-    if (!window.fbq) return;
-    window.fbq("track", "PageView");
+    if (typeof window.fbq === "function") {
+      window.fbq("track", "PageView");
+    }
   }, [pathname, searchParams]);
 
   return (
     <>
-      {/* Load the library */}
-      <Script
-        id="fb-pixel-script"
-        strategy="afterInteractive"
-        src="https://connect.facebook.net/en_US/fbevents.js"
-      />
-
-      {/* Init once */}
+      {/* Standard Meta Pixel snippet – init shim BEFORE the library loads */}
       <Script id="fb-pixel-init" strategy="afterInteractive">
         {`
-          window.fbq = window.fbq || function() {
-            (window.fbq.callMethod ? window.fbq.callMethod : window.fbq.queue.push).apply(window.fbq, arguments);
-          };
-          window.fbq.queue = window.fbq.queue || [];
-          window.fbq.loaded = true;
-          window.fbq.version = '2.0';
-
-          window.fbq('init', '${PIXEL_ID}');
-          window.fbq('track', 'PageView');
+          !function(f,b,e,v,n,t,s)
+          {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+          n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+          if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+          n.queue=[];t=b.createElement(e);t.async=!0;
+          t.src=v;s=b.getElementsByTagName(e)[0];
+          s.parentNode.insertBefore(t,s)}(window, document,'script',
+          'https://connect.facebook.net/en_US/fbevents.js');
+          fbq('init', '${PIXEL_ID}');
+          fbq('track', 'PageView');
         `}
       </Script>
 
