@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
+import { event } from "@/lib/fpixel";
 
 export function WaitlistForm() {
   const [email, setEmail] = useState("");
@@ -32,7 +33,7 @@ export function WaitlistForm() {
         toast.success("Welcome to Singletrack! We'll keep you posted.");
         setEmail("");
         // Fire Meta Pixel CompleteRegistration event
-        window.fbq?.("track", "CompleteRegistration");
+        event("CompleteRegistration");
       }
     } catch (err) {
       toast.error("An unexpected error occurred.");
