@@ -757,6 +757,20 @@ class APIService: ObservableObject {
             return "application/octet-stream"
         }
     }
+
+    // MARK: - Push Notifications
+
+    func registerPushToken(_ token: String) async throws {
+        let endpoint = "/notifications/register-token"
+        let body = ["token": token]
+        let data = try JSONSerialization.data(withJSONObject: body)
+        let _: EmptyResponse = try await makeRequest(
+            endpoint: endpoint,
+            method: .POST,
+            body: data,
+            responseType: EmptyResponse.self
+        )
+    }
 }
 
 // MARK: - Supporting Types

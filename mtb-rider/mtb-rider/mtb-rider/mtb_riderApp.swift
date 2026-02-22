@@ -7,9 +7,22 @@
 
 import SwiftUI
 import BackgroundTasks
+import UserNotifications
+
+// MARK: - AppDelegate for Push Notifications
+class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        PushNotificationManager.shared.handleDeviceToken(deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        PushNotificationManager.shared.handleRegistrationError(error)
+    }
+}
 
 @main
 struct mtb_riderApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var authService = AuthService.shared
     @StateObject private var newLocationManager = NewLocationManager.shared
     @StateObject private var rideService = RideService.shared
@@ -49,6 +62,9 @@ struct mtb_riderApp: App {
 
         // Register background tasks
         registerBackgroundTasks()
+
+        // Request push notification permission & register for remote notifications
+        PushNotificationManager.shared.requestPermission()
     }
 
     private func registerBackgroundTasks() {
@@ -69,3 +85,4 @@ struct mtb_riderApp: App {
         }
     }
 }
+

@@ -64,7 +64,6 @@ oauth.register(
 )
 
 @app.route("/me")
-@jwt_required()
 def me():
     identity = get_jwt_identity()
     return jsonify(email=identity)
