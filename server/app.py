@@ -12,6 +12,7 @@ from serverRoutes.likes import likes
 from serverRoutes.comments import comments
 from serverRoutes.leaderboard import leaderboard
 from serverRoutes.hello import hello
+from serverRoutes.notifications import notifications_bp
 
 from authlib.integrations.flask_client import OAuth
 from flask_cors import CORS
@@ -30,6 +31,7 @@ app.register_blueprint(likes)
 app.register_blueprint(comments)
 app.register_blueprint(leaderboard)
 app.register_blueprint(hello)
+app.register_blueprint(notifications_bp)
 
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")

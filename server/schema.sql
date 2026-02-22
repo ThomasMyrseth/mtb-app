@@ -1999,3 +1999,29 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TAB
 
 
 
+
+-- Notification Service Tables
+
+CREATE TABLE IF NOT EXISTS "public"."user_push_tokens" (
+    "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+    "user_id" uuid NOT NULL,
+    "token" text NOT NULL,
+    "created_at" timestamp with time zone DEFAULT now(),
+    "updated_at" timestamp with time zone DEFAULT now(),
+    PRIMARY KEY ("id"),
+    FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE,
+    UNIQUE ("token")
+);
+
+CREATE TABLE IF NOT EXISTS "public"."notifications" (
+    "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+    "user_id" uuid NOT NULL,
+    "type" text NOT NULL,
+    "title" text NOT NULL,
+    "body" text NOT NULL,
+    "data_json" jsonb,
+    "read_status" boolean DEFAULT false,
+    "created_at" timestamp with time zone DEFAULT now(),
+    PRIMARY KEY ("id"),
+    FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE
+);

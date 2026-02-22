@@ -5,6 +5,8 @@ dist/
 npm-debug.*
 *.jks
 *.p8
+*AuthKey.p8*
+AuthKey.p8
 *.p12
 *.key
 *.mobileprovision

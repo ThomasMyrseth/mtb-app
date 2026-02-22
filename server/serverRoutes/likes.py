@@ -25,6 +25,11 @@ def add_like():
     post_id = request.json.get('post_id')
     try:
         res = addLikeToPost(post_id, user_id)
+        
+        # Fire-and-forget push notification
+        from services.notificationService import notify_like
+        notify_like(post_id, user_id)
+        
         return jsonify(res), 201
     except Exception as e:
         logging.error(f"Error liking post {post_id}: {e}")
