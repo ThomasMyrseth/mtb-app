@@ -157,8 +157,23 @@ class RideService: ObservableObject {
     @MainActor
     func saveAndPublishRide(title: String, description: String, isPublic: Bool, imageUris: [String]) async throws {
 
-        guard let ride = self.currentRide else {
+        guard var ride = self.currentRide else {
             throw RideServiceError.noCurrentRide
+        }
+
+        ride.title = title
+        //ride.description = description
+        ride.isPublic = isPublic
+        ride.images = imageUris
+        
+        if !NetworkMonitor.shared.isConnected {
+            ride.synced = false
+            try await databaseService.updateRide(ride)
+            print("✅ Ride saved locally (offline mode)")
+            self.currentRide = nil
+            CacheManager.invalidateAllCaches()
+            await self.updateWidgetData()
+            return // exit successfully
         }
 
         // Use values stored in currentRide (not self.maxSpeed/totalDistance which are reset to 0)
@@ -181,6 +196,10 @@ class RideService: ObservableObject {
             switch result {
             case .success(_):
                 print("✅ Ride uploaded successfully")
+                
+                ride.synced = true
+                try await databaseService.updateRide(ride)
+                
                 self.currentRide = nil
 
                 // Invalidate all caches so new ride appears immediately
@@ -213,6 +232,51 @@ class RideService: ObservableObject {
             throw RideServiceError.uploadFailed(error)
         }
     }
+    
+    func getPendingRides() async throws -> [Ride] {
+        let rides = try await databaseService.getAllRides()
+        return rides.filter { $0.status == .completed && ($0.synced == false || $0.synced == nil) }.reversed()
+    }
+
+    @MainActor
+    func uploadPendingRides() async throws {
+        let pending = try await getPendingRides()
+        if pending.isEmpty { return }
+        
+        for var ride in pending {
+            let rideData = try await databaseService.getRideData(rideId: ride.id)
+            let totalDist = round(ride.totalDistance)
+            let topSpd = ride.topSpeed ?? -1
+            
+            do {
+                let result = try await APIService.shared.uploadRide(
+                    title: ride.title,
+                    description: ride.description ?? "",
+                    isPublic: ride.isPublic,
+                    imageUris: ride.images,
+                    ride: ride,
+                    rideData: rideData,
+                    totalDistance: totalDist,
+                    topSpeed: topSpd
+                )
+                
+                switch result {
+                case .success(_):
+                    ride.synced = true
+                    try await databaseService.updateRide(ride)
+                    print("✅ Pending ride uploaded successfully")
+                case .noTrailsDetected:
+                    print("⚠️ No trails detected on pending ride")
+                }
+            } catch {
+                print("❌ Pending ride upload failed: \(error)")
+            }
+        }
+        
+        CacheManager.invalidateAllCaches()
+        await self.updateWidgetData()
+    }
+
     private func updateWidgetData() async {
         do {
             let allRides = try await getAllRides()

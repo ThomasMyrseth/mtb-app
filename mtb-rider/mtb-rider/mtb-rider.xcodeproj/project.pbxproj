@@ -586,7 +586,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "mtb-rider/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "mtb-rider";
+				INFOPLIST_KEY_CFBundleDisplayName = "Singletrack MTB";
 				INFOPLIST_KEY_LSApplicationCategoryType = "";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "We need your location to track rides when your phone is turned off";
 				INFOPLIST_KEY_NSLocationAlwaysUsageDescription = "We need your location to track your rides when your phone is turned of";
@@ -628,7 +628,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "mtb-rider/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "mtb-rider";
+				INFOPLIST_KEY_CFBundleDisplayName = "Singletrack MTB";
 				INFOPLIST_KEY_LSApplicationCategoryType = "";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "We need your location to track rides when your phone is turned off";
 				INFOPLIST_KEY_NSLocationAlwaysUsageDescription = "We need your location to track your rides when your phone is turned of";

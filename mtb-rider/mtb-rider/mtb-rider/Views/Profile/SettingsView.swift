@@ -190,10 +190,12 @@ struct EditProfileView: View {
         @State private var nationality: String
         @State private var imageURL: String
         @State private var isLoading = false
-        @State private var selectedPhoto: PhotosPickerItem?
+        @State private var selectedPhoto: UIImage?
         @State private var selectedImageURL: URL?
-        @State private var selectedCoverPhoto: PhotosPickerItem?
+        @State private var selectedCoverPhoto: UIImage?
         @State private var selectedCoverImageURL: URL?
+        @State private var showingProfileImagePicker = false
+        @State private var showingCoverImagePicker = false
         
         init(user: User) {
             self.user = user
@@ -266,10 +268,13 @@ struct EditProfileView: View {
                             }
 
                             VStack(alignment: .leading) {
-                                PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                                    Text("Change Photo")
+                                Button("Change Photo") {
+                                    showingProfileImagePicker = true
                                 }
                                 .buttonStyle(.bordered)
+                                .sheet(isPresented: $showingProfileImagePicker) {
+                                    ImagePicker(image: $selectedPhoto, allowEditing: .constant(true))
+                                }
 
                                 Button("Remove Photo") {
                                     selectedPhoto = nil
@@ -318,10 +323,13 @@ struct EditProfileView: View {
                             }
 
                             HStack {
-                                PhotosPicker(selection: $selectedCoverPhoto, matching: .images) {
-                                    Text("Change Cover Photo")
+                                Button("Change Cover Photo") {
+                                    showingCoverImagePicker = true
                                 }
                                 .buttonStyle(.bordered)
+                                .sheet(isPresented: $showingCoverImagePicker) {
+                                    ImagePicker(image: $selectedCoverPhoto, allowEditing: .constant(true))
+                                }
 
                                 if selectedCoverImageURL != nil || user.coverImageUrl != nil {
                                     Button("Remove Cover") {
@@ -341,7 +349,7 @@ struct EditProfileView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .onChange(of: selectedPhoto) { newValue in
                     Task {
-                        if let data = try? await newValue?.loadTransferable(type: Data.self) {
+                        if let image = newValue, let data = image.jpegData(compressionQuality: 0.8) {
                             // Save to temporary file
                             let tempURL = FileManager.default.temporaryDirectory
                                 .appendingPathComponent(UUID().uuidString)
@@ -356,7 +364,7 @@ struct EditProfileView: View {
                 }
                 .onChange(of: selectedCoverPhoto) { newValue in
                     Task {
-                        if let data = try? await newValue?.loadTransferable(type: Data.self) {
+                        if let image = newValue, let data = image.jpegData(compressionQuality: 0.8) {
                             // Save to temporary file
                             let tempURL = FileManager.default.temporaryDirectory
                                 .appendingPathComponent(UUID().uuidString)

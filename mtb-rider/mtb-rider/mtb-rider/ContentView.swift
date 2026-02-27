@@ -10,6 +10,7 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject var authService: AuthService
     @EnvironmentObject var newLocationManager: NewLocationManager
+    @EnvironmentObject var networkMonitor: NetworkMonitor
 
     var body: some View {
         Group {
@@ -28,10 +29,13 @@ struct ContentView: View {
 
 struct MainTabView: View {
     @State private var selectedTab = 0
+    @EnvironmentObject var networkMonitor: NetworkMonitor
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            FeedView()
+        Group {
+            if networkMonitor.isConnected {
+                TabView(selection: $selectedTab) {
+                    FeedView()
                 .tabItem {
                     Image(systemName: "house.fill")
                     Text("Feed")
@@ -67,6 +71,10 @@ struct MainTabView: View {
                 .tag(5)
         }
         .accentColor(AppColors.accentPrimary)
+            } else {
+                RecordView()
+            }
+        }
     }
 }
 
@@ -85,4 +93,5 @@ struct AuthenticationView: View {
         .environmentObject(NewLocationManager.shared)
         .environmentObject(RideService.shared)
         .environmentObject(DatabaseService.shared)
+        .environmentObject(NetworkMonitor.shared)
 }
