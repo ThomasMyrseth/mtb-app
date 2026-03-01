@@ -69,11 +69,47 @@ struct ProfileView: View {
     @EnvironmentObject var rideService: RideService
     @StateObject private var viewModel = ProfileViewModel()
     @State private var showingSettings = false
+    @State private var pendingRides: [Ride] = []
+    @State private var isUploadingPending = false
 
     var body: some View {
         NavigationView {
             ScrollView {
                 LazyVStack(spacing: 0) {
+                    if !pendingRides.isEmpty {
+                        Button(action: {
+                            Task {
+                                isUploadingPending = true
+                                do {
+                                    try await rideService.uploadPendingRides()
+                                    pendingRides = try await rideService.getPendingRides()
+                                    await viewModel.fetchRides(policy: .force)
+                                } catch {
+                                    print("Error uploading pending rides: \(error)")
+                                }
+                                isUploadingPending = false
+                            }
+                        }) {
+                            HStack {
+                                Image(systemName: "icloud.and.arrow.up")
+                                Text(isUploadingPending ? "Uploading..." : "You have \(pendingRides.count) pending ride\(pendingRides.count == 1 ? "" : "s"). Tap to upload.")
+                                    .fontWeight(.semibold)
+                                Spacer()
+                                if isUploadingPending {
+                                    ProgressView()
+                                        .tint(.white)
+                                }
+                            }
+                            .padding()
+                            .background(AppColors.warning)
+                            .foregroundColor(.white)
+                            .cornerRadius(12)
+                            .padding(.horizontal, Spacing.lg)
+                            .padding(.top, Spacing.md)
+                        }
+                        .disabled(isUploadingPending)
+                    }
+
                     // Profile Header
                     if let user = authService.currentUser {
                         ProfileHeaderView(user: user)
@@ -110,9 +146,19 @@ struct ProfileView: View {
             }
             .refreshable {
                 await viewModel.fetchRides(policy: .force)
+                do {
+                    pendingRides = try await rideService.getPendingRides()
+                } catch {
+                    print("Error getting pending rides: \(error)")
+                }
             }
             .task {
                 await viewModel.fetchRides(policy: .cached)
+                do {
+                    pendingRides = try await rideService.getPendingRides()
+                } catch {
+                    print("Error getting pending rides: \(error)")
+                }
             }
             .sheet(isPresented: $showingSettings) {
                 SettingsView()
@@ -325,7 +371,14 @@ private func formatTotalDistance(posts :[Post]) -> String {
 private func formatTotalTime(posts :[Post]) -> String {
     var total :Double = 0
     for post in posts {
-        total += post.ride.totalDuration
+        let startTime = post.ride.startTime
+        let endTime = post.ride.endTime
+        guard let startTime = post.ride.startTime,
+              let endTime = post.ride.endTime else {
+            continue
+        }
+        let timeInterval :TimeInterval = endTime.timeIntervalSince(startTime)
+        total += timeInterval
     }
     let hours = Int(total) / 3600
     return "\(hours)h"

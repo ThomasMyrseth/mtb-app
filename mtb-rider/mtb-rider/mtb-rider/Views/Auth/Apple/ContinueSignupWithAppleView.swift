@@ -10,8 +10,8 @@ import PhotosUI
 
 struct ContinueSignupWithAppleView: View {
 
-    @State private var firstname: String = ""
-    @State private var lastname: String = ""
+    @State var firstname: String
+    @State var lastname: String
     @State private var nationality: String = ""
     @State private var location: String = ""
     @State private var bio: String = ""

@@ -5,11 +5,23 @@ import UIKit
 struct RecordView: View {
     @EnvironmentObject var rideService: RideService
     @EnvironmentObject var newLocationManager: NewLocationManager
+    @EnvironmentObject var networkMonitor: NetworkMonitor
     @State private var showingRideComplete = false
     @State private var showingPermissionAlert = false
     
     var body: some View {
         VStack(spacing: Spacing.xl) {
+            if !networkMonitor.isConnected {
+                Text("No Internet Connection - Recording works offline")
+                    .font(.caption)
+                    .foregroundColor(.white)
+                    .padding(.vertical, 8)
+                    .padding(.horizontal, 16)
+                    .background(AppColors.danger)
+                    .cornerRadius(8)
+                    .padding(.top, Spacing.sm)
+            }
+
             LocationPermissionView()
 
             //add startRideView
@@ -374,6 +386,7 @@ import SwiftUI
 struct EndRideModal: View {
     @EnvironmentObject var rideService: RideService
     @EnvironmentObject var newLocationManager: NewLocationManager
+    @EnvironmentObject var networkMonitor: NetworkMonitor
     @State private var isLoading: Bool = false
     @State private var title: String = "Crazy send"
     @State private var description: String = "I know you are watching Redbull"
@@ -440,7 +453,7 @@ struct EndRideModal: View {
             }
             .padding(.horizontal, Spacing.lg)
             .sheet(isPresented: $showImagePicker) {
-                ImagePicker(image: $selectedImage, allowEditing: .constant(false))
+                ImagePicker(image: $selectedImage, allowEditing: .constant(true))
             }
             .onChange(of: selectedImage) { _, newImage in
                 if let image = newImage,
@@ -490,6 +503,13 @@ struct EndRideModal: View {
             
             Spacer()
             
+            if !networkMonitor.isConnected {
+                Text("You are offline. Your ride will be saved locally and can be uploaded later.")
+                    .font(.caption)
+                    .foregroundColor(AppColors.warning)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, Spacing.lg)
+            }
 
             Button(isLoading ? "Saving..." : "Save") {
                 Task {

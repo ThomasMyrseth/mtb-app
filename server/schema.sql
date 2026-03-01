@@ -4881,7 +4881,9 @@ CREATE TABLE public.trails (
     created_by uuid,
     geom public.geometry(LineString,4326),
     geom_z10 public.geometry(LineString,4326),
-    geom_z14 public.geometry(LineString,4326)
+    geom_z14 public.geometry(LineString,4326),
+    ride_count integer DEFAULT 0,
+    ridden_by uuid[] DEFAULT '{}'::uuid[]
 );
 
 
@@ -4949,7 +4951,8 @@ CREATE TABLE public.waitlist (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     email text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    phone text
+    phone text,
+    has_received_welcome_email boolean DEFAULT false
 );
 
 
@@ -6917,6 +6920,14 @@ CREATE EVENT TRIGGER pgrst_drop_watch ON sql_drop
 
 
 -- Completed on 2026-02-22 13:53:08 CST
+
+--
+-- TOC entry 9999 (class 2620 OID 0)
+-- Name: rides_at_trails increment_trail_stats_trigger; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER increment_trail_stats_trigger AFTER INSERT ON public.rides_at_trails FOR EACH ROW EXECUTE FUNCTION public.increment_trail_stats_fn();
+
 
 --
 -- PostgreSQL database dump complete

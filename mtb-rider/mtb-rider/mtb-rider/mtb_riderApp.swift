@@ -27,6 +27,7 @@ struct mtb_riderApp: App {
     @StateObject private var newLocationManager = NewLocationManager.shared
     @StateObject private var rideService = RideService.shared
     @StateObject private var databaseService = DatabaseService.shared
+    @StateObject private var networkMonitor = NetworkMonitor.shared
     @AppStorage("hasSeenOnboarding") var hasSeenOnboarding :Bool = false
 
     var body: some Scene {
@@ -37,8 +38,19 @@ struct mtb_riderApp: App {
                     .environmentObject(newLocationManager)
                     .environmentObject(rideService)
                     .environmentObject(databaseService)
+                    .environmentObject(networkMonitor)
                     .task {
                         await initializeApp()
+                        if networkMonitor.isConnected {
+                            try? await rideService.uploadPendingRides()
+                        }
+                    }
+                    .onChange(of: networkMonitor.isConnected) { _, isConnected in
+                        if isConnected {
+                            Task {
+                                try? await rideService.uploadPendingRides()
+                            }
+                        }
                     }
             }
             else {
@@ -47,6 +59,7 @@ struct mtb_riderApp: App {
                     .environmentObject(newLocationManager)
                     .environmentObject(rideService)
                     .environmentObject(databaseService)
+                    .environmentObject(networkMonitor)
             }
         }
     }

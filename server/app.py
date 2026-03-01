@@ -13,6 +13,9 @@ from serverRoutes.comments import comments
 from serverRoutes.leaderboard import leaderboard
 from serverRoutes.hello import hello
 from serverRoutes.notifications import notifications_bp
+from serverRoutes.waitlist import waitlist_bp
+from serverRoutes.questionnaires import questionnaires_bp
+from serverRoutes.admin_questionnaires import admin_questionnaires_bp
 
 from authlib.integrations.flask_client import OAuth
 from flask_cors import CORS
@@ -32,6 +35,9 @@ app.register_blueprint(comments)
 app.register_blueprint(leaderboard)
 app.register_blueprint(hello)
 app.register_blueprint(notifications_bp)
+app.register_blueprint(waitlist_bp)
+app.register_blueprint(questionnaires_bp)
+app.register_blueprint(admin_questionnaires_bp)
 
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
