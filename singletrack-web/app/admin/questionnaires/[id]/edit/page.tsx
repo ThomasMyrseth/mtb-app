@@ -246,6 +246,20 @@ export default function EditQuestionnaire() {
                       onChange={(e) => updateQuestion(i, { prompt: e.target.value })}
                       className="bg-zinc-800 border-zinc-700 text-white font-medium text-lg"
                     />
+                    <button
+                      type="button"
+                      onClick={() => updateQuestion(i, { metadata: { ...q.metadata, optional: !q.metadata.optional } })}
+                      className={`mt-2 flex items-center gap-2 text-xs px-2.5 py-1 rounded-full border transition-colors ${
+                        q.metadata.optional
+                          ? "bg-zinc-700/50 border-zinc-600 text-zinc-300"
+                          : "bg-zinc-800 border-zinc-700 text-zinc-500 hover:text-zinc-300"
+                      }`}
+                    >
+                      <span className={`w-3 h-3 rounded-full border-2 flex-shrink-0 transition-colors ${
+                        q.metadata.optional ? "border-zinc-400 bg-zinc-400" : "border-zinc-600"
+                      }`} />
+                      Optional
+                    </button>
                   </div>
                 </div>
 

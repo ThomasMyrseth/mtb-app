@@ -74,9 +74,26 @@ export default function PublicQuestionnaire() {
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8080";
       const formattedAnswers: Record<string, any> = {};
+
+      // Validate required questions
+      for (const q of data.questions) {
+        if (q.metadata?.optional) continue;
+        const val = answers[q.id];
+        if (q.type === 'multiple_choice' && q.metadata?.allow_multiple) {
+          if (!Array.isArray(val) || val.length === 0) {
+            setError("Please answer all required questions.");
+            setSubmitting(false);
+            return;
+          }
+        }
+      }
       
       data.questions.forEach((q: any) => {
         const val = answers[q.id];
+        // Skip unanswered optional questions
+        if (val === undefined || val === null || val === "") {
+          if (q.metadata?.optional) return;
+        }
         if (val === undefined) return;
 
         if (q.type === 'multiple_choice') {
@@ -169,7 +186,12 @@ export default function PublicQuestionnaire() {
               <div className="absolute top-0 left-0 w-1 h-full bg-orange-500/50" />
               <CardHeader className="pb-4">
                 <span className="text-orange-500 font-bold text-sm tracking-wider uppercase mb-2 block">Question {index + 1}</span>
-                <CardTitle className="text-xl leading-relaxed text-white">{q.prompt}</CardTitle>
+                <CardTitle className="text-xl leading-relaxed text-white flex items-start gap-3">
+                  {q.prompt}
+                  {q.metadata?.optional && (
+                    <span className="text-xs font-normal text-zinc-500 border border-zinc-700 rounded-full px-2 py-0.5 mt-1 whitespace-nowrap flex-shrink-0">Optional</span>
+                  )}
+                </CardTitle>
                 
                 {q.type === 'image' && q.metadata?.image_url && (
                   <div className="mt-6 rounded-xl overflow-hidden border border-zinc-800 shadow-lg">
@@ -186,7 +208,7 @@ export default function PublicQuestionnaire() {
                      className="min-h-[120px] bg-zinc-800/50 border-zinc-700 text-white focus:bg-zinc-800 focus:border-orange-500 transition-colors resize-y text-lg p-4"
                      value={answers[q.id] || ""}
                      onChange={(e) => handleUpdateAnswer(q.id, e.target.value)}
-                     required
+                     required={!q.metadata?.optional}
                   />
                 )}
 
@@ -238,7 +260,7 @@ export default function PublicQuestionnaire() {
                               checked={selected}
                               onChange={(e) => handleUpdateAnswer(q.id, e.target.value)}
                               className="hidden"
-                              required
+                              required={!q.metadata?.optional}
                             />
                           )}
                           <span className={`text-lg font-medium ${selected ? "text-orange-50" : "text-zinc-300"}`}>
