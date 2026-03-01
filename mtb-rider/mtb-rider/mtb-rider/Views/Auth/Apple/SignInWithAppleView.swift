@@ -13,7 +13,7 @@ struct AppleSignInButton: View {
     @Environment(\.colorScheme) var colorScheme
     @EnvironmentObject var authService: AuthService
 
-    var onComplete: (_ isNewUser :Bool?, _ error: Error?) -> Void
+    var onComplete: (_ isNewUser: Bool?, _ error: Error?, _ firstName: String?, _ lastName: String?) -> Void
 
     var body: some View {
             SignInWithAppleButton(
@@ -24,6 +24,10 @@ struct AppleSignInButton: View {
                     switch result {
                     case .success(let authorization):
                         if let credential = authorization.credential as? ASAuthorizationAppleIDCredential {
+                            
+                            // Extract Apple-provided name (only sent on very first sign in)
+                            let extractedFirstName = credential.fullName?.givenName
+                            let extractedLastName = credential.fullName?.familyName
                             
                             //send data to supabase and create user, then to backedn
                             guard let identityToken = credential.identityToken,
@@ -54,12 +58,12 @@ struct AppleSignInButton: View {
                                                 let isNewUser = (response == nil)
 
                                                 await MainActor.run {
-                                                    onComplete(isNewUser, nil)
+                                                    onComplete(isNewUser, nil, extractedFirstName, extractedLastName)
                                                 }
 
                                             } catch {
                                                 await MainActor.run {
-                                                    onComplete(false, error)
+                                                    onComplete(false, error, nil, nil)
                                                 }
                                             }
                                         }
@@ -67,17 +71,17 @@ struct AppleSignInButton: View {
                                 } catch {
                                     print("Supabase sign-in failed:", error)
                                     await MainActor.run {
-                                        onComplete(nil, NSError(domain: "AppleAuth", code: 0, userInfo: [NSLocalizedDescriptionKey: "Supabase signIn failed with error: \(error)"]))
+                                        onComplete(nil, NSError(domain: "AppleAuth", code: 0, userInfo: [NSLocalizedDescriptionKey: "Supabase signIn failed with error: \(error)"]), nil, nil)
                                     }
                                 }
                             }
                         } else {
-                            onComplete(nil, NSError(domain: "AppleAuth", code: 0, userInfo: [NSLocalizedDescriptionKey: "Unknown error while signing in with supabase"]))
+                            onComplete(nil, NSError(domain: "AppleAuth", code: 0, userInfo: [NSLocalizedDescriptionKey: "Unknown error while signing in with supabase"]), nil, nil)
                         }
 
                     case .failure(let error):
                         print("Apple login failed:", error.localizedDescription)
-                        onComplete(nil, NSError(domain: "AppleAuth", code: 0, userInfo: [NSLocalizedDescriptionKey: "apple login failed with error: \(error.localizedDescription)"]))
+                        onComplete(nil, NSError(domain: "AppleAuth", code: 0, userInfo: [NSLocalizedDescriptionKey: "apple login failed with error: \(error.localizedDescription)"]), nil, nil)
                     }
                 }
             )

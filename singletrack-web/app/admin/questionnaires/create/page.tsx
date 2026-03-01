@@ -18,6 +18,27 @@ interface Question {
   metadata: any;
 }
 
+function MultipleChoiceOptionsInput({
+  value,
+  onChange,
+}: {
+  value: string[];
+  onChange: (options: string[]) => void;
+}) {
+  const [text, setText] = useState(value.join(", "));
+  return (
+    <Input
+      placeholder="Option 1, Option 2, Option 3"
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(e.target.value.split(",").map((s) => s.trim()).filter(Boolean));
+      }}
+      className="bg-zinc-800 border-zinc-700 text-white"
+    />
+  );
+}
+
 export default function CreateQuestionnaire() {
   const { token } = useAdmin();
   const router = useRouter();
@@ -179,14 +200,9 @@ export default function CreateQuestionnaire() {
                 {q.type === "multiple_choice" && (
                   <div className="pl-14 space-y-3 pt-2">
                     <Label className="text-zinc-400 text-sm">Options (comma separated)</Label>
-                    <Input
-                      placeholder="Option 1, Option 2, Option 3"
-                      value={(q.metadata.options || []).join(", ")}
-                      onChange={(e) => {
-                        const opts = e.target.value.split(",").map((s) => s.trim()).filter(Boolean);
-                        updateQuestion(i, { metadata: { ...q.metadata, options: opts } });
-                      }}
-                      className="bg-zinc-800 border-zinc-700 text-white"
+                    <MultipleChoiceOptionsInput
+                      value={q.metadata.options || []}
+                      onChange={(opts) => updateQuestion(i, { metadata: { ...q.metadata, options: opts } })}
                     />
                   </div>
                 )}

@@ -9,11 +9,14 @@ struct LoginView: View {
     @State private var alertMessage = ""
     @State private var showContinueSignup :Bool = false
     @State private var goToFeed :Bool = false
+    @State private var appleFirstName: String = ""
+    @State private var appleLastName: String = ""
     
-    func onCompleteAppleSignin(isNewUser: Bool?, error: Error?) {
+    func onCompleteAppleSignin(isNewUser: Bool?, error: Error?, firstName: String?, lastName: String?) {
         if let error = error {
             print("Apple sign-in failed:", error)
             // show alert / toast / error UI here
+            alertMessage("sign in failed with error: \(error.localizedDescription)")
             return
         }
 
@@ -23,6 +26,8 @@ struct LoginView: View {
         }
 
         if isNewUser {
+            appleFirstName = firstName ?? ""
+            appleLastName = lastName ?? ""
             showContinueSignup = true
         } else {
             AuthService.shared.isAuthenticated = true
@@ -70,7 +75,10 @@ struct LoginView: View {
         }
         .navigationBarHidden(true)
         .sheet(isPresented: $showContinueSignup) {
-            ContinueSignupWithAppleView()
+            ContinueSignupWithAppleView(
+                firstname: appleFirstName,
+                lastname: appleLastName
+            )
         }
         .alert("Error", isPresented: $showingAlert) {
             Button("OK") { }

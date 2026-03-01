@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
+import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft, Send } from "lucide-react";
 import { toast } from "sonner";
 
@@ -19,6 +20,7 @@ export default function SendCampaign() {
 
   const [selectedQ, setSelectedQ] = useState("");
   const [percentage, setPercentage] = useState([50]);
+  const [specificEmails, setSpecificEmails] = useState("");
   const [subject, setSubject] = useState("We'd love your feedback, Singletrack Waitlister!");
   const [isSending, setIsSending] = useState(false);
 
@@ -53,7 +55,12 @@ export default function SendCampaign() {
       return;
     }
 
-    if (!confirm(`Are you sure you want to send this to ${percentage[0]}% of the waitlist?`)) {
+    const isSpecific = specificEmails.trim().length > 0;
+    const confirmMsg = isSpecific 
+      ? `Are you sure you want to send this to the specified emails?`
+      : `Are you sure you want to send this to ${percentage[0]}% of the waitlist?`;
+
+    if (!confirm(confirmMsg)) {
       return;
     }
 
@@ -62,6 +69,11 @@ export default function SendCampaign() {
       const urlBase = window.location.origin + "/q/";
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8080";
       
+      const emailList = specificEmails
+        .split(",")
+        .map(e => e.trim())
+        .filter(e => e.length > 0);
+
       const res = await fetch(`${apiUrl}/admin/send-questionnaire`, {
         method: "POST",
         headers: {
@@ -71,6 +83,7 @@ export default function SendCampaign() {
         body: JSON.stringify({
           questionnaire_id: selectedQ,
           percentage: percentage[0],
+          specific_emails: emailList.length > 0 ? emailList : undefined,
           subject,
           url_base: urlBase
         })
@@ -151,6 +164,19 @@ export default function SendCampaign() {
               />
               <p className="text-xs text-zinc-500">
                 A random {percentage[0]}% of all waitlist members will receive this email.
+              </p>
+            </div>
+
+            <div className="space-y-3 pt-4 border-t border-zinc-800">
+              <Label className="text-zinc-300">Or Specific Emails (Comma-separated)</Label>
+              <Textarea
+                value={specificEmails}
+                onChange={(e) => setSpecificEmails(e.target.value)}
+                placeholder="user1@example.com, user2@example.com"
+                className="bg-zinc-800 border-zinc-700 text-white placeholder:text-zinc-500 min-h-[100px]"
+              />
+              <p className="text-xs text-zinc-500">
+                If provided, the percentage slider above will be ignored and the questionnaire will only be sent to these specific emails.
               </p>
             </div>
 

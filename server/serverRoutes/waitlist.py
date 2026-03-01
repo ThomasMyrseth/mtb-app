@@ -105,7 +105,7 @@ def send_welcome_emails():
         email = user.get("email")
         try:
             r = resend.Emails.send({
-                "from": "Singletrack <updates@mtb-app.com>", # Update this to your verified sender domain if different
+                "from": "Singletrack <thomas@singletrackmtb.app>", # Update this to your verified sender domain if different
                 "to": [email],
                 "subject": "Welcome to Singletrack! 🚵‍♂️",
                 "html": html_content

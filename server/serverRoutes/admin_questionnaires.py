@@ -159,25 +159,45 @@ def send_questionnaire():
     data = request.get_json(silent=True) or {}
     questionnaire_id = data.get("questionnaire_id")
     percentage = data.get("percentage") # 0 to 100
+    specific_emails = data.get("specific_emails")
     subject = data.get("subject", "We need your feedback!")
     url_base = data.get("url_base", "https://singletrack.cc/q/") # Should be provided from frontend
     
-    if not questionnaire_id or percentage is None:
-        return jsonify({"error": "Missing parameters"}), 400
+    if not questionnaire_id:
+        return jsonify({"error": "Missing questionnaire_id"}), 400
         
-    percent_frac = float(percentage) / 100.0
+    selected_users = []
     
-    # Get all waitlist users
-    waitlist_res = supabase.table("waitlist").select("*").execute()
-    users = waitlist_res.data
-    
-    if not users:
-        return jsonify({"error": "No waitlist users found"}), 400
+    if specific_emails and isinstance(specific_emails, list):
+        for email in specific_emails:
+            email = email.lower().strip()
+            user_res = supabase.table("waitlist").select("*").eq("email", email).execute()
+            if user_res.data:
+                selected_users.append(user_res.data[0])
+            else:
+                try:
+                    insert_res = supabase.table("waitlist").insert({"email": email}).execute()
+                    if insert_res.data:
+                        selected_users.append(insert_res.data[0])
+                except Exception as e:
+                    print(f"Failed to insert {email} into waitlist: {e}")
+    else:
+        if percentage is None:
+            return jsonify({"error": "Missing percentage parameter"}), 400
+            
+        percent_frac = float(percentage) / 100.0
         
-    # Pick random n%
-    random.shuffle(users)
-    num_to_select = int(len(users) * percent_frac)
-    selected_users = users[:num_to_select]
+        # Get all waitlist users
+        waitlist_res = supabase.table("waitlist").select("*").execute()
+        users = waitlist_res.data
+        
+        if not users:
+            return jsonify({"error": "No waitlist users found"}), 400
+            
+        # Pick random n%
+        random.shuffle(users)
+        num_to_select = int(len(users) * percent_frac)
+        selected_users = users[:num_to_select]
     
     emails_sent = 0
     
@@ -253,7 +273,7 @@ def send_questionnaire():
         
         try:
             resend.Emails.send({
-                "from": "Singletrack <updates@mtb-app.com>",
+                "from": "Singletrack <thomas@singletrackmtb.app>",
                 "to": [email],
                 "subject": subject,
                 "html": html_content
