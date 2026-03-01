@@ -66,6 +66,86 @@ def create_questionnaire():
         
     return jsonify({"success": True, "id": questionnaire_id}), 201
 
+@admin_questionnaires_bp.route("/admin/questionnaires/<questionnaire_id>", methods=["GET"])
+def get_questionnaire(questionnaire_id):
+    supabase = get_supabase()
+    
+    # Fetch questionnaire details
+    q_res = supabase.table("questionnaires").select("*").eq("id", questionnaire_id).execute()
+    if not q_res.data:
+        return jsonify({"error": "Questionnaire not found"}), 404
+    
+    questionnaire = q_res.data[0]
+    
+    # Fetch its questions
+    questions_res = supabase.table("questions").select("*").eq("questionnaire_id", questionnaire_id).order("order_index").execute()
+    questionnaire["questions"] = questions_res.data
+    
+    return jsonify({"questionnaire": questionnaire}), 200
+
+@admin_questionnaires_bp.route("/admin/questionnaires/<questionnaire_id>", methods=["PUT"])
+def update_questionnaire(questionnaire_id):
+    supabase = get_supabase()
+    data = request.get_json(silent=True) or {}
+    
+    title = data.get("title")
+    description = data.get("description", "")
+    questions = data.get("questions", [])
+    
+    if not title:
+        return jsonify({"error": "Title required"}), 400
+        
+    # Check if exists
+    check_res = supabase.table("questionnaires").select("id").eq("id", questionnaire_id).execute()
+    if not check_res.data:
+        return jsonify({"error": "Questionnaire not found"}), 404
+
+    # Update questionnaire
+    supabase.table("questionnaires").update({
+        "title": title,
+        "description": description
+    }).eq("id", questionnaire_id).execute()
+    
+    # Handle questions: insert new, update existing, delete missing
+    existing_questions_res = supabase.table("questions").select("id").eq("questionnaire_id", questionnaire_id).execute()
+    existing_ids = {q["id"] for q in existing_questions_res.data}
+    
+    submitted_ids = set()
+    questions_to_insert = []
+    
+    for i, q in enumerate(questions):
+        q_id = q.get("id")
+        if q_id:
+            submitted_ids.add(q_id)
+            # Update existing
+            supabase.table("questions").update({
+                "type": q.get("type"),
+                "prompt": q.get("prompt"),
+                "metadata": q.get("metadata", {}),
+                "order_index": i
+            }).eq("id", q_id).execute()
+        else:
+            # Insert new
+            questions_to_insert.append({
+                "questionnaire_id": questionnaire_id,
+                "type": q.get("type"),
+                "prompt": q.get("prompt"),
+                "metadata": q.get("metadata", {}),
+                "order_index": i
+            })
+            
+    if questions_to_insert:
+        supabase.table("questions").insert(questions_to_insert).execute()
+        
+    # Delete missing questions
+    ids_to_delete = existing_ids - submitted_ids
+    if ids_to_delete:
+        # Note: supabase python client deletes using in_ or multiple eq
+        supabase.table("questions").delete().in_("id", list(ids_to_delete)).execute()
+        
+    return jsonify({"success": True}), 200
+
+
 @admin_questionnaires_bp.route("/admin/questionnaires/<questionnaire_id>/results", methods=["GET"])
 def get_questionnaire_results(questionnaire_id):
     supabase = get_supabase()
@@ -273,7 +353,8 @@ def send_questionnaire():
         
         try:
             resend.Emails.send({
-                "from": "Singletrack <thomas@singletrackmtb.app>",
+                "from": "Thomas at Singletrack MTB <thomas@singletrackmtb.app>",
+                "reply_to": "thomas@singletrackmtb.app",
                 "to": [email],
                 "subject": subject,
                 "html": html_content

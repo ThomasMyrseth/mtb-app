@@ -93,11 +93,16 @@ export default function AdminDashboard() {
                 {new Date(q.created_at).toLocaleDateString()}
               </div>
             </CardContent>
-            <CardFooter className="pt-4 border-t border-zinc-800/50">
-              <Link href={`/admin/questionnaires/${q.id}/results`} className="w-full">
+            <CardFooter className="pt-4 border-t border-zinc-800/50 flex gap-2">
+              <Link href={`/admin/questionnaires/${q.id}/results`} className="flex-1">
                 <Button variant="ghost" className="w-full text-orange-500 hover:text-orange-400 hover:bg-orange-500/10 gap-2">
                   <BarChart2 size={16} />
-                  View Results
+                  Results
+                </Button>
+              </Link>
+              <Link href={`/admin/questionnaires/${q.id}/edit`} className="flex-1">
+                <Button variant="ghost" className="w-full text-zinc-400 hover:text-white hover:bg-zinc-800 gap-2">
+                  Edit
                 </Button>
               </Link>
             </CardFooter>

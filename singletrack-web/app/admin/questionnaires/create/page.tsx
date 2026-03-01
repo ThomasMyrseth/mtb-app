@@ -204,6 +204,22 @@ export default function CreateQuestionnaire() {
                       value={q.metadata.options || []}
                       onChange={(opts) => updateQuestion(i, { metadata: { ...q.metadata, options: opts } })}
                     />
+                    <button
+                      type="button"
+                      onClick={() => updateQuestion(i, { metadata: { ...q.metadata, allow_multiple: !q.metadata.allow_multiple } })}
+                      className={`flex items-center gap-2 text-sm px-3 py-1.5 rounded-full border transition-colors ${
+                        q.metadata.allow_multiple
+                          ? "bg-orange-500/15 border-orange-500/40 text-orange-400"
+                          : "bg-zinc-800 border-zinc-700 text-zinc-400 hover:text-zinc-200"
+                      }`}
+                    >
+                      <span className={`w-3.5 h-3.5 rounded border-2 flex items-center justify-center transition-colors ${
+                        q.metadata.allow_multiple ? "border-orange-500 bg-orange-500" : "border-zinc-500"
+                      }`}>
+                        {q.metadata.allow_multiple && <span className="w-1.5 h-1.5 bg-white rounded-sm" />}
+                      </span>
+                      Allow multiple answers
+                    </button>
                   </div>
                 )}
                 

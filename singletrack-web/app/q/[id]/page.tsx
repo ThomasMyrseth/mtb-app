@@ -51,6 +51,16 @@ export default function PublicQuestionnaire() {
     }));
   };
 
+  const toggleMultiAnswer = (qId: string, option: string) => {
+    setAnswers(prev => {
+      const current: string[] = Array.isArray(prev[qId]) ? prev[qId] : [];
+      const next = current.includes(option)
+        ? current.filter(o => o !== option)
+        : [...current, option];
+      return { ...prev, [qId]: next };
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!uid) {
@@ -68,12 +78,17 @@ export default function PublicQuestionnaire() {
       data.questions.forEach((q: any) => {
         const val = answers[q.id];
         if (val === undefined) return;
-        
-        formattedAnswers[q.id] = {
-           text_value: q.type === 'text' ? val : null,
-           numeric_value: q.type === 'slider' ? val : null,
-           array_value: q.type === 'multiple_choice' ? [val] : null // Storing single choice as array for flexibility
-        };
+
+        if (q.type === 'multiple_choice') {
+          const arr = Array.isArray(val) ? val : [val];
+          formattedAnswers[q.id] = { text_value: null, numeric_value: null, array_value: arr };
+        } else {
+          formattedAnswers[q.id] = {
+            text_value: q.type === 'text' ? val : null,
+            numeric_value: q.type === 'slider' ? val : null,
+            array_value: null,
+          };
+        }
       });
 
       const res = await fetch(`${apiUrl}/questionnaires/${id}/responses`, {
@@ -177,34 +192,61 @@ export default function PublicQuestionnaire() {
 
                 {q.type === "multiple_choice" && (
                   <div className="space-y-3 mt-4">
-                    {q.metadata?.options?.map((opt: string, i: number) => (
-                      <label 
-                        key={i} 
-                        className={`flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all duration-200 ${
-                          answers[q.id] === opt 
-                            ? "bg-orange-500/10 border-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.1)]" 
-                            : "bg-zinc-800/30 border-zinc-700/50 hover:bg-zinc-800 hover:border-zinc-600"
-                        }`}
-                      >
-                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${
-                           answers[q.id] === opt ? "border-orange-500" : "border-zinc-500"
-                        }`}>
-                          {answers[q.id] === opt && <div className="w-2.5 h-2.5 bg-orange-500 rounded-full" />}
-                        </div>
-                        <input
-                          type="radio"
-                          name={q.id}
-                          value={opt}
-                          checked={answers[q.id] === opt}
-                          onChange={(e) => handleUpdateAnswer(q.id, e.target.value)}
-                          className="hidden"
-                          required
-                        />
-                        <span className={`text-lg font-medium ${answers[q.id] === opt ? "text-orange-50" : "text-zinc-300"}`}>
-                          {opt}
-                        </span>
-                      </label>
-                    ))}
+                    {q.metadata?.allow_multiple && (
+                      <p className="text-sm text-zinc-500 italic">Select all that apply</p>
+                    )}
+                    {q.metadata?.options?.map((opt: string, i: number) => {
+                      const isMulti = !!q.metadata?.allow_multiple;
+                      const selected = isMulti
+                        ? (Array.isArray(answers[q.id]) && answers[q.id].includes(opt))
+                        : answers[q.id] === opt;
+
+                      return (
+                        <label
+                          key={i}
+                          className={`flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all duration-200 ${
+                            selected
+                              ? "bg-orange-500/10 border-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.1)]"
+                              : "bg-zinc-800/30 border-zinc-700/50 hover:bg-zinc-800 hover:border-zinc-600"
+                          }`}
+                        >
+                          {/* Visual indicator: rounded for radio, square for checkbox */}
+                          <div className={`w-5 h-5 border-2 flex items-center justify-center transition-colors flex-shrink-0 ${
+                            isMulti ? "rounded" : "rounded-full"
+                          } ${
+                            selected ? "border-orange-500" : "border-zinc-500"
+                          }`}>
+                            {selected && (
+                              isMulti
+                                ? <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L3.5 6.5L9 1" stroke="#f97316" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                                : <div className="w-2.5 h-2.5 bg-orange-500 rounded-full" />
+                            )}
+                          </div>
+                          {isMulti ? (
+                            <input
+                              type="checkbox"
+                              value={opt}
+                              checked={selected}
+                              onChange={() => toggleMultiAnswer(q.id, opt)}
+                              className="hidden"
+                            />
+                          ) : (
+                            <input
+                              type="radio"
+                              name={q.id}
+                              value={opt}
+                              checked={selected}
+                              onChange={(e) => handleUpdateAnswer(q.id, e.target.value)}
+                              className="hidden"
+                              required
+                            />
+                          )}
+                          <span className={`text-lg font-medium ${selected ? "text-orange-50" : "text-zinc-300"}`}>
+                            {opt}
+                          </span>
+                        </label>
+                      );
+                    })}
                   </div>
                 )}
 
