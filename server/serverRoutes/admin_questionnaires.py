@@ -364,7 +364,7 @@ def send_questionnaire():
             print(f"Failed to send to {email}: {e}")
             
         # Optional: slight sleep to avoid rate limiting
-        time.sleep(0.5)
+        time.sleep(2)
         
     return jsonify({
         "success": True,
