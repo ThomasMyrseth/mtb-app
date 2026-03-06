@@ -224,10 +224,8 @@ final class MapViewModel: ObservableObject {
     // MARK: - Private Methods
 
     private func startLocationTrackingIfNeeded() {
-        if !locationManager.isTracking || !locationManager.isRecordingRide {
-            locationManager.requestBasicTracking()
-            print("Map requested basic tracking")
-        }
+        locationManager.requestBasicTracking()
+        print("Map requested basic tracking")
     }
 
     private func centerOnUserLocationIfAvailable() {
@@ -494,18 +492,19 @@ struct TrailDetailSheet: View {
                     // Badges row
                     HStack(spacing: 12) {
                         // Difficulty badge
+                        let displayDifficulty = trail.averageDifficulty != nil ? (TrailDifficulty(rawValue: trail.averageDifficulty!.lowercased()) ?? trail.difficultyLevel) : trail.difficultyLevel
                         HStack(spacing: 6) {
                             Circle()
-                                .fill(difficultyColor(for: trail.difficultyLevel))
+                                .fill(difficultyColor(for: displayDifficulty))
                                 .frame(width: 10, height: 10)
-                            Text(trail.difficultyLevel.displayName)
+                            Text(displayDifficulty.displayName)
                                 .font(.subheadline)
                                 .fontWeight(.medium)
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
-                        .background(difficultyColor(for: trail.difficultyLevel).opacity(0.15))
-                        .foregroundColor(difficultyColor(for: trail.difficultyLevel))
+                        .background(difficultyColor(for: displayDifficulty).opacity(0.15))
+                        .foregroundColor(difficultyColor(for: displayDifficulty))
                         .cornerRadius(20)
 
                         // Style badge
@@ -523,6 +522,31 @@ struct TrailDetailSheet: View {
                         .cornerRadius(20)
                     }
                     .padding(.horizontal)
+
+                    // Image Carousel
+                    if let images = trail.imageUrls, !images.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 12) {
+                                ForEach(images, id: \.self) { urlString in
+                                    if let url = URL(string: urlString) {
+                                        AsyncImage(url: url) { image in
+                                            image
+                                                .resizable()
+                                                .aspectRatio(contentMode: .fill)
+                                        } placeholder: {
+                                            ProgressView()
+                                                .frame(width: 120, height: 120)
+                                                .background(Color(.systemGray6))
+                                        }
+                                        .frame(width: 120, height: 120)
+                                        .clipped()
+                                        .cornerRadius(12)
+                                    }
+                                }
+                            }
+                            .padding(.horizontal)
+                        }
+                    }
 
                     // Stats cards
                     HStack(spacing: 12) {
@@ -543,6 +567,14 @@ struct TrailDetailSheet: View {
                             title: "Rides",
                             value: "\(trail.rideCount)"
                         )
+
+                        if let rating = trail.averageRating {
+                            TrailStatCard(
+                                icon: "star.fill",
+                                title: "Rating",
+                                value: String(format: "%.1f", rating)
+                            )
+                        }
                     }
                     .padding(.horizontal)
 

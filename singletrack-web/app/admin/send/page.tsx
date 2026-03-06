@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft, Send } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
 
 export default function SendCampaign() {
@@ -19,6 +20,7 @@ export default function SendCampaign() {
   const [loading, setLoading] = useState(true);
 
   const [selectedQ, setSelectedQ] = useState("");
+  const [targetAudience, setTargetAudience] = useState("percentage");
   const [percentage, setPercentage] = useState([50]);
   const [specificEmails, setSpecificEmails] = useState("");
   const [subject, setSubject] = useState("We'd love your feedback, Singletrack Waitlister!");
@@ -55,9 +57,12 @@ export default function SendCampaign() {
       return;
     }
 
-    const isSpecific = specificEmails.trim().length > 0;
-    const confirmMsg = isSpecific 
+    const confirmMsg = targetAudience === "specific" 
       ? `Are you sure you want to send this to the specified emails?`
+      : targetAudience === "unanswered"
+      ? `Are you sure you want to send this to all users who haven't answered it yet?`
+      : targetAudience === "unreceived"
+      ? `Are you sure you want to send this to all users who haven't received it yet?`
       : `Are you sure you want to send this to ${percentage[0]}% of the waitlist?`;
 
     if (!confirm(confirmMsg)) {
@@ -82,8 +87,9 @@ export default function SendCampaign() {
         },
         body: JSON.stringify({
           questionnaire_id: selectedQ,
-          percentage: percentage[0],
-          specific_emails: emailList.length > 0 ? emailList : undefined,
+          target_audience: targetAudience,
+          percentage: targetAudience === "percentage" ? percentage[0] : undefined,
+          specific_emails: targetAudience === "specific" && emailList.length > 0 ? emailList : undefined,
           subject,
           url_base: urlBase
         })
@@ -150,35 +156,58 @@ export default function SendCampaign() {
               />
             </div>
 
-            <div className="space-y-5 pt-4">
-              <div className="flex justify-between items-center">
-                <Label className="text-zinc-300">Percentage of Waitlist</Label>
-                <span className="text-orange-500 font-bold text-lg">{percentage[0]}%</span>
-              </div>
-              <Slider
-                value={percentage}
-                onValueChange={setPercentage}
-                max={100}
-                step={1}
-                className="py-4"
-              />
-              <p className="text-xs text-zinc-500">
-                A random {percentage[0]}% of all waitlist members will receive this email.
-              </p>
+            <div className="space-y-3 pt-4 border-t border-zinc-800">
+              <Label className="text-zinc-300">Target Audience</Label>
+              <RadioGroup value={targetAudience} onValueChange={setTargetAudience} className="flex flex-col space-y-2 mt-2">
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="percentage" id="audience-percentage" />
+                  <Label htmlFor="audience-percentage" className="text-zinc-300 flex-1 cursor-pointer">Random Sample (Percentage)</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="specific" id="audience-specific" />
+                  <Label htmlFor="audience-specific" className="text-zinc-300 flex-1 cursor-pointer">Specific Emails</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="unanswered" id="audience-unanswered" />
+                  <Label htmlFor="audience-unanswered" className="text-zinc-300 flex-1 cursor-pointer">Users who haven't answered</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="unreceived" id="audience-unreceived" />
+                  <Label htmlFor="audience-unreceived" className="text-zinc-300 flex-1 cursor-pointer">Users who haven't received it</Label>
+                </div>
+              </RadioGroup>
             </div>
 
-            <div className="space-y-3 pt-4 border-t border-zinc-800">
-              <Label className="text-zinc-300">Or Specific Emails (Comma-separated)</Label>
-              <Textarea
-                value={specificEmails}
-                onChange={(e) => setSpecificEmails(e.target.value)}
-                placeholder="user1@example.com, user2@example.com"
-                className="bg-zinc-800 border-zinc-700 text-white placeholder:text-zinc-500 min-h-[100px]"
-              />
-              <p className="text-xs text-zinc-500">
-                If provided, the percentage slider above will be ignored and the questionnaire will only be sent to these specific emails.
-              </p>
-            </div>
+            {targetAudience === "percentage" && (
+              <div className="space-y-5 pt-4 border-t border-zinc-800">
+                <div className="flex justify-between items-center">
+                  <Label className="text-zinc-300">Percentage of Waitlist</Label>
+                  <span className="text-orange-500 font-bold text-lg">{percentage[0]}%</span>
+                </div>
+                <Slider
+                  value={percentage}
+                  onValueChange={setPercentage}
+                  max={100}
+                  step={1}
+                  className="py-4"
+                />
+                <p className="text-xs text-zinc-500">
+                  A random {percentage[0]}% of all waitlist members will receive this email.
+                </p>
+              </div>
+            )}
+
+            {targetAudience === "specific" && (
+              <div className="space-y-3 pt-4 border-t border-zinc-800">
+                <Label className="text-zinc-300">Specific Emails (Comma-separated)</Label>
+                <Textarea
+                  value={specificEmails}
+                  onChange={(e) => setSpecificEmails(e.target.value)}
+                  placeholder="user1@example.com, user2@example.com"
+                  className="bg-zinc-800 border-zinc-700 text-white placeholder:text-zinc-500 min-h-[100px]"
+                />
+              </div>
+            )}
 
             <div className="pt-6 border-t border-zinc-800">
               <Button

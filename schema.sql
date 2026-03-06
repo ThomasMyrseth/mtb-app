@@ -2,12 +2,12 @@
 -- PostgreSQL database dump
 --
 
-\restrict bP6Q9wUBHAOXqFQ51xiMv46NA8Br7Xv2AGpyEGq4xjnPNQ90w8oK5TkZ4c7LcTz
+\restrict VQR3ug3iMpHw3i0Y6c1X8zGY428DACMiZ76mudPhLPPUBdHL2VLH6XUnSBCO8R7
 
 -- Dumped from database version 17.4
 -- Dumped by pg_dump version 17.8 (Homebrew)
 
--- Started on 2026-02-22 13:50:54 CST
+-- Started on 2026-03-04 20:09:47 CST
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -94,7 +94,7 @@ CREATE EXTENSION IF NOT EXISTS pg_graphql WITH SCHEMA graphql;
 
 
 --
--- TOC entry 5204 (class 0 OID 0)
+-- TOC entry 5262 (class 0 OID 0)
 -- Dependencies: 7
 -- Name: EXTENSION pg_graphql; Type: COMMENT; Schema: -; Owner: -
 --
@@ -111,7 +111,7 @@ CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA extensions;
 
 
 --
--- TOC entry 5205 (class 0 OID 0)
+-- TOC entry 5263 (class 0 OID 0)
 -- Dependencies: 3
 -- Name: EXTENSION pg_stat_statements; Type: COMMENT; Schema: -; Owner: -
 --
@@ -128,7 +128,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;
 
 
 --
--- TOC entry 5206 (class 0 OID 0)
+-- TOC entry 5264 (class 0 OID 0)
 -- Dependencies: 8
 -- Name: EXTENSION pg_trgm; Type: COMMENT; Schema: -; Owner: -
 --
@@ -145,7 +145,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 
 
 --
--- TOC entry 5207 (class 0 OID 0)
+-- TOC entry 5265 (class 0 OID 0)
 -- Dependencies: 4
 -- Name: EXTENSION pgcrypto; Type: COMMENT; Schema: -; Owner: -
 --
@@ -162,7 +162,7 @@ CREATE EXTENSION IF NOT EXISTS postgis WITH SCHEMA public;
 
 
 --
--- TOC entry 5208 (class 0 OID 0)
+-- TOC entry 5266 (class 0 OID 0)
 -- Dependencies: 2
 -- Name: EXTENSION postgis; Type: COMMENT; Schema: -; Owner: -
 --
@@ -179,7 +179,7 @@ CREATE EXTENSION IF NOT EXISTS supabase_vault WITH SCHEMA vault;
 
 
 --
--- TOC entry 5209 (class 0 OID 0)
+-- TOC entry 5267 (class 0 OID 0)
 -- Dependencies: 5
 -- Name: EXTENSION supabase_vault; Type: COMMENT; Schema: -; Owner: -
 --
@@ -196,7 +196,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA extensions;
 
 
 --
--- TOC entry 5210 (class 0 OID 0)
+-- TOC entry 5268 (class 0 OID 0)
 -- Dependencies: 6
 -- Name: EXTENSION "uuid-ossp"; Type: COMMENT; Schema: -; Owner: -
 --
@@ -205,7 +205,7 @@ COMMENT ON EXTENSION "uuid-ossp" IS 'generate universally unique identifiers (UU
 
 
 --
--- TOC entry 1926 (class 1247 OID 17131)
+-- TOC entry 1933 (class 1247 OID 17131)
 -- Name: aal_level; Type: TYPE; Schema: auth; Owner: -
 --
 
@@ -217,7 +217,7 @@ CREATE TYPE auth.aal_level AS ENUM (
 
 
 --
--- TOC entry 1929 (class 1247 OID 17138)
+-- TOC entry 1936 (class 1247 OID 17138)
 -- Name: code_challenge_method; Type: TYPE; Schema: auth; Owner: -
 --
 
@@ -228,7 +228,7 @@ CREATE TYPE auth.code_challenge_method AS ENUM (
 
 
 --
--- TOC entry 1932 (class 1247 OID 17144)
+-- TOC entry 1939 (class 1247 OID 17144)
 -- Name: factor_status; Type: TYPE; Schema: auth; Owner: -
 --
 
@@ -239,7 +239,7 @@ CREATE TYPE auth.factor_status AS ENUM (
 
 
 --
--- TOC entry 1935 (class 1247 OID 17150)
+-- TOC entry 1942 (class 1247 OID 17150)
 -- Name: factor_type; Type: TYPE; Schema: auth; Owner: -
 --
 
@@ -251,7 +251,7 @@ CREATE TYPE auth.factor_type AS ENUM (
 
 
 --
--- TOC entry 2085 (class 1247 OID 117307)
+-- TOC entry 2092 (class 1247 OID 117307)
 -- Name: oauth_authorization_status; Type: TYPE; Schema: auth; Owner: -
 --
 
@@ -264,7 +264,7 @@ CREATE TYPE auth.oauth_authorization_status AS ENUM (
 
 
 --
--- TOC entry 2097 (class 1247 OID 117379)
+-- TOC entry 2104 (class 1247 OID 117379)
 -- Name: oauth_client_type; Type: TYPE; Schema: auth; Owner: -
 --
 
@@ -275,7 +275,7 @@ CREATE TYPE auth.oauth_client_type AS ENUM (
 
 
 --
--- TOC entry 2034 (class 1247 OID 64562)
+-- TOC entry 2041 (class 1247 OID 64562)
 -- Name: oauth_registration_type; Type: TYPE; Schema: auth; Owner: -
 --
 
@@ -286,7 +286,7 @@ CREATE TYPE auth.oauth_registration_type AS ENUM (
 
 
 --
--- TOC entry 2088 (class 1247 OID 117316)
+-- TOC entry 2095 (class 1247 OID 117316)
 -- Name: oauth_response_type; Type: TYPE; Schema: auth; Owner: -
 --
 
@@ -296,7 +296,7 @@ CREATE TYPE auth.oauth_response_type AS ENUM (
 
 
 --
--- TOC entry 1938 (class 1247 OID 17158)
+-- TOC entry 1945 (class 1247 OID 17158)
 -- Name: one_time_token_type; Type: TYPE; Schema: auth; Owner: -
 --
 
@@ -311,7 +311,7 @@ CREATE TYPE auth.one_time_token_type AS ENUM (
 
 
 --
--- TOC entry 1941 (class 1247 OID 17172)
+-- TOC entry 1948 (class 1247 OID 17172)
 -- Name: action; Type: TYPE; Schema: realtime; Owner: -
 --
 
@@ -325,7 +325,7 @@ CREATE TYPE realtime.action AS ENUM (
 
 
 --
--- TOC entry 1944 (class 1247 OID 17184)
+-- TOC entry 1951 (class 1247 OID 17184)
 -- Name: equality_op; Type: TYPE; Schema: realtime; Owner: -
 --
 
@@ -341,7 +341,7 @@ CREATE TYPE realtime.equality_op AS ENUM (
 
 
 --
--- TOC entry 1947 (class 1247 OID 17201)
+-- TOC entry 1954 (class 1247 OID 17201)
 -- Name: user_defined_filter; Type: TYPE; Schema: realtime; Owner: -
 --
 
@@ -353,7 +353,7 @@ CREATE TYPE realtime.user_defined_filter AS (
 
 
 --
--- TOC entry 1950 (class 1247 OID 17204)
+-- TOC entry 1957 (class 1247 OID 17204)
 -- Name: wal_column; Type: TYPE; Schema: realtime; Owner: -
 --
 
@@ -368,7 +368,7 @@ CREATE TYPE realtime.wal_column AS (
 
 
 --
--- TOC entry 1953 (class 1247 OID 17207)
+-- TOC entry 1960 (class 1247 OID 17207)
 -- Name: wal_rls; Type: TYPE; Schema: realtime; Owner: -
 --
 
@@ -381,7 +381,7 @@ CREATE TYPE realtime.wal_rls AS (
 
 
 --
--- TOC entry 2067 (class 1247 OID 62338)
+-- TOC entry 2074 (class 1247 OID 62338)
 -- Name: buckettype; Type: TYPE; Schema: storage; Owner: -
 --
 
@@ -393,11 +393,11 @@ CREATE TYPE storage.buckettype AS ENUM (
 
 
 --
--- TOC entry 890 (class 1255 OID 17208)
+-- TOC entry 897 (class 1255 OID 17208)
 -- Name: email(); Type: FUNCTION; Schema: auth; Owner: -
 --
 
-CREATE FUNCTION auth.email() RETURNS text
+CREATE OR REPLACE FUNCTION auth.email() RETURNS text
     LANGUAGE sql STABLE
     AS $$
   select 
@@ -409,8 +409,8 @@ $$;
 
 
 --
--- TOC entry 5211 (class 0 OID 0)
--- Dependencies: 890
+-- TOC entry 5269 (class 0 OID 0)
+-- Dependencies: 897
 -- Name: FUNCTION email(); Type: COMMENT; Schema: auth; Owner: -
 --
 
@@ -418,11 +418,11 @@ COMMENT ON FUNCTION auth.email() IS 'Deprecated. Use auth.jwt() -> ''email'' ins
 
 
 --
--- TOC entry 893 (class 1255 OID 17209)
+-- TOC entry 900 (class 1255 OID 17209)
 -- Name: jwt(); Type: FUNCTION; Schema: auth; Owner: -
 --
 
-CREATE FUNCTION auth.jwt() RETURNS jsonb
+CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb
     LANGUAGE sql STABLE
     AS $$
   select 
@@ -434,11 +434,11 @@ $$;
 
 
 --
--- TOC entry 1083 (class 1255 OID 17210)
+-- TOC entry 1090 (class 1255 OID 17210)
 -- Name: role(); Type: FUNCTION; Schema: auth; Owner: -
 --
 
-CREATE FUNCTION auth.role() RETURNS text
+CREATE OR REPLACE FUNCTION auth.role() RETURNS text
     LANGUAGE sql STABLE
     AS $$
   select 
@@ -450,8 +450,8 @@ $$;
 
 
 --
--- TOC entry 5212 (class 0 OID 0)
--- Dependencies: 1083
+-- TOC entry 5270 (class 0 OID 0)
+-- Dependencies: 1090
 -- Name: FUNCTION role(); Type: COMMENT; Schema: auth; Owner: -
 --
 
@@ -459,11 +459,11 @@ COMMENT ON FUNCTION auth.role() IS 'Deprecated. Use auth.jwt() -> ''role'' inste
 
 
 --
--- TOC entry 761 (class 1255 OID 17211)
+-- TOC entry 768 (class 1255 OID 17211)
 -- Name: uid(); Type: FUNCTION; Schema: auth; Owner: -
 --
 
-CREATE FUNCTION auth.uid() RETURNS uuid
+CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
     LANGUAGE sql STABLE
     AS $$
   select 
@@ -475,8 +475,8 @@ $$;
 
 
 --
--- TOC entry 5213 (class 0 OID 0)
--- Dependencies: 761
+-- TOC entry 5271 (class 0 OID 0)
+-- Dependencies: 768
 -- Name: FUNCTION uid(); Type: COMMENT; Schema: auth; Owner: -
 --
 
@@ -484,11 +484,11 @@ COMMENT ON FUNCTION auth.uid() IS 'Deprecated. Use auth.jwt() -> ''sub'' instead
 
 
 --
--- TOC entry 996 (class 1255 OID 17212)
+-- TOC entry 1003 (class 1255 OID 17212)
 -- Name: grant_pg_cron_access(); Type: FUNCTION; Schema: extensions; Owner: -
 --
 
-CREATE FUNCTION extensions.grant_pg_cron_access() RETURNS event_trigger
+CREATE OR REPLACE FUNCTION extensions.grant_pg_cron_access() RETURNS event_trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
@@ -522,8 +522,8 @@ $$;
 
 
 --
--- TOC entry 5214 (class 0 OID 0)
--- Dependencies: 996
+-- TOC entry 5272 (class 0 OID 0)
+-- Dependencies: 1003
 -- Name: FUNCTION grant_pg_cron_access(); Type: COMMENT; Schema: extensions; Owner: -
 --
 
@@ -531,11 +531,11 @@ COMMENT ON FUNCTION extensions.grant_pg_cron_access() IS 'Grants access to pg_cr
 
 
 --
--- TOC entry 1044 (class 1255 OID 17213)
+-- TOC entry 1051 (class 1255 OID 17213)
 -- Name: grant_pg_graphql_access(); Type: FUNCTION; Schema: extensions; Owner: -
 --
 
-CREATE FUNCTION extensions.grant_pg_graphql_access() RETURNS event_trigger
+CREATE OR REPLACE FUNCTION extensions.grant_pg_graphql_access() RETURNS event_trigger
     LANGUAGE plpgsql
     AS $_$
 DECLARE
@@ -590,8 +590,8 @@ $_$;
 
 
 --
--- TOC entry 5215 (class 0 OID 0)
--- Dependencies: 1044
+-- TOC entry 5273 (class 0 OID 0)
+-- Dependencies: 1051
 -- Name: FUNCTION grant_pg_graphql_access(); Type: COMMENT; Schema: extensions; Owner: -
 --
 
@@ -599,11 +599,11 @@ COMMENT ON FUNCTION extensions.grant_pg_graphql_access() IS 'Grants access to pg
 
 
 --
--- TOC entry 948 (class 1255 OID 17214)
+-- TOC entry 955 (class 1255 OID 17214)
 -- Name: grant_pg_net_access(); Type: FUNCTION; Schema: extensions; Owner: -
 --
 
-CREATE FUNCTION extensions.grant_pg_net_access() RETURNS event_trigger
+CREATE OR REPLACE FUNCTION extensions.grant_pg_net_access() RETURNS event_trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
@@ -651,8 +651,8 @@ $$;
 
 
 --
--- TOC entry 5216 (class 0 OID 0)
--- Dependencies: 948
+-- TOC entry 5274 (class 0 OID 0)
+-- Dependencies: 955
 -- Name: FUNCTION grant_pg_net_access(); Type: COMMENT; Schema: extensions; Owner: -
 --
 
@@ -660,11 +660,11 @@ COMMENT ON FUNCTION extensions.grant_pg_net_access() IS 'Grants access to pg_net
 
 
 --
--- TOC entry 549 (class 1255 OID 17215)
+-- TOC entry 554 (class 1255 OID 17215)
 -- Name: pgrst_ddl_watch(); Type: FUNCTION; Schema: extensions; Owner: -
 --
 
-CREATE FUNCTION extensions.pgrst_ddl_watch() RETURNS event_trigger
+CREATE OR REPLACE FUNCTION extensions.pgrst_ddl_watch() RETURNS event_trigger
     LANGUAGE plpgsql
     AS $$
 DECLARE
@@ -678,7 +678,7 @@ BEGIN
     , 'CREATE FOREIGN TABLE', 'ALTER FOREIGN TABLE'
     , 'CREATE VIEW', 'ALTER VIEW'
     , 'CREATE MATERIALIZED VIEW', 'ALTER MATERIALIZED VIEW'
-    , 'CREATE FUNCTION', 'ALTER FUNCTION'
+    , 'CREATE OR REPLACE FUNCTION', 'ALTER FUNCTION'
     , 'CREATE TRIGGER'
     , 'CREATE TYPE', 'ALTER TYPE'
     , 'CREATE RULE'
@@ -694,11 +694,11 @@ END; $$;
 
 
 --
--- TOC entry 685 (class 1255 OID 17216)
+-- TOC entry 692 (class 1255 OID 17216)
 -- Name: pgrst_drop_watch(); Type: FUNCTION; Schema: extensions; Owner: -
 --
 
-CREATE FUNCTION extensions.pgrst_drop_watch() RETURNS event_trigger
+CREATE OR REPLACE FUNCTION extensions.pgrst_drop_watch() RETURNS event_trigger
     LANGUAGE plpgsql
     AS $$
 DECLARE
@@ -726,11 +726,11 @@ END; $$;
 
 
 --
--- TOC entry 842 (class 1255 OID 17217)
+-- TOC entry 849 (class 1255 OID 17217)
 -- Name: set_graphql_placeholder(); Type: FUNCTION; Schema: extensions; Owner: -
 --
 
-CREATE FUNCTION extensions.set_graphql_placeholder() RETURNS event_trigger
+CREATE OR REPLACE FUNCTION extensions.set_graphql_placeholder() RETURNS event_trigger
     LANGUAGE plpgsql
     AS $_$
     DECLARE
@@ -784,8 +784,8 @@ $_$;
 
 
 --
--- TOC entry 5217 (class 0 OID 0)
--- Dependencies: 842
+-- TOC entry 5275 (class 0 OID 0)
+-- Dependencies: 849
 -- Name: FUNCTION set_graphql_placeholder(); Type: COMMENT; Schema: extensions; Owner: -
 --
 
@@ -793,11 +793,11 @@ COMMENT ON FUNCTION extensions.set_graphql_placeholder() IS 'Reintroduces placeh
 
 
 --
--- TOC entry 781 (class 1255 OID 17218)
+-- TOC entry 788 (class 1255 OID 17218)
 -- Name: get_auth(text); Type: FUNCTION; Schema: pgbouncer; Owner: -
 --
 
-CREATE FUNCTION pgbouncer.get_auth(p_usename text) RETURNS TABLE(username text, password text)
+CREATE OR REPLACE FUNCTION pgbouncer.get_auth(p_usename text) RETURNS TABLE(username text, password text)
     LANGUAGE plpgsql SECURITY DEFINER
     AS $_$
 begin
@@ -815,13 +815,13 @@ begin
 end;
 $_$;
 
-
+!!!
 --
--- TOC entry 703 (class 1255 OID 420235)
+-- TOC entry 710 (class 1255 OID 420235)
 -- Name: add_like(text, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.add_like(liked_by_user_id text, liked_post_ride_id text) RETURNS void
+CREATE OR REPLACE FUNCTION public.add_like(liked_by_user_id text, liked_post_ride_id text) RETURNS void
     LANGUAGE plpgsql
     AS $$
 BEGIN
@@ -836,11 +836,11 @@ $$;
 
 
 --
--- TOC entry 1277 (class 1255 OID 420237)
+-- TOC entry 1284 (class 1255 OID 420237)
 -- Name: build_ride_geometry(text); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.build_ride_geometry(p_ride_id text) RETURNS void
+CREATE OR REPLACE FUNCTION public.build_ride_geometry(p_ride_id text) RETURNS void
     LANGUAGE plpgsql
     AS $$
 DECLARE
@@ -866,11 +866,11 @@ $$;
 
 
 --
--- TOC entry 763 (class 1255 OID 70715)
+-- TOC entry 770 (class 1255 OID 70715)
 -- Name: coordinates_to_linestring(jsonb); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.coordinates_to_linestring(coords_json jsonb) RETURNS public.geometry
+CREATE OR REPLACE FUNCTION public.coordinates_to_linestring(coords_json jsonb) RETURNS public.geometry
     LANGUAGE plpgsql
     AS $$
 DECLARE
@@ -909,11 +909,11 @@ $$;
 
 
 --
--- TOC entry 476 (class 1255 OID 140880)
+-- TOC entry 481 (class 1255 OID 140880)
 -- Name: get_all_trails_with_best_times(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_all_trails_with_best_times() RETURNS jsonb
+CREATE OR REPLACE FUNCTION public.get_all_trails_with_best_times() RETURNS jsonb
     LANGUAGE sql
     AS $$
   SELECT COALESCE(
@@ -948,11 +948,11 @@ $$;
 
 
 --
--- TOC entry 790 (class 1255 OID 420231)
+-- TOC entry 797 (class 1255 OID 420231)
 -- Name: get_friends_feed(text, integer, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_friends_feed(input_user_id text, number_of_posts integer DEFAULT 100, post_offset integer DEFAULT 0) RETURNS json
+CREATE OR REPLACE FUNCTION public.get_friends_feed(input_user_id text, number_of_posts integer DEFAULT 100, post_offset integer DEFAULT 0) RETURNS json
     LANGUAGE sql STABLE
     AS $$
   SELECT json_agg(post ORDER BY post->'ride'->>'created_at' DESC)
@@ -1044,11 +1044,11 @@ $$;
 
 
 --
--- TOC entry 1157 (class 1255 OID 420243)
+-- TOC entry 1164 (class 1255 OID 420243)
 -- Name: get_latest_posts(integer, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_latest_posts(number_of_posts integer DEFAULT 100, post_offset integer DEFAULT 0) RETURNS json
+CREATE OR REPLACE FUNCTION public.get_latest_posts(number_of_posts integer DEFAULT 100, post_offset integer DEFAULT 0) RETURNS json
     LANGUAGE sql
     AS $$
 SELECT json_agg(post ORDER BY post->'ride'->>'created_at' DESC)
@@ -1138,11 +1138,11 @@ $$;
 
 
 --
--- TOC entry 437 (class 1255 OID 420233)
+-- TOC entry 442 (class 1255 OID 420233)
 -- Name: get_leaderboard_view_for_user(text, uuid, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_leaderboard_view_for_user(p_user_id text, p_trail_id uuid, max_limit integer DEFAULT 100) RETURNS json
+CREATE OR REPLACE FUNCTION public.get_leaderboard_view_for_user(p_user_id text, p_trail_id uuid, max_limit integer DEFAULT 100) RETURNS json
     LANGUAGE sql
     AS $$
   WITH ranked_rides AS (
@@ -1307,11 +1307,11 @@ $$;
 
 
 --
--- TOC entry 801 (class 1255 OID 420244)
+-- TOC entry 808 (class 1255 OID 420244)
 -- Name: get_my_latest_post(uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_my_latest_post(user_id uuid) RETURNS json
+CREATE OR REPLACE FUNCTION public.get_my_latest_post(user_id uuid) RETURNS json
     LANGUAGE sql
     AS $$
 SELECT json_build_object(
@@ -1379,11 +1379,11 @@ $$;
 
 
 --
--- TOC entry 1160 (class 1255 OID 420245)
+-- TOC entry 1167 (class 1255 OID 420245)
 -- Name: get_my_posts(uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_my_posts(user_id uuid) RETURNS json
+CREATE OR REPLACE FUNCTION public.get_my_posts(user_id uuid) RETURNS json
     LANGUAGE sql
     AS $$
   SELECT json_agg(
@@ -1426,11 +1426,11 @@ $$;
 
 
 --
--- TOC entry 1035 (class 1255 OID 420232)
+-- TOC entry 1042 (class 1255 OID 420232)
 -- Name: get_my_posts(text, integer, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_my_posts(input_user_id text, number_of_posts integer DEFAULT 10, post_offset integer DEFAULT 0) RETURNS json
+CREATE OR REPLACE FUNCTION public.get_my_posts(input_user_id text, number_of_posts integer DEFAULT 10, post_offset integer DEFAULT 0) RETURNS json
     LANGUAGE sql
     AS $$
   SELECT json_agg(post ORDER BY post->'ride'->>'created_at' DESC)
@@ -1521,11 +1521,11 @@ $$;
 
 
 --
--- TOC entry 1226 (class 1255 OID 420239)
+-- TOC entry 1233 (class 1255 OID 420239)
 -- Name: get_rides_in_tile(integer, integer, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_rides_in_tile(tile_z integer, tile_x integer, tile_y integer) RETURNS TABLE(id text, user_id text, title text, distance smallint, started_at timestamp with time zone, geom_wkt text)
+CREATE OR REPLACE FUNCTION public.get_rides_in_tile(tile_z integer, tile_x integer, tile_y integer) RETURNS TABLE(id text, user_id text, title text, distance smallint, started_at timestamp with time zone, geom_wkt text)
     LANGUAGE plpgsql
     AS $$
   DECLARE
@@ -1550,13 +1550,18 @@ $$;
 
 
 --
--- TOC entry 756 (class 1255 OID 420240)
+-- TOC entry 763 (class 1255 OID 420240)
 -- Name: get_rides_within_distance(double precision, double precision, double precision); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_rides_within_distance(start_lat double precision, start_lng double precision, distance_meters double precision) RETURNS TABLE(id text, user_id text, title text, description text, location text, distance smallint, top_speed smallint, likes smallint, is_public boolean, started_at timestamp with time zone, ended_at timestamp with time zone, created_at timestamp with time zone, images text[], distance_from_point double precision, ride_data jsonb)
+CREATE OR REPLACE FUNCTION public.get_rides_within_distance(start_lat double precision, start_lng double precision, distance_meters double precision) RETURNS TABLE(id text, user_id text, title text, description text, location text, distance smallint, top_speed smallint, likes smallint, is_public boolean, started_at timestamp with time zone, ended_at timestamp with time zone, created_at timestamp with time zone, images text[], distance_from_point double precision, ride_data jsonb)
     LANGUAGE plpgsql
-    AS $$BEGIN
+    AS $$
+DECLARE
+    search_point_geog geography;
+BEGIN
+    search_point_geog := ST_SetSRID(ST_MakePoint(start_lng, start_lat), 4326)::geography;
+
     RETURN QUERY
     SELECT
         r.id::text,
@@ -1572,79 +1577,87 @@ CREATE FUNCTION public.get_rides_within_distance(start_lat double precision, sta
         r.ended_at,
         r.created_at,
         r.images,
-        (
-            SELECT MIN(
-                ST_Distance(
-                    ST_SetSRID(ST_MakePoint(start_lng, start_lat), 4326)::geography,
-                    ST_SetSRID(ST_MakePoint(rd.longitude, rd.latitude), 4326)::geography
-                )
-            )
-            FROM ride_data rd
-            WHERE rd.ride_id = r.id
-        ) AS distance_from_point,
+        ST_Distance(r.geom::geography, search_point_geog) AS distance_from_point,
         (
             SELECT jsonb_agg(rd)
             FROM ride_data rd
             WHERE rd.ride_id = r.id
               AND ST_DWithin(
-                    ST_SetSRID(ST_MakePoint(start_lng, start_lat), 4326)::geography,
+                    search_point_geog,
                     ST_SetSRID(ST_MakePoint(rd.longitude, rd.latitude), 4326)::geography,
                     distance_meters
               )
         ) AS ride_data
     FROM ride r
-    WHERE EXISTS (
-        SELECT 1
-        FROM ride_data rd
-        WHERE rd.ride_id = r.id
-          AND ST_DWithin(
-                ST_SetSRID(ST_MakePoint(start_lng, start_lat), 4326)::geography,
-                ST_SetSRID(ST_MakePoint(rd.longitude, rd.latitude), 4326)::geography,
-                distance_meters
-          )
-    )
+    WHERE r.geom_geog IS NOT NULL
+      -- Precise geographic distance filter and GiST index scan
+      AND ST_DWithin(r.geom_geog, search_point_geog, distance_meters)
     ORDER BY distance_from_point ASC;
 END;$$;
 
 
 --
--- TOC entry 813 (class 1255 OID 389911)
+-- TOC entry 820 (class 1255 OID 389911)
 -- Name: get_trail_at_point(double precision, double precision, double precision); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_trail_at_point(p_lat double precision, p_lng double precision, p_tolerance_meters double precision DEFAULT 50.0) RETURNS TABLE(id uuid, name text, description text, difficulty text, style text, coordinates jsonb, distance_meters double precision)
-    LANGUAGE plpgsql
-    AS $$
+CREATE OR REPLACE FUNCTION public.get_trail_at_point(
+  p_lat double precision,
+  p_lng double precision,
+  p_tolerance_meters double precision DEFAULT 50.0
+)
+RETURNS TABLE(
+  id uuid,
+  name text,
+  description text,
+  difficulty text,
+  style text,
+  coordinates jsonb,
+  distance_meters double precision
+)
+LANGUAGE plpgsql
+STABLE
+AS $$
 DECLARE
-  search_point geometry;
+  search_point_geog geography;
 BEGIN
-  search_point := ST_SetSRID(ST_MakePoint(p_lng, p_lat), 4326);
+  search_point_geog := ST_SetSRID(ST_MakePoint(p_lng, p_lat), 4326)::geography;
 
   RETURN QUERY
-  SELECT
-    t.id,
-    t.name,
-    t.description,
-    t.difficulty,
-    t.style,
-    t.coordinates,
-    ST_Distance(t.geom::geography, search_point::geography) as distance_meters
-  FROM trails t
-  WHERE
-    t.geom IS NOT NULL
-    AND ST_DWithin(t.geom::geography, search_point::geography, p_tolerance_meters)
-  ORDER BY ST_Distance(t.geom::geography, search_point::geography)
+  SELECT *
+  FROM (
+    SELECT
+      t.id, t.name, t.description, t.difficulty, t.style, t.coordinates,
+      ST_Distance(t.geom_geog, search_point_geog) AS distance_meters
+    FROM trails t
+    WHERE t.geom_geog IS NOT NULL
+      AND ST_DWithin(t.geom_geog, search_point_geog, p_tolerance_meters)
+  ) q
+  ORDER BY q.distance_meters
   LIMIT 1;
+END;
+$$;
+
+--
+-- Name: update_trail_geom_geog(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE OR REPLACE FUNCTION public.update_trail_geom_geog() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  NEW.geom_geog = NEW.geom::geography;
+  RETURN NEW;
 END;
 $$;
 
 
 --
--- TOC entry 1034 (class 1255 OID 420234)
+-- TOC entry 1041 (class 1255 OID 420234)
 -- Name: get_trail_leaderboard(uuid, integer, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_trail_leaderboard(trail_id uuid, max_limit integer, user_id text) RETURNS json
+CREATE OR REPLACE FUNCTION public.get_trail_leaderboard(trail_id uuid, max_limit integer, user_id text) RETURNS json
     LANGUAGE sql
     AS $$
   WITH ranked_rides AS (
@@ -1824,11 +1837,11 @@ $$;
 
 
 --
--- TOC entry 414 (class 1255 OID 391743)
+-- TOC entry 419 (class 1255 OID 391743)
 -- Name: get_trail_names_within_distance(double precision, double precision, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_trail_names_within_distance(p_lng double precision, p_lat double precision, p_limit integer DEFAULT 50) RETURNS jsonb
+CREATE OR REPLACE FUNCTION public.get_trail_names_within_distance(p_lng double precision, p_lat double precision, p_limit integer DEFAULT 50) RETURNS jsonb
     LANGUAGE sql STABLE
     AS $$                                                                                      
     SELECT COALESCE(                                                                         
@@ -1861,18 +1874,18 @@ CREATE FUNCTION public.get_trail_names_within_distance(p_lng double precision, p
       AND t.name != ''    
       AND t.name != ' '
       AND LOWER(t.name) NOT LIKE '%unknown%'                                               
-      ORDER BY t.geom <-> ST_SetSRID(ST_MakePoint(p_lng, p_lat), 4326)                       
+      ORDER BY t.geom_geog <-> ST_SetSRID(ST_MakePoint(p_lng, p_lat), 4326)::geography                       
       LIMIT p_limit                                                                          
     ) trail
 $$;
 
 
 --
--- TOC entry 1010 (class 1255 OID 420241)
+-- TOC entry 1017 (class 1255 OID 420241)
 -- Name: get_trails_in_bounds(double precision, double precision, double precision, double precision); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_trails_in_bounds(sw_lng double precision, sw_lat double precision, ne_lng double precision, ne_lat double precision) RETURNS TABLE(id uuid, name text, description text, difficulty text, style text, coordinates jsonb, created_at timestamp with time zone, created_by text)
+CREATE OR REPLACE FUNCTION public.get_trails_in_bounds(sw_lng double precision, sw_lat double precision, ne_lng double precision, ne_lat double precision) RETURNS TABLE(id uuid, name text, description text, difficulty text, style text, coordinates jsonb, created_at timestamp with time zone, created_by text)
     LANGUAGE plpgsql
     AS $$
 BEGIN
@@ -1897,11 +1910,11 @@ $$;
 
 
 --
--- TOC entry 1001 (class 1255 OID 381716)
+-- TOC entry 1008 (class 1255 OID 381716)
 -- Name: get_trails_in_tile(integer, integer, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_trails_in_tile(tile_z integer, tile_x integer, tile_y integer) RETURNS TABLE(id uuid, name text, difficulty text, style text, coordinates jsonb, geom_wkt text)
+CREATE OR REPLACE FUNCTION public.get_trails_in_tile(tile_z integer, tile_x integer, tile_y integer) RETURNS TABLE(id uuid, name text, difficulty text, style text, coordinates jsonb, geom_wkt text)
     LANGUAGE plpgsql
     AS $$
 DECLARE
@@ -1939,11 +1952,11 @@ $$;
 
 
 --
--- TOC entry 717 (class 1255 OID 420230)
+-- TOC entry 724 (class 1255 OID 420230)
 -- Name: get_trails_ridden_by_user(text, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_trails_ridden_by_user(user_id text, number_of_trails_limit integer DEFAULT 100) RETURNS jsonb
+CREATE OR REPLACE FUNCTION public.get_trails_ridden_by_user(user_id text, number_of_trails_limit integer DEFAULT 100) RETURNS jsonb
     LANGUAGE sql
     AS $$
   SELECT COALESCE(
@@ -2016,11 +2029,11 @@ $$;
 
 
 --
--- TOC entry 726 (class 1255 OID 70972)
+-- TOC entry 733 (class 1255 OID 70972)
 -- Name: get_trails_within_distance(double precision, double precision, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_trails_within_distance(start_lng double precision, start_lat double precision, distance_meters integer DEFAULT 10000) RETURNS TABLE(id uuid, name text, description text, difficulty text, style text, coordinates jsonb, created_at timestamp with time zone, created_by text, distance_from_start double precision)
+CREATE OR REPLACE FUNCTION public.get_trails_within_distance(start_lng double precision, start_lat double precision, distance_meters integer DEFAULT 10000) RETURNS TABLE(id uuid, name text, description text, difficulty text, style text, coordinates jsonb, created_at timestamp with time zone, created_by text, distance_from_start double precision)
     LANGUAGE plpgsql
     AS $$
 BEGIN
@@ -2051,11 +2064,66 @@ $$;
 
 
 --
--- TOC entry 632 (class 1255 OID 420236)
+-- TOC entry 637 (class 1255 OID 420258)
+-- Name: increment_trail_stats(uuid, uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE OR REPLACE FUNCTION public.increment_trail_stats(p_trail_id uuid, p_user_id uuid) RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    UPDATE public.trails
+    SET 
+        ride_count = ride_count + 1,
+        ridden_by = CASE
+            WHEN p_user_id = ANY(ridden_by) THEN ridden_by
+            ELSE array_append(ridden_by, p_user_id)
+        END
+    WHERE id = p_trail_id;
+END;
+$$;
+
+
+--
+-- TOC entry 650 (class 1255 OID 420256)
+-- Name: increment_trail_stats_fn(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE OR REPLACE FUNCTION public.increment_trail_stats_fn() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    v_user_id uuid;
+BEGIN
+    -- Fetch the user_id associated with the new ride
+    SELECT user_id INTO v_user_id
+    FROM public.ride
+    WHERE id = NEW.ride_id;
+
+    -- Update the trail statistics
+    IF v_user_id IS NOT NULL THEN
+        UPDATE public.trails
+        SET 
+            ride_count = ride_count + 1,
+            -- Add user_id to the array only if they are not already in it
+            ridden_by = CASE
+                WHEN v_user_id = ANY(ridden_by) THEN ridden_by
+                ELSE array_append(ridden_by, v_user_id)
+            END
+        WHERE id = NEW.trail_id;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+
+--
+-- TOC entry 638 (class 1255 OID 420236)
 -- Name: remove_like(text, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.remove_like(liked_by_user_id text, liked_post_ride_id text) RETURNS void
+CREATE OR REPLACE FUNCTION public.remove_like(liked_by_user_id text, liked_post_ride_id text) RETURNS void
     LANGUAGE plpgsql
     AS $$
 BEGIN
@@ -2071,11 +2139,11 @@ $$;
 
 
 --
--- TOC entry 815 (class 1255 OID 420238)
+-- TOC entry 822 (class 1255 OID 420238)
 -- Name: search_users(text, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.search_users(q text, lim integer DEFAULT 10) RETURNS TABLE(id text, firstname text, lastname text)
+CREATE OR REPLACE FUNCTION public.search_users(q text, lim integer DEFAULT 10) RETURNS TABLE(id text, firstname text, lastname text)
     LANGUAGE sql STABLE
     AS $$
   SELECT id::text, firstname, lastname
@@ -2087,11 +2155,11 @@ $$;
 
 
 --
--- TOC entry 531 (class 1255 OID 389908)
+-- TOC entry 536 (class 1255 OID 389908)
 -- Name: sync_trail_geom_from_coordinates(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.sync_trail_geom_from_coordinates() RETURNS trigger
+CREATE OR REPLACE FUNCTION public.sync_trail_geom_from_coordinates() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 DECLARE
@@ -2143,11 +2211,11 @@ $$;
 
 
 --
--- TOC entry 662 (class 1255 OID 399523)
+-- TOC entry 669 (class 1255 OID 399523)
 -- Name: trigger_build_ride_geometry(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.trigger_build_ride_geometry() RETURNS trigger
+CREATE OR REPLACE FUNCTION public.trigger_build_ride_geometry() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 DECLARE
@@ -2170,7 +2238,8 @@ BEGIN
         UPDATE ride SET
             geom = ride_geom,
             geom_z10 = ST_Simplify(ride_geom, 0.0005),
-            geom_z14 = ST_Simplify(ride_geom, 0.0001)
+            geom_z14 = ST_Simplify(ride_geom, 0.0001),
+            geom_geog = ride_geom::geography
         WHERE id = NEW.ride_id;
     END IF;
     
@@ -2178,13 +2247,13 @@ BEGIN
 END;
 $$;
 
-
+!!!
 --
--- TOC entry 923 (class 1255 OID 17219)
+-- TOC entry 929 (class 1255 OID 17219)
 -- Name: apply_rls(jsonb, integer); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
-CREATE FUNCTION realtime.apply_rls(wal jsonb, max_record_bytes integer DEFAULT (1024 * 1024)) RETURNS SETOF realtime.wal_rls
+CREATE OR REPLACE FUNCTION realtime.apply_rls(wal jsonb, max_record_bytes integer DEFAULT (1024 * 1024)) RETURNS SETOF realtime.wal_rls
     LANGUAGE plpgsql
     AS $$
 declare
@@ -2489,11 +2558,11 @@ $$;
 
 
 --
--- TOC entry 974 (class 1255 OID 17221)
+-- TOC entry 981 (class 1255 OID 17221)
 -- Name: broadcast_changes(text, text, text, text, text, record, record, text); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
-CREATE FUNCTION realtime.broadcast_changes(topic_name text, event_name text, operation text, table_name text, table_schema text, new record, old record, level text DEFAULT 'ROW'::text) RETURNS void
+CREATE OR REPLACE FUNCTION realtime.broadcast_changes(topic_name text, event_name text, operation text, table_name text, table_schema text, new record, old record, level text DEFAULT 'ROW'::text) RETURNS void
     LANGUAGE plpgsql
     AS $$
 DECLARE
@@ -2519,11 +2588,11 @@ $$;
 
 
 --
--- TOC entry 1086 (class 1255 OID 17222)
+-- TOC entry 1093 (class 1255 OID 17222)
 -- Name: build_prepared_statement_sql(text, regclass, realtime.wal_column[]); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
-CREATE FUNCTION realtime.build_prepared_statement_sql(prepared_statement_name text, entity regclass, columns realtime.wal_column[]) RETURNS text
+CREATE OR REPLACE FUNCTION realtime.build_prepared_statement_sql(prepared_statement_name text, entity regclass, columns realtime.wal_column[]) RETURNS text
     LANGUAGE sql
     AS $$
       /*
@@ -2553,28 +2622,31 @@ CREATE FUNCTION realtime.build_prepared_statement_sql(prepared_statement_name te
 
 
 --
--- TOC entry 922 (class 1255 OID 17223)
+-- TOC entry 930 (class 1255 OID 17223)
 -- Name: cast(text, regtype); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
-CREATE FUNCTION realtime."cast"(val text, type_ regtype) RETURNS jsonb
+CREATE OR REPLACE FUNCTION realtime."cast"(val text, type_ regtype) RETURNS jsonb
     LANGUAGE plpgsql IMMUTABLE
     AS $$
-    declare
-      res jsonb;
-    begin
-      execute format('select to_jsonb(%L::'|| type_::text || ')', val)  into res;
-      return res;
-    end
-    $$;
+declare
+  res jsonb;
+begin
+  if type_::text = 'bytea' then
+    return to_jsonb(val);
+  end if;
+  execute format('select to_jsonb(%L::'|| type_::text || ')', val) into res;
+  return res;
+end
+$$;
 
 
 --
--- TOC entry 1195 (class 1255 OID 17224)
+-- TOC entry 1202 (class 1255 OID 17224)
 -- Name: check_equality_op(realtime.equality_op, regtype, text, text); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
-CREATE FUNCTION realtime.check_equality_op(op realtime.equality_op, type_ regtype, val_1 text, val_2 text) RETURNS boolean
+CREATE OR REPLACE FUNCTION realtime.check_equality_op(op realtime.equality_op, type_ regtype, val_1 text, val_2 text) RETURNS boolean
     LANGUAGE plpgsql IMMUTABLE
     AS $$
       /*
@@ -2610,11 +2682,11 @@ CREATE FUNCTION realtime.check_equality_op(op realtime.equality_op, type_ regtyp
 
 
 --
--- TOC entry 613 (class 1255 OID 17225)
+-- TOC entry 618 (class 1255 OID 17225)
 -- Name: is_visible_through_filters(realtime.wal_column[], realtime.user_defined_filter[]); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
-CREATE FUNCTION realtime.is_visible_through_filters(columns realtime.wal_column[], filters realtime.user_defined_filter[]) RETURNS boolean
+CREATE OR REPLACE FUNCTION realtime.is_visible_through_filters(columns realtime.wal_column[], filters realtime.user_defined_filter[]) RETURNS boolean
     LANGUAGE sql IMMUTABLE
     AS $_$
     /*
@@ -2647,11 +2719,11 @@ CREATE FUNCTION realtime.is_visible_through_filters(columns realtime.wal_column[
 
 
 --
--- TOC entry 861 (class 1255 OID 17226)
+-- TOC entry 868 (class 1255 OID 17226)
 -- Name: list_changes(name, name, integer, integer); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
-CREATE FUNCTION realtime.list_changes(publication name, slot_name name, max_changes integer, max_record_bytes integer) RETURNS SETOF realtime.wal_rls
+CREATE OR REPLACE FUNCTION realtime.list_changes(publication name, slot_name name, max_changes integer, max_record_bytes integer) RETURNS SETOF realtime.wal_rls
     LANGUAGE sql
     SET log_min_messages TO 'fatal'
     AS $$
@@ -2714,11 +2786,11 @@ CREATE FUNCTION realtime.list_changes(publication name, slot_name name, max_chan
 
 
 --
--- TOC entry 576 (class 1255 OID 17227)
+-- TOC entry 581 (class 1255 OID 17227)
 -- Name: quote_wal2json(regclass); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
-CREATE FUNCTION realtime.quote_wal2json(entity regclass) RETURNS text
+CREATE OR REPLACE FUNCTION realtime.quote_wal2json(entity regclass) RETURNS text
     LANGUAGE sql IMMUTABLE STRICT
     AS $$
       select
@@ -2753,11 +2825,11 @@ CREATE FUNCTION realtime.quote_wal2json(entity regclass) RETURNS text
 
 
 --
--- TOC entry 966 (class 1255 OID 17228)
+-- TOC entry 973 (class 1255 OID 17228)
 -- Name: send(jsonb, text, text, boolean); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
-CREATE FUNCTION realtime.send(payload jsonb, event text, topic text, private boolean DEFAULT true) RETURNS void
+CREATE OR REPLACE FUNCTION realtime.send(payload jsonb, event text, topic text, private boolean DEFAULT true) RETURNS void
     LANGUAGE plpgsql
     AS $$
 DECLARE
@@ -2791,11 +2863,11 @@ $$;
 
 
 --
--- TOC entry 1020 (class 1255 OID 17229)
+-- TOC entry 1027 (class 1255 OID 17229)
 -- Name: subscription_check_filters(); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
-CREATE FUNCTION realtime.subscription_check_filters() RETURNS trigger
+CREATE OR REPLACE FUNCTION realtime.subscription_check_filters() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
     /*
@@ -2866,21 +2938,21 @@ CREATE FUNCTION realtime.subscription_check_filters() RETURNS trigger
 
 
 --
--- TOC entry 496 (class 1255 OID 17230)
+-- TOC entry 501 (class 1255 OID 17230)
 -- Name: to_regrole(text); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
-CREATE FUNCTION realtime.to_regrole(role_name text) RETURNS regrole
+CREATE OR REPLACE FUNCTION realtime.to_regrole(role_name text) RETURNS regrole
     LANGUAGE sql IMMUTABLE
     AS $$ select role_name::regrole $$;
 
 
 --
--- TOC entry 784 (class 1255 OID 17231)
+-- TOC entry 791 (class 1255 OID 17231)
 -- Name: topic(); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
-CREATE FUNCTION realtime.topic() RETURNS text
+CREATE OR REPLACE FUNCTION realtime.topic() RETURNS text
     LANGUAGE sql STABLE
     AS $$
 select nullif(current_setting('realtime.topic', true), '')::text;
@@ -2888,11 +2960,11 @@ $$;
 
 
 --
--- TOC entry 1280 (class 1255 OID 17232)
+-- TOC entry 1287 (class 1255 OID 17232)
 -- Name: can_insert_object(text, text, uuid, jsonb); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.can_insert_object(bucketid text, name text, owner uuid, metadata jsonb) RETURNS void
+CREATE OR REPLACE FUNCTION storage.can_insert_object(bucketid text, name text, owner uuid, metadata jsonb) RETURNS void
     LANGUAGE plpgsql
     AS $$
 BEGIN
@@ -2906,11 +2978,11 @@ $$;
 
 
 --
--- TOC entry 947 (class 1255 OID 102271)
+-- TOC entry 954 (class 1255 OID 102271)
 -- Name: delete_leaf_prefixes(text[], text[]); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.delete_leaf_prefixes(bucket_ids text[], names text[]) RETURNS void
+CREATE OR REPLACE FUNCTION storage.delete_leaf_prefixes(bucket_ids text[], names text[]) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     AS $$
 DECLARE
@@ -2972,11 +3044,11 @@ $$;
 
 
 --
--- TOC entry 983 (class 1255 OID 62335)
+-- TOC entry 990 (class 1255 OID 62335)
 -- Name: enforce_bucket_name_length(); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.enforce_bucket_name_length() RETURNS trigger
+CREATE OR REPLACE FUNCTION storage.enforce_bucket_name_length() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 begin
@@ -2989,11 +3061,11 @@ $$;
 
 
 --
--- TOC entry 686 (class 1255 OID 17233)
+-- TOC entry 693 (class 1255 OID 17233)
 -- Name: extension(text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.extension(name text) RETURNS text
+CREATE OR REPLACE FUNCTION storage.extension(name text) RETURNS text
     LANGUAGE plpgsql IMMUTABLE
     AS $$
 DECLARE
@@ -3008,11 +3080,11 @@ $$;
 
 
 --
--- TOC entry 1152 (class 1255 OID 17234)
+-- TOC entry 1159 (class 1255 OID 17234)
 -- Name: filename(text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.filename(name text) RETURNS text
+CREATE OR REPLACE FUNCTION storage.filename(name text) RETURNS text
     LANGUAGE plpgsql
     AS $$
 DECLARE
@@ -3025,11 +3097,11 @@ $$;
 
 
 --
--- TOC entry 978 (class 1255 OID 17235)
+-- TOC entry 985 (class 1255 OID 17235)
 -- Name: foldername(text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.foldername(name text) RETURNS text[]
+CREATE OR REPLACE FUNCTION storage.foldername(name text) RETURNS text[]
     LANGUAGE plpgsql IMMUTABLE
     AS $$
 DECLARE
@@ -3044,11 +3116,11 @@ $$;
 
 
 --
--- TOC entry 1300 (class 1255 OID 402846)
+-- TOC entry 1307 (class 1255 OID 402846)
 -- Name: get_common_prefix(text, text, text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.get_common_prefix(p_key text, p_prefix text, p_delimiter text) RETURNS text
+CREATE OR REPLACE FUNCTION storage.get_common_prefix(p_key text, p_prefix text, p_delimiter text) RETURNS text
     LANGUAGE sql IMMUTABLE
     AS $$
 SELECT CASE
@@ -3060,11 +3132,11 @@ $$;
 
 
 --
--- TOC entry 1222 (class 1255 OID 62298)
+-- TOC entry 1229 (class 1255 OID 62298)
 -- Name: get_level(text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.get_level(name text) RETURNS integer
+CREATE OR REPLACE FUNCTION storage.get_level(name text) RETURNS integer
     LANGUAGE sql IMMUTABLE STRICT
     AS $$
 SELECT array_length(string_to_array("name", '/'), 1);
@@ -3072,11 +3144,11 @@ $$;
 
 
 --
--- TOC entry 1156 (class 1255 OID 62314)
+-- TOC entry 1163 (class 1255 OID 62314)
 -- Name: get_prefix(text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.get_prefix(name text) RETURNS text
+CREATE OR REPLACE FUNCTION storage.get_prefix(name text) RETURNS text
     LANGUAGE sql IMMUTABLE STRICT
     AS $_$
 SELECT
@@ -3089,11 +3161,11 @@ $_$;
 
 
 --
--- TOC entry 467 (class 1255 OID 62315)
+-- TOC entry 472 (class 1255 OID 62315)
 -- Name: get_prefixes(text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.get_prefixes(name text) RETURNS text[]
+CREATE OR REPLACE FUNCTION storage.get_prefixes(name text) RETURNS text[]
     LANGUAGE plpgsql IMMUTABLE STRICT
     AS $$
 DECLARE
@@ -3117,11 +3189,11 @@ $$;
 
 
 --
--- TOC entry 802 (class 1255 OID 62333)
+-- TOC entry 809 (class 1255 OID 62333)
 -- Name: get_size_by_bucket(); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.get_size_by_bucket() RETURNS TABLE(size bigint, bucket_id text)
+CREATE OR REPLACE FUNCTION storage.get_size_by_bucket() RETURNS TABLE(size bigint, bucket_id text)
     LANGUAGE plpgsql STABLE
     AS $$
 BEGIN
@@ -3134,11 +3206,11 @@ $$;
 
 
 --
--- TOC entry 905 (class 1255 OID 17237)
+-- TOC entry 912 (class 1255 OID 17237)
 -- Name: list_multipart_uploads_with_delimiter(text, text, text, integer, text, text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.list_multipart_uploads_with_delimiter(bucket_id text, prefix_param text, delimiter_param text, max_keys integer DEFAULT 100, next_key_token text DEFAULT ''::text, next_upload_token text DEFAULT ''::text) RETURNS TABLE(key text, id text, created_at timestamp with time zone)
+CREATE OR REPLACE FUNCTION storage.list_multipart_uploads_with_delimiter(bucket_id text, prefix_param text, delimiter_param text, max_keys integer DEFAULT 100, next_key_token text DEFAULT ''::text, next_upload_token text DEFAULT ''::text) RETURNS TABLE(key text, id text, created_at timestamp with time zone)
     LANGUAGE plpgsql
     AS $_$
 BEGIN
@@ -3181,11 +3253,11 @@ $_$;
 
 
 --
--- TOC entry 434 (class 1255 OID 402847)
+-- TOC entry 439 (class 1255 OID 402847)
 -- Name: list_objects_with_delimiter(text, text, text, integer, text, text, text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.list_objects_with_delimiter(_bucket_id text, prefix_param text, delimiter_param text, max_keys integer DEFAULT 100, start_after text DEFAULT ''::text, next_token text DEFAULT ''::text, sort_order text DEFAULT 'asc'::text) RETURNS TABLE(name text, id uuid, metadata jsonb, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone)
+CREATE OR REPLACE FUNCTION storage.list_objects_with_delimiter(_bucket_id text, prefix_param text, delimiter_param text, max_keys integer DEFAULT 100, start_after text DEFAULT ''::text, next_token text DEFAULT ''::text, sort_order text DEFAULT 'asc'::text) RETURNS TABLE(name text, id uuid, metadata jsonb, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone)
     LANGUAGE plpgsql STABLE
     AS $_$
 DECLARE
@@ -3397,11 +3469,11 @@ $_$;
 
 
 --
--- TOC entry 1213 (class 1255 OID 17239)
+-- TOC entry 1220 (class 1255 OID 17239)
 -- Name: operation(); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.operation() RETURNS text
+CREATE OR REPLACE FUNCTION storage.operation() RETURNS text
     LANGUAGE plpgsql STABLE
     AS $$
 BEGIN
@@ -3411,11 +3483,11 @@ $$;
 
 
 --
--- TOC entry 929 (class 1255 OID 402852)
+-- TOC entry 936 (class 1255 OID 402852)
 -- Name: protect_delete(); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.protect_delete() RETURNS trigger
+CREATE OR REPLACE FUNCTION storage.protect_delete() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
@@ -3431,11 +3503,11 @@ $$;
 
 
 --
--- TOC entry 961 (class 1255 OID 17240)
+-- TOC entry 968 (class 1255 OID 17240)
 -- Name: search(text, text, integer, integer, integer, text, text, text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.search(prefix text, bucketname text, limits integer DEFAULT 100, levels integer DEFAULT 1, offsets integer DEFAULT 0, search text DEFAULT ''::text, sortcolumn text DEFAULT 'name'::text, sortorder text DEFAULT 'asc'::text) RETURNS TABLE(name text, id uuid, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone, metadata jsonb)
+CREATE OR REPLACE FUNCTION storage.search(prefix text, bucketname text, limits integer DEFAULT 100, levels integer DEFAULT 1, offsets integer DEFAULT 0, search text DEFAULT ''::text, sortcolumn text DEFAULT 'name'::text, sortorder text DEFAULT 'asc'::text) RETURNS TABLE(name text, id uuid, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone, metadata jsonb)
     LANGUAGE plpgsql STABLE
     AS $_$
 DECLARE
@@ -3686,11 +3758,11 @@ $_$;
 
 
 --
--- TOC entry 794 (class 1255 OID 402850)
+-- TOC entry 801 (class 1255 OID 402850)
 -- Name: search_by_timestamp(text, text, integer, integer, text, text, text, text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.search_by_timestamp(p_prefix text, p_bucket_id text, p_limit integer, p_level integer, p_start_after text, p_sort_order text, p_sort_column text, p_sort_column_after text) RETURNS TABLE(key text, name text, id uuid, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone, metadata jsonb)
+CREATE OR REPLACE FUNCTION storage.search_by_timestamp(p_prefix text, p_bucket_id text, p_limit integer, p_level integer, p_start_after text, p_sort_order text, p_sort_column text, p_sort_column_after text) RETURNS TABLE(key text, name text, id uuid, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone, metadata jsonb)
     LANGUAGE plpgsql STABLE
     AS $_$
 DECLARE
@@ -3794,11 +3866,11 @@ $_$;
 
 
 --
--- TOC entry 935 (class 1255 OID 62331)
+-- TOC entry 942 (class 1255 OID 62331)
 -- Name: search_legacy_v1(text, text, integer, integer, integer, text, text, text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.search_legacy_v1(prefix text, bucketname text, limits integer DEFAULT 100, levels integer DEFAULT 1, offsets integer DEFAULT 0, search text DEFAULT ''::text, sortcolumn text DEFAULT 'name'::text, sortorder text DEFAULT 'asc'::text) RETURNS TABLE(name text, id uuid, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone, metadata jsonb)
+CREATE OR REPLACE FUNCTION storage.search_legacy_v1(prefix text, bucketname text, limits integer DEFAULT 100, levels integer DEFAULT 1, offsets integer DEFAULT 0, search text DEFAULT ''::text, sortcolumn text DEFAULT 'name'::text, sortorder text DEFAULT 'asc'::text) RETURNS TABLE(name text, id uuid, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone, metadata jsonb)
     LANGUAGE plpgsql STABLE
     AS $_$
 declare
@@ -3864,11 +3936,11 @@ $_$;
 
 
 --
--- TOC entry 779 (class 1255 OID 102269)
+-- TOC entry 786 (class 1255 OID 102269)
 -- Name: search_v2(text, text, integer, integer, text, text, text, text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.search_v2(prefix text, bucket_name text, limits integer DEFAULT 100, levels integer DEFAULT 1, start_after text DEFAULT ''::text, sort_order text DEFAULT 'asc'::text, sort_column text DEFAULT 'name'::text, sort_column_after text DEFAULT ''::text) RETURNS TABLE(key text, name text, id uuid, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone, metadata jsonb)
+CREATE OR REPLACE FUNCTION storage.search_v2(prefix text, bucket_name text, limits integer DEFAULT 100, levels integer DEFAULT 1, start_after text DEFAULT ''::text, sort_order text DEFAULT 'asc'::text, sort_column text DEFAULT 'name'::text, sort_column_after text DEFAULT ''::text) RETURNS TABLE(key text, name text, id uuid, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone, metadata jsonb)
     LANGUAGE plpgsql STABLE
     AS $$
 DECLARE
@@ -3925,11 +3997,11 @@ $$;
 
 
 --
--- TOC entry 646 (class 1255 OID 17241)
+-- TOC entry 653 (class 1255 OID 17241)
 -- Name: update_updated_at_column(); Type: FUNCTION; Schema: storage; Owner: -
 --
 
-CREATE FUNCTION storage.update_updated_at_column() RETURNS trigger
+CREATE OR REPLACE FUNCTION storage.update_updated_at_column() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
@@ -3958,7 +4030,7 @@ CREATE TABLE auth.audit_log_entries (
 
 
 --
--- TOC entry 5218 (class 0 OID 0)
+-- TOC entry 5276 (class 0 OID 0)
 -- Dependencies: 359
 -- Name: TABLE audit_log_entries; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -3993,7 +4065,7 @@ CREATE TABLE auth.flow_state (
 
 
 --
--- TOC entry 5219 (class 0 OID 0)
+-- TOC entry 5277 (class 0 OID 0)
 -- Dependencies: 360
 -- Name: TABLE flow_state; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4020,7 +4092,7 @@ CREATE TABLE auth.identities (
 
 
 --
--- TOC entry 5220 (class 0 OID 0)
+-- TOC entry 5278 (class 0 OID 0)
 -- Dependencies: 361
 -- Name: TABLE identities; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4029,7 +4101,7 @@ COMMENT ON TABLE auth.identities IS 'Auth: Stores identities associated to a use
 
 
 --
--- TOC entry 5221 (class 0 OID 0)
+-- TOC entry 5279 (class 0 OID 0)
 -- Dependencies: 361
 -- Name: COLUMN identities.email; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4052,7 +4124,7 @@ CREATE TABLE auth.instances (
 
 
 --
--- TOC entry 5222 (class 0 OID 0)
+-- TOC entry 5280 (class 0 OID 0)
 -- Dependencies: 362
 -- Name: TABLE instances; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4075,7 +4147,7 @@ CREATE TABLE auth.mfa_amr_claims (
 
 
 --
--- TOC entry 5223 (class 0 OID 0)
+-- TOC entry 5281 (class 0 OID 0)
 -- Dependencies: 363
 -- Name: TABLE mfa_amr_claims; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4100,7 +4172,7 @@ CREATE TABLE auth.mfa_challenges (
 
 
 --
--- TOC entry 5224 (class 0 OID 0)
+-- TOC entry 5282 (class 0 OID 0)
 -- Dependencies: 364
 -- Name: TABLE mfa_challenges; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4131,7 +4203,7 @@ CREATE TABLE auth.mfa_factors (
 
 
 --
--- TOC entry 5225 (class 0 OID 0)
+-- TOC entry 5283 (class 0 OID 0)
 -- Dependencies: 365
 -- Name: TABLE mfa_factors; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4140,7 +4212,7 @@ COMMENT ON TABLE auth.mfa_factors IS 'auth: stores metadata about factors';
 
 
 --
--- TOC entry 5226 (class 0 OID 0)
+-- TOC entry 5284 (class 0 OID 0)
 -- Dependencies: 365
 -- Name: COLUMN mfa_factors.last_webauthn_challenge_data; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4196,7 +4268,7 @@ CREATE TABLE auth.oauth_client_states (
 
 
 --
--- TOC entry 5227 (class 0 OID 0)
+-- TOC entry 5285 (class 0 OID 0)
 -- Dependencies: 405
 -- Name: TABLE oauth_client_states; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4284,7 +4356,7 @@ CREATE TABLE auth.refresh_tokens (
 
 
 --
--- TOC entry 5228 (class 0 OID 0)
+-- TOC entry 5286 (class 0 OID 0)
 -- Dependencies: 367
 -- Name: TABLE refresh_tokens; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4306,7 +4378,7 @@ CREATE SEQUENCE auth.refresh_tokens_id_seq
 
 
 --
--- TOC entry 5229 (class 0 OID 0)
+-- TOC entry 5287 (class 0 OID 0)
 -- Dependencies: 368
 -- Name: refresh_tokens_id_seq; Type: SEQUENCE OWNED BY; Schema: auth; Owner: -
 --
@@ -4336,7 +4408,7 @@ CREATE TABLE auth.saml_providers (
 
 
 --
--- TOC entry 5230 (class 0 OID 0)
+-- TOC entry 5288 (class 0 OID 0)
 -- Dependencies: 369
 -- Name: TABLE saml_providers; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4363,7 +4435,7 @@ CREATE TABLE auth.saml_relay_states (
 
 
 --
--- TOC entry 5231 (class 0 OID 0)
+-- TOC entry 5289 (class 0 OID 0)
 -- Dependencies: 370
 -- Name: TABLE saml_relay_states; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4382,7 +4454,7 @@ CREATE TABLE auth.schema_migrations (
 
 
 --
--- TOC entry 5232 (class 0 OID 0)
+-- TOC entry 5290 (class 0 OID 0)
 -- Dependencies: 371
 -- Name: TABLE schema_migrations; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4416,7 +4488,7 @@ CREATE TABLE auth.sessions (
 
 
 --
--- TOC entry 5233 (class 0 OID 0)
+-- TOC entry 5291 (class 0 OID 0)
 -- Dependencies: 372
 -- Name: TABLE sessions; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4425,7 +4497,7 @@ COMMENT ON TABLE auth.sessions IS 'Auth: Stores session data associated to a use
 
 
 --
--- TOC entry 5234 (class 0 OID 0)
+-- TOC entry 5292 (class 0 OID 0)
 -- Dependencies: 372
 -- Name: COLUMN sessions.not_after; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4434,7 +4506,7 @@ COMMENT ON COLUMN auth.sessions.not_after IS 'Auth: Not after is a nullable colu
 
 
 --
--- TOC entry 5235 (class 0 OID 0)
+-- TOC entry 5293 (class 0 OID 0)
 -- Dependencies: 372
 -- Name: COLUMN sessions.refresh_token_hmac_key; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4443,7 +4515,7 @@ COMMENT ON COLUMN auth.sessions.refresh_token_hmac_key IS 'Holds a HMAC-SHA256 k
 
 
 --
--- TOC entry 5236 (class 0 OID 0)
+-- TOC entry 5294 (class 0 OID 0)
 -- Dependencies: 372
 -- Name: COLUMN sessions.refresh_token_counter; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4467,7 +4539,7 @@ CREATE TABLE auth.sso_domains (
 
 
 --
--- TOC entry 5237 (class 0 OID 0)
+-- TOC entry 5295 (class 0 OID 0)
 -- Dependencies: 373
 -- Name: TABLE sso_domains; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4491,7 +4563,7 @@ CREATE TABLE auth.sso_providers (
 
 
 --
--- TOC entry 5238 (class 0 OID 0)
+-- TOC entry 5296 (class 0 OID 0)
 -- Dependencies: 374
 -- Name: TABLE sso_providers; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4500,7 +4572,7 @@ COMMENT ON TABLE auth.sso_providers IS 'Auth: Manages SSO identity provider info
 
 
 --
--- TOC entry 5239 (class 0 OID 0)
+-- TOC entry 5297 (class 0 OID 0)
 -- Dependencies: 374
 -- Name: COLUMN sso_providers.resource_id; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4554,7 +4626,7 @@ CREATE TABLE auth.users (
 
 
 --
--- TOC entry 5240 (class 0 OID 0)
+-- TOC entry 5298 (class 0 OID 0)
 -- Dependencies: 375
 -- Name: TABLE users; Type: COMMENT; Schema: auth; Owner: -
 --
@@ -4563,12 +4635,28 @@ COMMENT ON TABLE auth.users IS 'Auth: Stores user login data within a secure sch
 
 
 --
--- TOC entry 5241 (class 0 OID 0)
+-- TOC entry 5299 (class 0 OID 0)
 -- Dependencies: 375
 -- Name: COLUMN users.is_sso_user; Type: COMMENT; Schema: auth; Owner: -
 --
 
 COMMENT ON COLUMN auth.users.is_sso_user IS 'Auth: Set this column to true when the account comes from SSO. These accounts can have duplicate emails.';
+
+
+--
+-- TOC entry 412 (class 1259 OID 424712)
+-- Name: answers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.answers (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    response_id uuid,
+    question_id uuid,
+    text_value text,
+    numeric_value numeric,
+    array_value jsonb,
+    created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
 
 
 --
@@ -4587,7 +4675,7 @@ CREATE TABLE public.comments (
 
 
 --
--- TOC entry 5242 (class 0 OID 0)
+-- TOC entry 5300 (class 0 OID 0)
 -- Dependencies: 402
 -- Name: TABLE comments; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4609,7 +4697,7 @@ CREATE TABLE public.follows (
 
 
 --
--- TOC entry 5243 (class 0 OID 0)
+-- TOC entry 5301 (class 0 OID 0)
 -- Dependencies: 388
 -- Name: TABLE follows; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4631,7 +4719,7 @@ CREATE TABLE public.likes (
 
 
 --
--- TOC entry 5244 (class 0 OID 0)
+-- TOC entry 5302 (class 0 OID 0)
 -- Dependencies: 389
 -- Name: TABLE likes; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4657,6 +4745,63 @@ CREATE TABLE public.notifications (
 
 
 --
+-- TOC entry 411 (class 1259 OID 424698)
+-- Name: questionnaire_responses; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.questionnaire_responses (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    questionnaire_id uuid,
+    waitlist_id uuid,
+    created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+
+--
+-- TOC entry 413 (class 1259 OID 426949)
+-- Name: questionnaire_sends; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.questionnaire_sends (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    questionnaire_id uuid,
+    waitlist_id uuid,
+    created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+
+--
+-- TOC entry 409 (class 1259 OID 424672)
+-- Name: questionnaires; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.questionnaires (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    title text NOT NULL,
+    description text,
+    active boolean DEFAULT true,
+    created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+
+--
+-- TOC entry 410 (class 1259 OID 424682)
+-- Name: questions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.questions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    questionnaire_id uuid,
+    type text NOT NULL,
+    prompt text NOT NULL,
+    metadata jsonb DEFAULT '{}'::jsonb,
+    order_index integer NOT NULL,
+    created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+    CONSTRAINT questions_type_check CHECK ((type = ANY (ARRAY['text'::text, 'multiple_choice'::text, 'slider'::text, 'image'::text])))
+);
+
+
+--
 -- TOC entry 387 (class 1259 OID 17685)
 -- Name: ride; Type: TABLE; Schema: public; Owner: -
 --
@@ -4677,12 +4822,13 @@ CREATE TABLE public.ride (
     images text[],
     geom public.geometry(LineString,4326),
     geom_z10 public.geometry(LineString,4326),
-    geom_z14 public.geometry(LineString,4326)
+    geom_z14 public.geometry(LineString,4326),
+    geom_geog public.geography(LineString,4326)
 );
 
 
 --
--- TOC entry 5245 (class 0 OID 0)
+-- TOC entry 5303 (class 0 OID 0)
 -- Dependencies: 387
 -- Name: COLUMN ride.started_at; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4691,7 +4837,7 @@ COMMENT ON COLUMN public.ride.started_at IS 'hen the user pressed record';
 
 
 --
--- TOC entry 5246 (class 0 OID 0)
+-- TOC entry 5304 (class 0 OID 0)
 -- Dependencies: 387
 -- Name: COLUMN ride.ended_at; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4700,7 +4846,7 @@ COMMENT ON COLUMN public.ride.ended_at IS 'when teh user pressed STOP';
 
 
 --
--- TOC entry 5247 (class 0 OID 0)
+-- TOC entry 5305 (class 0 OID 0)
 -- Dependencies: 387
 -- Name: COLUMN ride.images; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4736,7 +4882,7 @@ CREATE TABLE public.ride_data (
 
 
 --
--- TOC entry 5248 (class 0 OID 0)
+-- TOC entry 5306 (class 0 OID 0)
 -- Dependencies: 390
 -- Name: TABLE ride_data; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4745,7 +4891,7 @@ COMMENT ON TABLE public.ride_data IS 'GPS points of the ride';
 
 
 --
--- TOC entry 5249 (class 0 OID 0)
+-- TOC entry 5307 (class 0 OID 0)
 -- Dependencies: 390
 -- Name: COLUMN ride_data.altitude_accuracy; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4754,7 +4900,7 @@ COMMENT ON COLUMN public.ride_data.altitude_accuracy IS 'gps accuracy in meters'
 
 
 --
--- TOC entry 5250 (class 0 OID 0)
+-- TOC entry 5308 (class 0 OID 0)
 -- Dependencies: 390
 -- Name: COLUMN ride_data.heading; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4763,7 +4909,7 @@ COMMENT ON COLUMN public.ride_data.heading IS 'heading in degrees';
 
 
 --
--- TOC entry 5251 (class 0 OID 0)
+-- TOC entry 5309 (class 0 OID 0)
 -- Dependencies: 390
 -- Name: COLUMN ride_data.speed; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4772,7 +4918,7 @@ COMMENT ON COLUMN public.ride_data.speed IS 'speed in m/s';
 
 
 --
--- TOC entry 5252 (class 0 OID 0)
+-- TOC entry 5310 (class 0 OID 0)
 -- Dependencies: 390
 -- Name: COLUMN ride_data.true_heading; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4781,7 +4927,7 @@ COMMENT ON COLUMN public.ride_data.true_heading IS 'magnetic compass heading 0->
 
 
 --
--- TOC entry 5253 (class 0 OID 0)
+-- TOC entry 5311 (class 0 OID 0)
 -- Dependencies: 390
 -- Name: COLUMN ride_data.heading_accuracy; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4790,7 +4936,7 @@ COMMENT ON COLUMN public.ride_data.heading_accuracy IS 'compass accuracy in degr
 
 
 --
--- TOC entry 5254 (class 0 OID 0)
+-- TOC entry 5312 (class 0 OID 0)
 -- Dependencies: 390
 -- Name: COLUMN ride_data.acceleration_x; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4799,7 +4945,7 @@ COMMENT ON COLUMN public.ride_data.acceleration_x IS 'acceleration in x axis m/s
 
 
 --
--- TOC entry 5255 (class 0 OID 0)
+-- TOC entry 5313 (class 0 OID 0)
 -- Dependencies: 390
 -- Name: COLUMN ride_data.acceleration_y; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4808,7 +4954,7 @@ COMMENT ON COLUMN public.ride_data.acceleration_y IS 'acceleration on y axis m/s
 
 
 --
--- TOC entry 5256 (class 0 OID 0)
+-- TOC entry 5314 (class 0 OID 0)
 -- Dependencies: 390
 -- Name: COLUMN ride_data.acceleration_z; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4817,7 +4963,7 @@ COMMENT ON COLUMN public.ride_data.acceleration_z IS 'acceleration on z axis m/s
 
 
 --
--- TOC entry 5257 (class 0 OID 0)
+-- TOC entry 5315 (class 0 OID 0)
 -- Dependencies: 390
 -- Name: COLUMN ride_data.horizontal_accuracy; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4826,7 +4972,7 @@ COMMENT ON COLUMN public.ride_data.horizontal_accuracy IS 'measures the gps accu
 
 
 --
--- TOC entry 5258 (class 0 OID 0)
+-- TOC entry 5316 (class 0 OID 0)
 -- Dependencies: 390
 -- Name: COLUMN ride_data.vertical_accuracy; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4835,7 +4981,7 @@ COMMENT ON COLUMN public.ride_data.vertical_accuracy IS 'measures the gps altitu
 
 
 --
--- TOC entry 5259 (class 0 OID 0)
+-- TOC entry 5317 (class 0 OID 0)
 -- Dependencies: 390
 -- Name: COLUMN ride_data.accuracy; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4857,7 +5003,7 @@ CREATE TABLE public.rides_at_trails (
 
 
 --
--- TOC entry 5260 (class 0 OID 0)
+-- TOC entry 5318 (class 0 OID 0)
 -- Dependencies: 392
 -- Name: TABLE rides_at_trails; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4882,13 +5028,14 @@ CREATE TABLE public.trails (
     geom public.geometry(LineString,4326),
     geom_z10 public.geometry(LineString,4326),
     geom_z14 public.geometry(LineString,4326),
+    geom_geog public.geography(LineString,4326),
     ride_count integer DEFAULT 0,
     ridden_by uuid[] DEFAULT '{}'::uuid[]
 );
 
 
 --
--- TOC entry 5261 (class 0 OID 0)
+-- TOC entry 5319 (class 0 OID 0)
 -- Dependencies: 391
 -- Name: TABLE trails; Type: COMMENT; Schema: public; Owner: -
 --
@@ -4934,7 +5081,7 @@ CREATE TABLE public.users (
 
 
 --
--- TOC entry 5262 (class 0 OID 0)
+-- TOC entry 5320 (class 0 OID 0)
 -- Dependencies: 376
 -- Name: TABLE users; Type: COMMENT; Schema: public; Owner: -
 --
@@ -5039,7 +5186,7 @@ CREATE TABLE storage.buckets (
 
 
 --
--- TOC entry 5263 (class 0 OID 0)
+-- TOC entry 5321 (class 0 OID 0)
 -- Dependencies: 381
 -- Name: COLUMN buckets.owner; Type: COMMENT; Schema: storage; Owner: -
 --
@@ -5111,7 +5258,7 @@ CREATE TABLE storage.objects (
 
 
 --
--- TOC entry 5264 (class 0 OID 0)
+-- TOC entry 5322 (class 0 OID 0)
 -- Dependencies: 383
 -- Name: COLUMN objects.owner; Type: COMMENT; Schema: storage; Owner: -
 --
@@ -5175,7 +5322,7 @@ CREATE TABLE storage.vector_indexes (
 
 
 --
--- TOC entry 4667 (class 2604 OID 17406)
+-- TOC entry 4689 (class 2604 OID 17406)
 -- Name: refresh_tokens id; Type: DEFAULT; Schema: auth; Owner: -
 --
 
@@ -5183,7 +5330,7 @@ ALTER TABLE ONLY auth.refresh_tokens ALTER COLUMN id SET DEFAULT nextval('auth.r
 
 
 --
--- TOC entry 4806 (class 2606 OID 17408)
+-- TOC entry 4844 (class 2606 OID 17408)
 -- Name: mfa_amr_claims amr_id_pk; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5192,7 +5339,7 @@ ALTER TABLE ONLY auth.mfa_amr_claims
 
 
 --
--- TOC entry 4790 (class 2606 OID 17410)
+-- TOC entry 4828 (class 2606 OID 17410)
 -- Name: audit_log_entries audit_log_entries_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5201,7 +5348,7 @@ ALTER TABLE ONLY auth.audit_log_entries
 
 
 --
--- TOC entry 4794 (class 2606 OID 17412)
+-- TOC entry 4832 (class 2606 OID 17412)
 -- Name: flow_state flow_state_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5210,7 +5357,7 @@ ALTER TABLE ONLY auth.flow_state
 
 
 --
--- TOC entry 4799 (class 2606 OID 17414)
+-- TOC entry 4837 (class 2606 OID 17414)
 -- Name: identities identities_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5219,7 +5366,7 @@ ALTER TABLE ONLY auth.identities
 
 
 --
--- TOC entry 4801 (class 2606 OID 17416)
+-- TOC entry 4839 (class 2606 OID 17416)
 -- Name: identities identities_provider_id_provider_unique; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5228,7 +5375,7 @@ ALTER TABLE ONLY auth.identities
 
 
 --
--- TOC entry 4804 (class 2606 OID 17418)
+-- TOC entry 4842 (class 2606 OID 17418)
 -- Name: instances instances_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5237,7 +5384,7 @@ ALTER TABLE ONLY auth.instances
 
 
 --
--- TOC entry 4808 (class 2606 OID 17420)
+-- TOC entry 4846 (class 2606 OID 17420)
 -- Name: mfa_amr_claims mfa_amr_claims_session_id_authentication_method_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5246,7 +5393,7 @@ ALTER TABLE ONLY auth.mfa_amr_claims
 
 
 --
--- TOC entry 4811 (class 2606 OID 17422)
+-- TOC entry 4849 (class 2606 OID 17422)
 -- Name: mfa_challenges mfa_challenges_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5255,7 +5402,7 @@ ALTER TABLE ONLY auth.mfa_challenges
 
 
 --
--- TOC entry 4814 (class 2606 OID 17424)
+-- TOC entry 4852 (class 2606 OID 17424)
 -- Name: mfa_factors mfa_factors_last_challenged_at_key; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5264,7 +5411,7 @@ ALTER TABLE ONLY auth.mfa_factors
 
 
 --
--- TOC entry 4816 (class 2606 OID 17426)
+-- TOC entry 4854 (class 2606 OID 17426)
 -- Name: mfa_factors mfa_factors_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5273,7 +5420,7 @@ ALTER TABLE ONLY auth.mfa_factors
 
 
 --
--- TOC entry 4943 (class 2606 OID 117340)
+-- TOC entry 4981 (class 2606 OID 117340)
 -- Name: oauth_authorizations oauth_authorizations_authorization_code_key; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5282,7 +5429,7 @@ ALTER TABLE ONLY auth.oauth_authorizations
 
 
 --
--- TOC entry 4945 (class 2606 OID 117338)
+-- TOC entry 4983 (class 2606 OID 117338)
 -- Name: oauth_authorizations oauth_authorizations_authorization_id_key; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5291,7 +5438,7 @@ ALTER TABLE ONLY auth.oauth_authorizations
 
 
 --
--- TOC entry 4947 (class 2606 OID 117336)
+-- TOC entry 4985 (class 2606 OID 117336)
 -- Name: oauth_authorizations oauth_authorizations_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5300,7 +5447,7 @@ ALTER TABLE ONLY auth.oauth_authorizations
 
 
 --
--- TOC entry 4964 (class 2606 OID 163042)
+-- TOC entry 5002 (class 2606 OID 163042)
 -- Name: oauth_client_states oauth_client_states_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5309,7 +5456,7 @@ ALTER TABLE ONLY auth.oauth_client_states
 
 
 --
--- TOC entry 4938 (class 2606 OID 64578)
+-- TOC entry 4976 (class 2606 OID 64578)
 -- Name: oauth_clients oauth_clients_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5318,7 +5465,7 @@ ALTER TABLE ONLY auth.oauth_clients
 
 
 --
--- TOC entry 4951 (class 2606 OID 117362)
+-- TOC entry 4989 (class 2606 OID 117362)
 -- Name: oauth_consents oauth_consents_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5327,7 +5474,7 @@ ALTER TABLE ONLY auth.oauth_consents
 
 
 --
--- TOC entry 4953 (class 2606 OID 117364)
+-- TOC entry 4991 (class 2606 OID 117364)
 -- Name: oauth_consents oauth_consents_user_client_unique; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5336,7 +5483,7 @@ ALTER TABLE ONLY auth.oauth_consents
 
 
 --
--- TOC entry 4821 (class 2606 OID 17428)
+-- TOC entry 4859 (class 2606 OID 17428)
 -- Name: one_time_tokens one_time_tokens_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5345,7 +5492,7 @@ ALTER TABLE ONLY auth.one_time_tokens
 
 
 --
--- TOC entry 4829 (class 2606 OID 17430)
+-- TOC entry 4867 (class 2606 OID 17430)
 -- Name: refresh_tokens refresh_tokens_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5354,7 +5501,7 @@ ALTER TABLE ONLY auth.refresh_tokens
 
 
 --
--- TOC entry 4832 (class 2606 OID 17432)
+-- TOC entry 4870 (class 2606 OID 17432)
 -- Name: refresh_tokens refresh_tokens_token_unique; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5363,7 +5510,7 @@ ALTER TABLE ONLY auth.refresh_tokens
 
 
 --
--- TOC entry 4835 (class 2606 OID 17434)
+-- TOC entry 4873 (class 2606 OID 17434)
 -- Name: saml_providers saml_providers_entity_id_key; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5372,7 +5519,7 @@ ALTER TABLE ONLY auth.saml_providers
 
 
 --
--- TOC entry 4837 (class 2606 OID 17436)
+-- TOC entry 4875 (class 2606 OID 17436)
 -- Name: saml_providers saml_providers_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5381,7 +5528,7 @@ ALTER TABLE ONLY auth.saml_providers
 
 
 --
--- TOC entry 4842 (class 2606 OID 17438)
+-- TOC entry 4880 (class 2606 OID 17438)
 -- Name: saml_relay_states saml_relay_states_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5390,7 +5537,7 @@ ALTER TABLE ONLY auth.saml_relay_states
 
 
 --
--- TOC entry 4845 (class 2606 OID 17440)
+-- TOC entry 4883 (class 2606 OID 17440)
 -- Name: schema_migrations schema_migrations_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5399,7 +5546,7 @@ ALTER TABLE ONLY auth.schema_migrations
 
 
 --
--- TOC entry 4849 (class 2606 OID 17442)
+-- TOC entry 4887 (class 2606 OID 17442)
 -- Name: sessions sessions_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5408,7 +5555,7 @@ ALTER TABLE ONLY auth.sessions
 
 
 --
--- TOC entry 4854 (class 2606 OID 17444)
+-- TOC entry 4892 (class 2606 OID 17444)
 -- Name: sso_domains sso_domains_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5417,7 +5564,7 @@ ALTER TABLE ONLY auth.sso_domains
 
 
 --
--- TOC entry 4857 (class 2606 OID 17446)
+-- TOC entry 4895 (class 2606 OID 17446)
 -- Name: sso_providers sso_providers_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5426,7 +5573,7 @@ ALTER TABLE ONLY auth.sso_providers
 
 
 --
--- TOC entry 4870 (class 2606 OID 17448)
+-- TOC entry 4908 (class 2606 OID 17448)
 -- Name: users users_phone_key; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5435,7 +5582,7 @@ ALTER TABLE ONLY auth.users
 
 
 --
--- TOC entry 4872 (class 2606 OID 17450)
+-- TOC entry 4910 (class 2606 OID 17450)
 -- Name: users users_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -5444,7 +5591,16 @@ ALTER TABLE ONLY auth.users
 
 
 --
--- TOC entry 4956 (class 2606 OID 127910)
+-- TOC entry 5022 (class 2606 OID 424720)
+-- Name: answers answers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.answers
+    ADD CONSTRAINT answers_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 4994 (class 2606 OID 127910)
 -- Name: comments comments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5453,7 +5609,7 @@ ALTER TABLE ONLY public.comments
 
 
 --
--- TOC entry 4914 (class 2606 OID 169919)
+-- TOC entry 4952 (class 2606 OID 169919)
 -- Name: follows follows_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5462,7 +5618,7 @@ ALTER TABLE ONLY public.follows
 
 
 --
--- TOC entry 4916 (class 2606 OID 169917)
+-- TOC entry 4954 (class 2606 OID 169917)
 -- Name: follows follows_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5471,7 +5627,7 @@ ALTER TABLE ONLY public.follows
 
 
 --
--- TOC entry 4918 (class 2606 OID 420189)
+-- TOC entry 4956 (class 2606 OID 420189)
 -- Name: likes likes_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5480,7 +5636,7 @@ ALTER TABLE ONLY public.likes
 
 
 --
--- TOC entry 4920 (class 2606 OID 420191)
+-- TOC entry 4958 (class 2606 OID 420191)
 -- Name: likes likes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5489,7 +5645,7 @@ ALTER TABLE ONLY public.likes
 
 
 --
--- TOC entry 4974 (class 2606 OID 418946)
+-- TOC entry 5012 (class 2606 OID 418946)
 -- Name: notifications notifications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5498,7 +5654,61 @@ ALTER TABLE ONLY public.notifications
 
 
 --
--- TOC entry 4922 (class 2606 OID 420170)
+-- TOC entry 5018 (class 2606 OID 424704)
+-- Name: questionnaire_responses questionnaire_responses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.questionnaire_responses
+    ADD CONSTRAINT questionnaire_responses_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 5020 (class 2606 OID 424706)
+-- Name: questionnaire_responses questionnaire_responses_questionnaire_id_waitlist_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.questionnaire_responses
+    ADD CONSTRAINT questionnaire_responses_questionnaire_id_waitlist_id_key UNIQUE (questionnaire_id, waitlist_id);
+
+
+--
+-- TOC entry 5024 (class 2606 OID 426955)
+-- Name: questionnaire_sends questionnaire_sends_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.questionnaire_sends
+    ADD CONSTRAINT questionnaire_sends_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 5026 (class 2606 OID 426957)
+-- Name: questionnaire_sends questionnaire_sends_questionnaire_id_waitlist_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.questionnaire_sends
+    ADD CONSTRAINT questionnaire_sends_questionnaire_id_waitlist_id_key UNIQUE (questionnaire_id, waitlist_id);
+
+
+--
+-- TOC entry 5014 (class 2606 OID 424681)
+-- Name: questionnaires questionnaires_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.questionnaires
+    ADD CONSTRAINT questionnaires_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 5016 (class 2606 OID 424692)
+-- Name: questions questions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.questions
+    ADD CONSTRAINT questions_pkey PRIMARY KEY (id);
+
+
+--
+-- TOC entry 4960 (class 2606 OID 420170)
 -- Name: ride_data ride_data_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5507,7 +5717,7 @@ ALTER TABLE ONLY public.ride_data
 
 
 --
--- TOC entry 4906 (class 2606 OID 420156)
+-- TOC entry 4944 (class 2606 OID 420156)
 -- Name: ride ride_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5516,7 +5726,7 @@ ALTER TABLE ONLY public.ride
 
 
 --
--- TOC entry 4908 (class 2606 OID 420154)
+-- TOC entry 4946 (class 2606 OID 420154)
 -- Name: ride ride_ride_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5525,7 +5735,7 @@ ALTER TABLE ONLY public.ride
 
 
 --
--- TOC entry 4910 (class 2606 OID 420150)
+-- TOC entry 4948 (class 2606 OID 420150)
 -- Name: ride ride_ride_id_key1; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5534,7 +5744,7 @@ ALTER TABLE ONLY public.ride
 
 
 --
--- TOC entry 4912 (class 2606 OID 420152)
+-- TOC entry 4950 (class 2606 OID 420152)
 -- Name: ride ride_ride_id_key2; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5543,7 +5753,7 @@ ALTER TABLE ONLY public.ride
 
 
 --
--- TOC entry 4932 (class 2606 OID 61063)
+-- TOC entry 4970 (class 2606 OID 61063)
 -- Name: rides_at_trails rides_at_trails_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5552,7 +5762,7 @@ ALTER TABLE ONLY public.rides_at_trails
 
 
 --
--- TOC entry 4930 (class 2606 OID 61019)
+-- TOC entry 4968 (class 2606 OID 61019)
 -- Name: trails trails_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5561,7 +5771,7 @@ ALTER TABLE ONLY public.trails
 
 
 --
--- TOC entry 4970 (class 2606 OID 418929)
+-- TOC entry 5008 (class 2606 OID 418929)
 -- Name: user_push_tokens user_push_tokens_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5570,7 +5780,7 @@ ALTER TABLE ONLY public.user_push_tokens
 
 
 --
--- TOC entry 4972 (class 2606 OID 418931)
+-- TOC entry 5010 (class 2606 OID 418931)
 -- Name: user_push_tokens user_push_tokens_token_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5579,7 +5789,7 @@ ALTER TABLE ONLY public.user_push_tokens
 
 
 --
--- TOC entry 4875 (class 2606 OID 417019)
+-- TOC entry 4913 (class 2606 OID 417019)
 -- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5588,7 +5798,7 @@ ALTER TABLE ONLY public.users
 
 
 --
--- TOC entry 4966 (class 2606 OID 400639)
+-- TOC entry 5004 (class 2606 OID 400639)
 -- Name: waitlist waitlist_email_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5597,7 +5807,7 @@ ALTER TABLE ONLY public.waitlist
 
 
 --
--- TOC entry 4968 (class 2606 OID 413887)
+-- TOC entry 5006 (class 2606 OID 413887)
 -- Name: waitlist waitlist_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5606,7 +5816,7 @@ ALTER TABLE ONLY public.waitlist
 
 
 --
--- TOC entry 4878 (class 2606 OID 17454)
+-- TOC entry 4916 (class 2606 OID 17454)
 -- Name: messages messages_pkey; Type: CONSTRAINT; Schema: realtime; Owner: -
 --
 
@@ -5615,7 +5825,7 @@ ALTER TABLE ONLY realtime.messages
 
 
 --
--- TOC entry 4883 (class 2606 OID 17456)
+-- TOC entry 4921 (class 2606 OID 17456)
 -- Name: subscription pk_subscription; Type: CONSTRAINT; Schema: realtime; Owner: -
 --
 
@@ -5624,7 +5834,7 @@ ALTER TABLE ONLY realtime.subscription
 
 
 --
--- TOC entry 4880 (class 2606 OID 17458)
+-- TOC entry 4918 (class 2606 OID 17458)
 -- Name: schema_migrations schema_migrations_pkey; Type: CONSTRAINT; Schema: realtime; Owner: -
 --
 
@@ -5633,7 +5843,7 @@ ALTER TABLE ONLY realtime.schema_migrations
 
 
 --
--- TOC entry 4934 (class 2606 OID 144712)
+-- TOC entry 4972 (class 2606 OID 144712)
 -- Name: buckets_analytics buckets_analytics_pkey; Type: CONSTRAINT; Schema: storage; Owner: -
 --
 
@@ -5642,7 +5852,7 @@ ALTER TABLE ONLY storage.buckets_analytics
 
 
 --
--- TOC entry 4887 (class 2606 OID 17460)
+-- TOC entry 4925 (class 2606 OID 17460)
 -- Name: buckets buckets_pkey; Type: CONSTRAINT; Schema: storage; Owner: -
 --
 
@@ -5651,7 +5861,7 @@ ALTER TABLE ONLY storage.buckets
 
 
 --
--- TOC entry 4958 (class 2606 OID 144688)
+-- TOC entry 4996 (class 2606 OID 144688)
 -- Name: buckets_vectors buckets_vectors_pkey; Type: CONSTRAINT; Schema: storage; Owner: -
 --
 
@@ -5660,7 +5870,7 @@ ALTER TABLE ONLY storage.buckets_vectors
 
 
 --
--- TOC entry 4889 (class 2606 OID 17462)
+-- TOC entry 4927 (class 2606 OID 17462)
 -- Name: migrations migrations_name_key; Type: CONSTRAINT; Schema: storage; Owner: -
 --
 
@@ -5669,7 +5879,7 @@ ALTER TABLE ONLY storage.migrations
 
 
 --
--- TOC entry 4891 (class 2606 OID 17464)
+-- TOC entry 4929 (class 2606 OID 17464)
 -- Name: migrations migrations_pkey; Type: CONSTRAINT; Schema: storage; Owner: -
 --
 
@@ -5678,7 +5888,7 @@ ALTER TABLE ONLY storage.migrations
 
 
 --
--- TOC entry 4897 (class 2606 OID 17466)
+-- TOC entry 4935 (class 2606 OID 17466)
 -- Name: objects objects_pkey; Type: CONSTRAINT; Schema: storage; Owner: -
 --
 
@@ -5687,7 +5897,7 @@ ALTER TABLE ONLY storage.objects
 
 
 --
--- TOC entry 4902 (class 2606 OID 17468)
+-- TOC entry 4940 (class 2606 OID 17468)
 -- Name: s3_multipart_uploads_parts s3_multipart_uploads_parts_pkey; Type: CONSTRAINT; Schema: storage; Owner: -
 --
 
@@ -5696,7 +5906,7 @@ ALTER TABLE ONLY storage.s3_multipart_uploads_parts
 
 
 --
--- TOC entry 4900 (class 2606 OID 17470)
+-- TOC entry 4938 (class 2606 OID 17470)
 -- Name: s3_multipart_uploads s3_multipart_uploads_pkey; Type: CONSTRAINT; Schema: storage; Owner: -
 --
 
@@ -5705,7 +5915,7 @@ ALTER TABLE ONLY storage.s3_multipart_uploads
 
 
 --
--- TOC entry 4961 (class 2606 OID 144698)
+-- TOC entry 4999 (class 2606 OID 144698)
 -- Name: vector_indexes vector_indexes_pkey; Type: CONSTRAINT; Schema: storage; Owner: -
 --
 
@@ -5714,7 +5924,7 @@ ALTER TABLE ONLY storage.vector_indexes
 
 
 --
--- TOC entry 4791 (class 1259 OID 17471)
+-- TOC entry 4829 (class 1259 OID 17471)
 -- Name: audit_logs_instance_id_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5722,7 +5932,7 @@ CREATE INDEX audit_logs_instance_id_idx ON auth.audit_log_entries USING btree (i
 
 
 --
--- TOC entry 4860 (class 1259 OID 17472)
+-- TOC entry 4898 (class 1259 OID 17472)
 -- Name: confirmation_token_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5730,7 +5940,7 @@ CREATE UNIQUE INDEX confirmation_token_idx ON auth.users USING btree (confirmati
 
 
 --
--- TOC entry 4861 (class 1259 OID 17473)
+-- TOC entry 4899 (class 1259 OID 17473)
 -- Name: email_change_token_current_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5738,7 +5948,7 @@ CREATE UNIQUE INDEX email_change_token_current_idx ON auth.users USING btree (em
 
 
 --
--- TOC entry 4862 (class 1259 OID 17474)
+-- TOC entry 4900 (class 1259 OID 17474)
 -- Name: email_change_token_new_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5746,7 +5956,7 @@ CREATE UNIQUE INDEX email_change_token_new_idx ON auth.users USING btree (email_
 
 
 --
--- TOC entry 4812 (class 1259 OID 17475)
+-- TOC entry 4850 (class 1259 OID 17475)
 -- Name: factor_id_created_at_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5754,7 +5964,7 @@ CREATE INDEX factor_id_created_at_idx ON auth.mfa_factors USING btree (user_id, 
 
 
 --
--- TOC entry 4792 (class 1259 OID 17476)
+-- TOC entry 4830 (class 1259 OID 17476)
 -- Name: flow_state_created_at_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5762,7 +5972,7 @@ CREATE INDEX flow_state_created_at_idx ON auth.flow_state USING btree (created_a
 
 
 --
--- TOC entry 4797 (class 1259 OID 17477)
+-- TOC entry 4835 (class 1259 OID 17477)
 -- Name: identities_email_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5770,8 +5980,8 @@ CREATE INDEX identities_email_idx ON auth.identities USING btree (email text_pat
 
 
 --
--- TOC entry 5265 (class 0 OID 0)
--- Dependencies: 4797
+-- TOC entry 5323 (class 0 OID 0)
+-- Dependencies: 4835
 -- Name: INDEX identities_email_idx; Type: COMMENT; Schema: auth; Owner: -
 --
 
@@ -5779,7 +5989,7 @@ COMMENT ON INDEX auth.identities_email_idx IS 'Auth: Ensures indexed queries on 
 
 
 --
--- TOC entry 4802 (class 1259 OID 17478)
+-- TOC entry 4840 (class 1259 OID 17478)
 -- Name: identities_user_id_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5787,7 +5997,7 @@ CREATE INDEX identities_user_id_idx ON auth.identities USING btree (user_id);
 
 
 --
--- TOC entry 4795 (class 1259 OID 17479)
+-- TOC entry 4833 (class 1259 OID 17479)
 -- Name: idx_auth_code; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5795,7 +6005,7 @@ CREATE INDEX idx_auth_code ON auth.flow_state USING btree (auth_code);
 
 
 --
--- TOC entry 4962 (class 1259 OID 163043)
+-- TOC entry 5000 (class 1259 OID 163043)
 -- Name: idx_oauth_client_states_created_at; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5803,7 +6013,7 @@ CREATE INDEX idx_oauth_client_states_created_at ON auth.oauth_client_states USIN
 
 
 --
--- TOC entry 4796 (class 1259 OID 17480)
+-- TOC entry 4834 (class 1259 OID 17480)
 -- Name: idx_user_id_auth_method; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5811,7 +6021,7 @@ CREATE INDEX idx_user_id_auth_method ON auth.flow_state USING btree (user_id, au
 
 
 --
--- TOC entry 4809 (class 1259 OID 17481)
+-- TOC entry 4847 (class 1259 OID 17481)
 -- Name: mfa_challenge_created_at_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5819,7 +6029,7 @@ CREATE INDEX mfa_challenge_created_at_idx ON auth.mfa_challenges USING btree (cr
 
 
 --
--- TOC entry 4817 (class 1259 OID 17482)
+-- TOC entry 4855 (class 1259 OID 17482)
 -- Name: mfa_factors_user_friendly_name_unique; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5827,7 +6037,7 @@ CREATE UNIQUE INDEX mfa_factors_user_friendly_name_unique ON auth.mfa_factors US
 
 
 --
--- TOC entry 4818 (class 1259 OID 17483)
+-- TOC entry 4856 (class 1259 OID 17483)
 -- Name: mfa_factors_user_id_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5835,7 +6045,7 @@ CREATE INDEX mfa_factors_user_id_idx ON auth.mfa_factors USING btree (user_id);
 
 
 --
--- TOC entry 4941 (class 1259 OID 117351)
+-- TOC entry 4979 (class 1259 OID 117351)
 -- Name: oauth_auth_pending_exp_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5843,7 +6053,7 @@ CREATE INDEX oauth_auth_pending_exp_idx ON auth.oauth_authorizations USING btree
 
 
 --
--- TOC entry 4936 (class 1259 OID 64582)
+-- TOC entry 4974 (class 1259 OID 64582)
 -- Name: oauth_clients_deleted_at_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5851,7 +6061,7 @@ CREATE INDEX oauth_clients_deleted_at_idx ON auth.oauth_clients USING btree (del
 
 
 --
--- TOC entry 4948 (class 1259 OID 117377)
+-- TOC entry 4986 (class 1259 OID 117377)
 -- Name: oauth_consents_active_client_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5859,7 +6069,7 @@ CREATE INDEX oauth_consents_active_client_idx ON auth.oauth_consents USING btree
 
 
 --
--- TOC entry 4949 (class 1259 OID 117375)
+-- TOC entry 4987 (class 1259 OID 117375)
 -- Name: oauth_consents_active_user_client_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5867,7 +6077,7 @@ CREATE INDEX oauth_consents_active_user_client_idx ON auth.oauth_consents USING 
 
 
 --
--- TOC entry 4954 (class 1259 OID 117376)
+-- TOC entry 4992 (class 1259 OID 117376)
 -- Name: oauth_consents_user_order_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5875,7 +6085,7 @@ CREATE INDEX oauth_consents_user_order_idx ON auth.oauth_consents USING btree (u
 
 
 --
--- TOC entry 4822 (class 1259 OID 17484)
+-- TOC entry 4860 (class 1259 OID 17484)
 -- Name: one_time_tokens_relates_to_hash_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5883,7 +6093,7 @@ CREATE INDEX one_time_tokens_relates_to_hash_idx ON auth.one_time_tokens USING h
 
 
 --
--- TOC entry 4823 (class 1259 OID 17485)
+-- TOC entry 4861 (class 1259 OID 17485)
 -- Name: one_time_tokens_token_hash_hash_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5891,7 +6101,7 @@ CREATE INDEX one_time_tokens_token_hash_hash_idx ON auth.one_time_tokens USING h
 
 
 --
--- TOC entry 4824 (class 1259 OID 17486)
+-- TOC entry 4862 (class 1259 OID 17486)
 -- Name: one_time_tokens_user_id_token_type_key; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5899,7 +6109,7 @@ CREATE UNIQUE INDEX one_time_tokens_user_id_token_type_key ON auth.one_time_toke
 
 
 --
--- TOC entry 4863 (class 1259 OID 17487)
+-- TOC entry 4901 (class 1259 OID 17487)
 -- Name: reauthentication_token_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5907,7 +6117,7 @@ CREATE UNIQUE INDEX reauthentication_token_idx ON auth.users USING btree (reauth
 
 
 --
--- TOC entry 4864 (class 1259 OID 17488)
+-- TOC entry 4902 (class 1259 OID 17488)
 -- Name: recovery_token_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5915,7 +6125,7 @@ CREATE UNIQUE INDEX recovery_token_idx ON auth.users USING btree (recovery_token
 
 
 --
--- TOC entry 4825 (class 1259 OID 17489)
+-- TOC entry 4863 (class 1259 OID 17489)
 -- Name: refresh_tokens_instance_id_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5923,7 +6133,7 @@ CREATE INDEX refresh_tokens_instance_id_idx ON auth.refresh_tokens USING btree (
 
 
 --
--- TOC entry 4826 (class 1259 OID 17490)
+-- TOC entry 4864 (class 1259 OID 17490)
 -- Name: refresh_tokens_instance_id_user_id_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5931,7 +6141,7 @@ CREATE INDEX refresh_tokens_instance_id_user_id_idx ON auth.refresh_tokens USING
 
 
 --
--- TOC entry 4827 (class 1259 OID 17491)
+-- TOC entry 4865 (class 1259 OID 17491)
 -- Name: refresh_tokens_parent_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5939,7 +6149,7 @@ CREATE INDEX refresh_tokens_parent_idx ON auth.refresh_tokens USING btree (paren
 
 
 --
--- TOC entry 4830 (class 1259 OID 17492)
+-- TOC entry 4868 (class 1259 OID 17492)
 -- Name: refresh_tokens_session_id_revoked_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5947,7 +6157,7 @@ CREATE INDEX refresh_tokens_session_id_revoked_idx ON auth.refresh_tokens USING 
 
 
 --
--- TOC entry 4833 (class 1259 OID 17493)
+-- TOC entry 4871 (class 1259 OID 17493)
 -- Name: refresh_tokens_updated_at_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5955,7 +6165,7 @@ CREATE INDEX refresh_tokens_updated_at_idx ON auth.refresh_tokens USING btree (u
 
 
 --
--- TOC entry 4838 (class 1259 OID 17494)
+-- TOC entry 4876 (class 1259 OID 17494)
 -- Name: saml_providers_sso_provider_id_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5963,7 +6173,7 @@ CREATE INDEX saml_providers_sso_provider_id_idx ON auth.saml_providers USING btr
 
 
 --
--- TOC entry 4839 (class 1259 OID 17495)
+-- TOC entry 4877 (class 1259 OID 17495)
 -- Name: saml_relay_states_created_at_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5971,7 +6181,7 @@ CREATE INDEX saml_relay_states_created_at_idx ON auth.saml_relay_states USING bt
 
 
 --
--- TOC entry 4840 (class 1259 OID 17496)
+-- TOC entry 4878 (class 1259 OID 17496)
 -- Name: saml_relay_states_for_email_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5979,7 +6189,7 @@ CREATE INDEX saml_relay_states_for_email_idx ON auth.saml_relay_states USING btr
 
 
 --
--- TOC entry 4843 (class 1259 OID 17497)
+-- TOC entry 4881 (class 1259 OID 17497)
 -- Name: saml_relay_states_sso_provider_id_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5987,7 +6197,7 @@ CREATE INDEX saml_relay_states_sso_provider_id_idx ON auth.saml_relay_states USI
 
 
 --
--- TOC entry 4846 (class 1259 OID 17498)
+-- TOC entry 4884 (class 1259 OID 17498)
 -- Name: sessions_not_after_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -5995,7 +6205,7 @@ CREATE INDEX sessions_not_after_idx ON auth.sessions USING btree (not_after DESC
 
 
 --
--- TOC entry 4847 (class 1259 OID 117389)
+-- TOC entry 4885 (class 1259 OID 117389)
 -- Name: sessions_oauth_client_id_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -6003,7 +6213,7 @@ CREATE INDEX sessions_oauth_client_id_idx ON auth.sessions USING btree (oauth_cl
 
 
 --
--- TOC entry 4850 (class 1259 OID 17499)
+-- TOC entry 4888 (class 1259 OID 17499)
 -- Name: sessions_user_id_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -6011,7 +6221,7 @@ CREATE INDEX sessions_user_id_idx ON auth.sessions USING btree (user_id);
 
 
 --
--- TOC entry 4852 (class 1259 OID 17500)
+-- TOC entry 4890 (class 1259 OID 17500)
 -- Name: sso_domains_domain_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -6019,7 +6229,7 @@ CREATE UNIQUE INDEX sso_domains_domain_idx ON auth.sso_domains USING btree (lowe
 
 
 --
--- TOC entry 4855 (class 1259 OID 17501)
+-- TOC entry 4893 (class 1259 OID 17501)
 -- Name: sso_domains_sso_provider_id_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -6027,7 +6237,7 @@ CREATE INDEX sso_domains_sso_provider_id_idx ON auth.sso_domains USING btree (ss
 
 
 --
--- TOC entry 4858 (class 1259 OID 17502)
+-- TOC entry 4896 (class 1259 OID 17502)
 -- Name: sso_providers_resource_id_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -6035,7 +6245,7 @@ CREATE UNIQUE INDEX sso_providers_resource_id_idx ON auth.sso_providers USING bt
 
 
 --
--- TOC entry 4859 (class 1259 OID 56539)
+-- TOC entry 4897 (class 1259 OID 56539)
 -- Name: sso_providers_resource_id_pattern_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -6043,7 +6253,7 @@ CREATE INDEX sso_providers_resource_id_pattern_idx ON auth.sso_providers USING b
 
 
 --
--- TOC entry 4819 (class 1259 OID 17503)
+-- TOC entry 4857 (class 1259 OID 17503)
 -- Name: unique_phone_factor_per_user; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -6051,7 +6261,7 @@ CREATE UNIQUE INDEX unique_phone_factor_per_user ON auth.mfa_factors USING btree
 
 
 --
--- TOC entry 4851 (class 1259 OID 17504)
+-- TOC entry 4889 (class 1259 OID 17504)
 -- Name: user_id_created_at_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -6059,7 +6269,7 @@ CREATE INDEX user_id_created_at_idx ON auth.sessions USING btree (user_id, creat
 
 
 --
--- TOC entry 4865 (class 1259 OID 17505)
+-- TOC entry 4903 (class 1259 OID 17505)
 -- Name: users_email_partial_key; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -6067,8 +6277,8 @@ CREATE UNIQUE INDEX users_email_partial_key ON auth.users USING btree (email) WH
 
 
 --
--- TOC entry 5266 (class 0 OID 0)
--- Dependencies: 4865
+-- TOC entry 5324 (class 0 OID 0)
+-- Dependencies: 4903
 -- Name: INDEX users_email_partial_key; Type: COMMENT; Schema: auth; Owner: -
 --
 
@@ -6076,7 +6286,7 @@ COMMENT ON INDEX auth.users_email_partial_key IS 'Auth: A partial unique index t
 
 
 --
--- TOC entry 4866 (class 1259 OID 17506)
+-- TOC entry 4904 (class 1259 OID 17506)
 -- Name: users_instance_id_email_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -6084,7 +6294,7 @@ CREATE INDEX users_instance_id_email_idx ON auth.users USING btree (instance_id,
 
 
 --
--- TOC entry 4867 (class 1259 OID 17507)
+-- TOC entry 4905 (class 1259 OID 17507)
 -- Name: users_instance_id_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -6092,7 +6302,7 @@ CREATE INDEX users_instance_id_idx ON auth.users USING btree (instance_id);
 
 
 --
--- TOC entry 4868 (class 1259 OID 17508)
+-- TOC entry 4906 (class 1259 OID 17508)
 -- Name: users_is_anonymous_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -6100,7 +6310,7 @@ CREATE INDEX users_is_anonymous_idx ON auth.users USING btree (is_anonymous);
 
 
 --
--- TOC entry 4903 (class 1259 OID 391739)
+-- TOC entry 4941 (class 1259 OID 391739)
 -- Name: idx_ride_geom_z10; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6108,7 +6318,7 @@ CREATE INDEX idx_ride_geom_z10 ON public.ride USING gist (geom_z10);
 
 
 --
--- TOC entry 4904 (class 1259 OID 391740)
+-- TOC entry 4942 (class 1259 OID 391740)
 -- Name: idx_ride_geom_z14; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6116,7 +6326,15 @@ CREATE INDEX idx_ride_geom_z14 ON public.ride USING gist (geom_z14);
 
 
 --
--- TOC entry 4923 (class 1259 OID 70970)
+-- TOC entry 9998 (class 1259 OID 999998)
+-- Name: idx_ride_geom_geog; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_ride_geom_geog ON public.ride USING gist (geom_geog);
+
+
+--
+-- TOC entry 4961 (class 1259 OID 70970)
 -- Name: idx_trails_difficulty; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6124,7 +6342,7 @@ CREATE INDEX idx_trails_difficulty ON public.trails USING btree (difficulty);
 
 
 --
--- TOC entry 4924 (class 1259 OID 381719)
+-- TOC entry 4962 (class 1259 OID 381719)
 -- Name: idx_trails_geom; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6132,7 +6350,15 @@ CREATE INDEX idx_trails_geom ON public.trails USING gist (geom);
 
 
 --
--- TOC entry 4925 (class 1259 OID 70969)
+-- TOC entry 9999 (class 1259 OID 999999)
+-- Name: trails_geom_geog_gix; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX trails_geom_geog_gix ON public.trails USING gist (geom_geog);
+
+
+--
+-- TOC entry 4963 (class 1259 OID 70969)
 -- Name: idx_trails_geom_gist; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6140,7 +6366,7 @@ CREATE INDEX idx_trails_geom_gist ON public.trails USING gist (geom);
 
 
 --
--- TOC entry 4926 (class 1259 OID 336810)
+-- TOC entry 4964 (class 1259 OID 336810)
 -- Name: idx_trails_geom_z10; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6148,7 +6374,7 @@ CREATE INDEX idx_trails_geom_z10 ON public.trails USING gist (geom_z10);
 
 
 --
--- TOC entry 4927 (class 1259 OID 336811)
+-- TOC entry 4965 (class 1259 OID 336811)
 -- Name: idx_trails_geom_z14; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6156,7 +6382,7 @@ CREATE INDEX idx_trails_geom_z14 ON public.trails USING gist (geom_z14);
 
 
 --
--- TOC entry 4928 (class 1259 OID 70971)
+-- TOC entry 4966 (class 1259 OID 70971)
 -- Name: idx_trails_style; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6164,7 +6390,7 @@ CREATE INDEX idx_trails_style ON public.trails USING btree (style);
 
 
 --
--- TOC entry 4873 (class 1259 OID 169910)
+-- TOC entry 4911 (class 1259 OID 169910)
 -- Name: idx_users_fullname; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6172,7 +6398,7 @@ CREATE INDEX idx_users_fullname ON public.users USING gin (fullname public.gin_t
 
 
 --
--- TOC entry 4881 (class 1259 OID 17509)
+-- TOC entry 4919 (class 1259 OID 17509)
 -- Name: ix_realtime_subscription_entity; Type: INDEX; Schema: realtime; Owner: -
 --
 
@@ -6180,7 +6406,7 @@ CREATE INDEX ix_realtime_subscription_entity ON realtime.subscription USING btre
 
 
 --
--- TOC entry 4876 (class 1259 OID 104535)
+-- TOC entry 4914 (class 1259 OID 104535)
 -- Name: messages_inserted_at_topic_index; Type: INDEX; Schema: realtime; Owner: -
 --
 
@@ -6188,7 +6414,7 @@ CREATE INDEX messages_inserted_at_topic_index ON ONLY realtime.messages USING bt
 
 
 --
--- TOC entry 4884 (class 1259 OID 395061)
+-- TOC entry 4922 (class 1259 OID 395061)
 -- Name: subscription_subscription_id_entity_filters_action_filter_key; Type: INDEX; Schema: realtime; Owner: -
 --
 
@@ -6196,7 +6422,7 @@ CREATE UNIQUE INDEX subscription_subscription_id_entity_filters_action_filter_ke
 
 
 --
--- TOC entry 4885 (class 1259 OID 17511)
+-- TOC entry 4923 (class 1259 OID 17511)
 -- Name: bname; Type: INDEX; Schema: storage; Owner: -
 --
 
@@ -6204,7 +6430,7 @@ CREATE UNIQUE INDEX bname ON storage.buckets USING btree (name);
 
 
 --
--- TOC entry 4892 (class 1259 OID 17512)
+-- TOC entry 4930 (class 1259 OID 17512)
 -- Name: bucketid_objname; Type: INDEX; Schema: storage; Owner: -
 --
 
@@ -6212,7 +6438,7 @@ CREATE UNIQUE INDEX bucketid_objname ON storage.objects USING btree (bucket_id, 
 
 
 --
--- TOC entry 4935 (class 1259 OID 144713)
+-- TOC entry 4973 (class 1259 OID 144713)
 -- Name: buckets_analytics_unique_name_idx; Type: INDEX; Schema: storage; Owner: -
 --
 
@@ -6220,7 +6446,7 @@ CREATE UNIQUE INDEX buckets_analytics_unique_name_idx ON storage.buckets_analyti
 
 
 --
--- TOC entry 4898 (class 1259 OID 17513)
+-- TOC entry 4936 (class 1259 OID 17513)
 -- Name: idx_multipart_uploads_list; Type: INDEX; Schema: storage; Owner: -
 --
 
@@ -6228,7 +6454,7 @@ CREATE INDEX idx_multipart_uploads_list ON storage.s3_multipart_uploads USING bt
 
 
 --
--- TOC entry 4893 (class 1259 OID 17514)
+-- TOC entry 4931 (class 1259 OID 17514)
 -- Name: idx_objects_bucket_id_name; Type: INDEX; Schema: storage; Owner: -
 --
 
@@ -6236,7 +6462,7 @@ CREATE INDEX idx_objects_bucket_id_name ON storage.objects USING btree (bucket_i
 
 
 --
--- TOC entry 4894 (class 1259 OID 402851)
+-- TOC entry 4932 (class 1259 OID 402851)
 -- Name: idx_objects_bucket_id_name_lower; Type: INDEX; Schema: storage; Owner: -
 --
 
@@ -6244,7 +6470,7 @@ CREATE INDEX idx_objects_bucket_id_name_lower ON storage.objects USING btree (bu
 
 
 --
--- TOC entry 4895 (class 1259 OID 17515)
+-- TOC entry 4933 (class 1259 OID 17515)
 -- Name: name_prefix_search; Type: INDEX; Schema: storage; Owner: -
 --
 
@@ -6252,7 +6478,7 @@ CREATE INDEX name_prefix_search ON storage.objects USING btree (name text_patter
 
 
 --
--- TOC entry 4959 (class 1259 OID 144704)
+-- TOC entry 4997 (class 1259 OID 144704)
 -- Name: vector_indexes_name_bucket_id_idx; Type: INDEX; Schema: storage; Owner: -
 --
 
@@ -6260,7 +6486,15 @@ CREATE UNIQUE INDEX vector_indexes_name_bucket_id_idx ON storage.vector_indexes 
 
 
 --
--- TOC entry 5014 (class 2620 OID 399524)
+-- TOC entry 5073 (class 2620 OID 420257)
+-- Name: rides_at_trails increment_trail_stats_trigger; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER increment_trail_stats_trigger AFTER INSERT ON public.rides_at_trails FOR EACH ROW EXECUTE FUNCTION public.increment_trail_stats_fn();
+
+
+--
+-- TOC entry 5071 (class 2620 OID 399524)
 -- Name: ride_data ride_data_geometry_trigger; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -6268,15 +6502,17 @@ CREATE TRIGGER ride_data_geometry_trigger AFTER INSERT ON public.ride_data FOR E
 
 
 --
--- TOC entry 5015 (class 2620 OID 399521)
+-- TOC entry 5072 (class 2620 OID 399521)
 -- Name: trails trail_geom_trigger; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER trail_geom_trigger BEFORE INSERT OR UPDATE OF coordinates ON public.trails FOR EACH ROW EXECUTE FUNCTION public.sync_trail_geom_from_coordinates();
 
+CREATE TRIGGER update_trail_geom_geog_trigger BEFORE INSERT OR UPDATE ON public.trails FOR EACH ROW EXECUTE FUNCTION public.update_trail_geom_geog();
+
 
 --
--- TOC entry 5009 (class 2620 OID 17516)
+-- TOC entry 5066 (class 2620 OID 17516)
 -- Name: subscription tr_check_filters; Type: TRIGGER; Schema: realtime; Owner: -
 --
 
@@ -6284,7 +6520,7 @@ CREATE TRIGGER tr_check_filters BEFORE INSERT OR UPDATE ON realtime.subscription
 
 
 --
--- TOC entry 5010 (class 2620 OID 62336)
+-- TOC entry 5067 (class 2620 OID 62336)
 -- Name: buckets enforce_bucket_name_length_trigger; Type: TRIGGER; Schema: storage; Owner: -
 --
 
@@ -6292,7 +6528,7 @@ CREATE TRIGGER enforce_bucket_name_length_trigger BEFORE INSERT OR UPDATE OF nam
 
 
 --
--- TOC entry 5011 (class 2620 OID 402853)
+-- TOC entry 5068 (class 2620 OID 402853)
 -- Name: buckets protect_buckets_delete; Type: TRIGGER; Schema: storage; Owner: -
 --
 
@@ -6300,7 +6536,7 @@ CREATE TRIGGER protect_buckets_delete BEFORE DELETE ON storage.buckets FOR EACH 
 
 
 --
--- TOC entry 5012 (class 2620 OID 402854)
+-- TOC entry 5069 (class 2620 OID 402854)
 -- Name: objects protect_objects_delete; Type: TRIGGER; Schema: storage; Owner: -
 --
 
@@ -6308,7 +6544,7 @@ CREATE TRIGGER protect_objects_delete BEFORE DELETE ON storage.objects FOR EACH 
 
 
 --
--- TOC entry 5013 (class 2620 OID 17517)
+-- TOC entry 5070 (class 2620 OID 17517)
 -- Name: objects update_objects_updated_at; Type: TRIGGER; Schema: storage; Owner: -
 --
 
@@ -6316,7 +6552,7 @@ CREATE TRIGGER update_objects_updated_at BEFORE UPDATE ON storage.objects FOR EA
 
 
 --
--- TOC entry 4975 (class 2606 OID 17518)
+-- TOC entry 5027 (class 2606 OID 17518)
 -- Name: identities identities_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -6325,7 +6561,7 @@ ALTER TABLE ONLY auth.identities
 
 
 --
--- TOC entry 4976 (class 2606 OID 17523)
+-- TOC entry 5028 (class 2606 OID 17523)
 -- Name: mfa_amr_claims mfa_amr_claims_session_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -6334,7 +6570,7 @@ ALTER TABLE ONLY auth.mfa_amr_claims
 
 
 --
--- TOC entry 4977 (class 2606 OID 17528)
+-- TOC entry 5029 (class 2606 OID 17528)
 -- Name: mfa_challenges mfa_challenges_auth_factor_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -6343,7 +6579,7 @@ ALTER TABLE ONLY auth.mfa_challenges
 
 
 --
--- TOC entry 4978 (class 2606 OID 17533)
+-- TOC entry 5030 (class 2606 OID 17533)
 -- Name: mfa_factors mfa_factors_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -6352,7 +6588,7 @@ ALTER TABLE ONLY auth.mfa_factors
 
 
 --
--- TOC entry 5000 (class 2606 OID 117341)
+-- TOC entry 5052 (class 2606 OID 117341)
 -- Name: oauth_authorizations oauth_authorizations_client_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -6361,7 +6597,7 @@ ALTER TABLE ONLY auth.oauth_authorizations
 
 
 --
--- TOC entry 5001 (class 2606 OID 117346)
+-- TOC entry 5053 (class 2606 OID 117346)
 -- Name: oauth_authorizations oauth_authorizations_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -6370,7 +6606,7 @@ ALTER TABLE ONLY auth.oauth_authorizations
 
 
 --
--- TOC entry 5002 (class 2606 OID 117370)
+-- TOC entry 5054 (class 2606 OID 117370)
 -- Name: oauth_consents oauth_consents_client_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -6379,7 +6615,7 @@ ALTER TABLE ONLY auth.oauth_consents
 
 
 --
--- TOC entry 5003 (class 2606 OID 117365)
+-- TOC entry 5055 (class 2606 OID 117365)
 -- Name: oauth_consents oauth_consents_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -6388,7 +6624,7 @@ ALTER TABLE ONLY auth.oauth_consents
 
 
 --
--- TOC entry 4979 (class 2606 OID 17538)
+-- TOC entry 5031 (class 2606 OID 17538)
 -- Name: one_time_tokens one_time_tokens_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -6397,7 +6633,7 @@ ALTER TABLE ONLY auth.one_time_tokens
 
 
 --
--- TOC entry 4980 (class 2606 OID 17543)
+-- TOC entry 5032 (class 2606 OID 17543)
 -- Name: refresh_tokens refresh_tokens_session_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -6406,7 +6642,7 @@ ALTER TABLE ONLY auth.refresh_tokens
 
 
 --
--- TOC entry 4981 (class 2606 OID 17548)
+-- TOC entry 5033 (class 2606 OID 17548)
 -- Name: saml_providers saml_providers_sso_provider_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -6415,7 +6651,7 @@ ALTER TABLE ONLY auth.saml_providers
 
 
 --
--- TOC entry 4982 (class 2606 OID 17553)
+-- TOC entry 5034 (class 2606 OID 17553)
 -- Name: saml_relay_states saml_relay_states_flow_state_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -6424,7 +6660,7 @@ ALTER TABLE ONLY auth.saml_relay_states
 
 
 --
--- TOC entry 4983 (class 2606 OID 17558)
+-- TOC entry 5035 (class 2606 OID 17558)
 -- Name: saml_relay_states saml_relay_states_sso_provider_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -6433,7 +6669,7 @@ ALTER TABLE ONLY auth.saml_relay_states
 
 
 --
--- TOC entry 4984 (class 2606 OID 117384)
+-- TOC entry 5036 (class 2606 OID 117384)
 -- Name: sessions sessions_oauth_client_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -6442,7 +6678,7 @@ ALTER TABLE ONLY auth.sessions
 
 
 --
--- TOC entry 4985 (class 2606 OID 17563)
+-- TOC entry 5037 (class 2606 OID 17563)
 -- Name: sessions sessions_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -6451,7 +6687,7 @@ ALTER TABLE ONLY auth.sessions
 
 
 --
--- TOC entry 4986 (class 2606 OID 17568)
+-- TOC entry 5038 (class 2606 OID 17568)
 -- Name: sso_domains sso_domains_sso_provider_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -6460,7 +6696,25 @@ ALTER TABLE ONLY auth.sso_domains
 
 
 --
--- TOC entry 5004 (class 2606 OID 420215)
+-- TOC entry 5063 (class 2606 OID 424726)
+-- Name: answers answers_question_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.answers
+    ADD CONSTRAINT answers_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.questions(id) ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5064 (class 2606 OID 424721)
+-- Name: answers answers_response_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.answers
+    ADD CONSTRAINT answers_response_id_fkey FOREIGN KEY (response_id) REFERENCES public.questionnaire_responses(id) ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5056 (class 2606 OID 420215)
 -- Name: comments comments_ride_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6469,7 +6723,7 @@ ALTER TABLE ONLY public.comments
 
 
 --
--- TOC entry 5005 (class 2606 OID 418878)
+-- TOC entry 5057 (class 2606 OID 418878)
 -- Name: comments comments_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6478,7 +6732,7 @@ ALTER TABLE ONLY public.comments
 
 
 --
--- TOC entry 4992 (class 2606 OID 418883)
+-- TOC entry 5044 (class 2606 OID 418883)
 -- Name: follows follows_follows_user_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6487,7 +6741,7 @@ ALTER TABLE ONLY public.follows
 
 
 --
--- TOC entry 4993 (class 2606 OID 418888)
+-- TOC entry 5045 (class 2606 OID 418888)
 -- Name: follows follows_user_being_followed_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6496,7 +6750,7 @@ ALTER TABLE ONLY public.follows
 
 
 --
--- TOC entry 4994 (class 2606 OID 418893)
+-- TOC entry 5046 (class 2606 OID 418893)
 -- Name: likes likes_liked_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6505,7 +6759,7 @@ ALTER TABLE ONLY public.likes
 
 
 --
--- TOC entry 4995 (class 2606 OID 420220)
+-- TOC entry 5047 (class 2606 OID 420220)
 -- Name: likes likes_ride_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6514,7 +6768,7 @@ ALTER TABLE ONLY public.likes
 
 
 --
--- TOC entry 5008 (class 2606 OID 418947)
+-- TOC entry 5060 (class 2606 OID 418947)
 -- Name: notifications notifications_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6523,7 +6777,34 @@ ALTER TABLE ONLY public.notifications
 
 
 --
--- TOC entry 4996 (class 2606 OID 420210)
+-- TOC entry 5062 (class 2606 OID 424707)
+-- Name: questionnaire_responses questionnaire_responses_questionnaire_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.questionnaire_responses
+    ADD CONSTRAINT questionnaire_responses_questionnaire_id_fkey FOREIGN KEY (questionnaire_id) REFERENCES public.questionnaires(id) ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5065 (class 2606 OID 426958)
+-- Name: questionnaire_sends questionnaire_sends_questionnaire_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.questionnaire_sends
+    ADD CONSTRAINT questionnaire_sends_questionnaire_id_fkey FOREIGN KEY (questionnaire_id) REFERENCES public.questionnaires(id) ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5061 (class 2606 OID 424693)
+-- Name: questions questions_questionnaire_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.questions
+    ADD CONSTRAINT questions_questionnaire_id_fkey FOREIGN KEY (questionnaire_id) REFERENCES public.questionnaires(id) ON DELETE CASCADE;
+
+
+--
+-- TOC entry 5048 (class 2606 OID 420210)
 -- Name: ride_data ride_data_ride_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6532,7 +6813,7 @@ ALTER TABLE ONLY public.ride_data
 
 
 --
--- TOC entry 4991 (class 2606 OID 418898)
+-- TOC entry 5043 (class 2606 OID 418898)
 -- Name: ride ride_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6541,7 +6822,7 @@ ALTER TABLE ONLY public.ride
 
 
 --
--- TOC entry 4998 (class 2606 OID 420225)
+-- TOC entry 5050 (class 2606 OID 420225)
 -- Name: rides_at_trails rides_at_trails_ride_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6550,7 +6831,7 @@ ALTER TABLE ONLY public.rides_at_trails
 
 
 --
--- TOC entry 4999 (class 2606 OID 109072)
+-- TOC entry 5051 (class 2606 OID 109072)
 -- Name: rides_at_trails rides_at_trails_trail_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6559,7 +6840,7 @@ ALTER TABLE ONLY public.rides_at_trails
 
 
 --
--- TOC entry 4997 (class 2606 OID 418903)
+-- TOC entry 5049 (class 2606 OID 418903)
 -- Name: trails trails_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6568,7 +6849,7 @@ ALTER TABLE ONLY public.trails
 
 
 --
--- TOC entry 5007 (class 2606 OID 418932)
+-- TOC entry 5059 (class 2606 OID 418932)
 -- Name: user_push_tokens user_push_tokens_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6577,7 +6858,7 @@ ALTER TABLE ONLY public.user_push_tokens
 
 
 --
--- TOC entry 4987 (class 2606 OID 17573)
+-- TOC entry 5039 (class 2606 OID 17573)
 -- Name: objects objects_bucketId_fkey; Type: FK CONSTRAINT; Schema: storage; Owner: -
 --
 
@@ -6586,7 +6867,7 @@ ALTER TABLE ONLY storage.objects
 
 
 --
--- TOC entry 4988 (class 2606 OID 17578)
+-- TOC entry 5040 (class 2606 OID 17578)
 -- Name: s3_multipart_uploads s3_multipart_uploads_bucket_id_fkey; Type: FK CONSTRAINT; Schema: storage; Owner: -
 --
 
@@ -6595,7 +6876,7 @@ ALTER TABLE ONLY storage.s3_multipart_uploads
 
 
 --
--- TOC entry 4989 (class 2606 OID 17583)
+-- TOC entry 5041 (class 2606 OID 17583)
 -- Name: s3_multipart_uploads_parts s3_multipart_uploads_parts_bucket_id_fkey; Type: FK CONSTRAINT; Schema: storage; Owner: -
 --
 
@@ -6604,7 +6885,7 @@ ALTER TABLE ONLY storage.s3_multipart_uploads_parts
 
 
 --
--- TOC entry 4990 (class 2606 OID 17588)
+-- TOC entry 5042 (class 2606 OID 17588)
 -- Name: s3_multipart_uploads_parts s3_multipart_uploads_parts_upload_id_fkey; Type: FK CONSTRAINT; Schema: storage; Owner: -
 --
 
@@ -6613,7 +6894,7 @@ ALTER TABLE ONLY storage.s3_multipart_uploads_parts
 
 
 --
--- TOC entry 5006 (class 2606 OID 144699)
+-- TOC entry 5058 (class 2606 OID 144699)
 -- Name: vector_indexes vector_indexes_bucket_id_fkey; Type: FK CONSTRAINT; Schema: storage; Owner: -
 --
 
@@ -6622,7 +6903,7 @@ ALTER TABLE ONLY storage.vector_indexes
 
 
 --
--- TOC entry 5169 (class 0 OID 17242)
+-- TOC entry 5227 (class 0 OID 17242)
 -- Dependencies: 359
 -- Name: audit_log_entries; Type: ROW SECURITY; Schema: auth; Owner: -
 --
@@ -6630,7 +6911,7 @@ ALTER TABLE ONLY storage.vector_indexes
 ALTER TABLE auth.audit_log_entries ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5170 (class 0 OID 17248)
+-- TOC entry 5228 (class 0 OID 17248)
 -- Dependencies: 360
 -- Name: flow_state; Type: ROW SECURITY; Schema: auth; Owner: -
 --
@@ -6638,7 +6919,7 @@ ALTER TABLE auth.audit_log_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth.flow_state ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5171 (class 0 OID 17253)
+-- TOC entry 5229 (class 0 OID 17253)
 -- Dependencies: 361
 -- Name: identities; Type: ROW SECURITY; Schema: auth; Owner: -
 --
@@ -6646,7 +6927,7 @@ ALTER TABLE auth.flow_state ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth.identities ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5172 (class 0 OID 17260)
+-- TOC entry 5230 (class 0 OID 17260)
 -- Dependencies: 362
 -- Name: instances; Type: ROW SECURITY; Schema: auth; Owner: -
 --
@@ -6654,7 +6935,7 @@ ALTER TABLE auth.identities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth.instances ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5173 (class 0 OID 17265)
+-- TOC entry 5231 (class 0 OID 17265)
 -- Dependencies: 363
 -- Name: mfa_amr_claims; Type: ROW SECURITY; Schema: auth; Owner: -
 --
@@ -6662,7 +6943,7 @@ ALTER TABLE auth.instances ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth.mfa_amr_claims ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5174 (class 0 OID 17270)
+-- TOC entry 5232 (class 0 OID 17270)
 -- Dependencies: 364
 -- Name: mfa_challenges; Type: ROW SECURITY; Schema: auth; Owner: -
 --
@@ -6670,7 +6951,7 @@ ALTER TABLE auth.mfa_amr_claims ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth.mfa_challenges ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5175 (class 0 OID 17275)
+-- TOC entry 5233 (class 0 OID 17275)
 -- Dependencies: 365
 -- Name: mfa_factors; Type: ROW SECURITY; Schema: auth; Owner: -
 --
@@ -6678,7 +6959,7 @@ ALTER TABLE auth.mfa_challenges ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth.mfa_factors ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5176 (class 0 OID 17280)
+-- TOC entry 5234 (class 0 OID 17280)
 -- Dependencies: 366
 -- Name: one_time_tokens; Type: ROW SECURITY; Schema: auth; Owner: -
 --
@@ -6686,7 +6967,7 @@ ALTER TABLE auth.mfa_factors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth.one_time_tokens ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5177 (class 0 OID 17288)
+-- TOC entry 5235 (class 0 OID 17288)
 -- Dependencies: 367
 -- Name: refresh_tokens; Type: ROW SECURITY; Schema: auth; Owner: -
 --
@@ -6694,7 +6975,7 @@ ALTER TABLE auth.one_time_tokens ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth.refresh_tokens ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5178 (class 0 OID 17294)
+-- TOC entry 5236 (class 0 OID 17294)
 -- Dependencies: 369
 -- Name: saml_providers; Type: ROW SECURITY; Schema: auth; Owner: -
 --
@@ -6702,7 +6983,7 @@ ALTER TABLE auth.refresh_tokens ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth.saml_providers ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5179 (class 0 OID 17302)
+-- TOC entry 5237 (class 0 OID 17302)
 -- Dependencies: 370
 -- Name: saml_relay_states; Type: ROW SECURITY; Schema: auth; Owner: -
 --
@@ -6710,7 +6991,7 @@ ALTER TABLE auth.saml_providers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth.saml_relay_states ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5180 (class 0 OID 17308)
+-- TOC entry 5238 (class 0 OID 17308)
 -- Dependencies: 371
 -- Name: schema_migrations; Type: ROW SECURITY; Schema: auth; Owner: -
 --
@@ -6718,7 +6999,7 @@ ALTER TABLE auth.saml_relay_states ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth.schema_migrations ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5181 (class 0 OID 17311)
+-- TOC entry 5239 (class 0 OID 17311)
 -- Dependencies: 372
 -- Name: sessions; Type: ROW SECURITY; Schema: auth; Owner: -
 --
@@ -6726,7 +7007,7 @@ ALTER TABLE auth.schema_migrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth.sessions ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5182 (class 0 OID 17316)
+-- TOC entry 5240 (class 0 OID 17316)
 -- Dependencies: 373
 -- Name: sso_domains; Type: ROW SECURITY; Schema: auth; Owner: -
 --
@@ -6734,7 +7015,7 @@ ALTER TABLE auth.sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth.sso_domains ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5183 (class 0 OID 17322)
+-- TOC entry 5241 (class 0 OID 17322)
 -- Dependencies: 374
 -- Name: sso_providers; Type: ROW SECURITY; Schema: auth; Owner: -
 --
@@ -6742,7 +7023,7 @@ ALTER TABLE auth.sso_domains ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth.sso_providers ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5184 (class 0 OID 17328)
+-- TOC entry 5242 (class 0 OID 17328)
 -- Dependencies: 375
 -- Name: users; Type: ROW SECURITY; Schema: auth; Owner: -
 --
@@ -6750,7 +7031,7 @@ ALTER TABLE auth.sso_providers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth.users ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5185 (class 0 OID 17349)
+-- TOC entry 5243 (class 0 OID 17349)
 -- Dependencies: 377
 -- Name: messages; Type: ROW SECURITY; Schema: realtime; Owner: -
 --
@@ -6758,7 +7039,7 @@ ALTER TABLE auth.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE realtime.messages ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5196 (class 3256 OID 45495)
+-- TOC entry 5253 (class 3256 OID 45495)
 -- Name: objects allow everything to ride-images u2dcz1_0; Type: POLICY; Schema: storage; Owner: -
 --
 
@@ -6766,7 +7047,7 @@ CREATE POLICY "allow everything to ride-images u2dcz1_0" ON storage.objects FOR 
 
 
 --
--- TOC entry 5194 (class 3256 OID 45493)
+-- TOC entry 5255 (class 3256 OID 45493)
 -- Name: objects allow everything to ride-images u2dcz1_1; Type: POLICY; Schema: storage; Owner: -
 --
 
@@ -6774,7 +7055,7 @@ CREATE POLICY "allow everything to ride-images u2dcz1_1" ON storage.objects FOR 
 
 
 --
--- TOC entry 5197 (class 3256 OID 45496)
+-- TOC entry 5252 (class 3256 OID 45496)
 -- Name: objects allow everything to ride-images u2dcz1_2; Type: POLICY; Schema: storage; Owner: -
 --
 
@@ -6782,7 +7063,7 @@ CREATE POLICY "allow everything to ride-images u2dcz1_2" ON storage.objects FOR 
 
 
 --
--- TOC entry 5195 (class 3256 OID 45494)
+-- TOC entry 5254 (class 3256 OID 45494)
 -- Name: objects allow everything to ride-images u2dcz1_3; Type: POLICY; Schema: storage; Owner: -
 --
 
@@ -6790,7 +7071,7 @@ CREATE POLICY "allow everything to ride-images u2dcz1_3" ON storage.objects FOR 
 
 
 --
--- TOC entry 5186 (class 0 OID 17368)
+-- TOC entry 5244 (class 0 OID 17368)
 -- Dependencies: 381
 -- Name: buckets; Type: ROW SECURITY; Schema: storage; Owner: -
 --
@@ -6798,7 +7079,7 @@ CREATE POLICY "allow everything to ride-images u2dcz1_3" ON storage.objects FOR 
 ALTER TABLE storage.buckets ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5191 (class 0 OID 62344)
+-- TOC entry 5249 (class 0 OID 62344)
 -- Dependencies: 393
 -- Name: buckets_analytics; Type: ROW SECURITY; Schema: storage; Owner: -
 --
@@ -6806,7 +7087,7 @@ ALTER TABLE storage.buckets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE storage.buckets_analytics ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5192 (class 0 OID 144679)
+-- TOC entry 5250 (class 0 OID 144679)
 -- Dependencies: 403
 -- Name: buckets_vectors; Type: ROW SECURITY; Schema: storage; Owner: -
 --
@@ -6814,7 +7095,7 @@ ALTER TABLE storage.buckets_analytics ENABLE ROW LEVEL SECURITY;
 ALTER TABLE storage.buckets_vectors ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5187 (class 0 OID 17377)
+-- TOC entry 5245 (class 0 OID 17377)
 -- Dependencies: 382
 -- Name: migrations; Type: ROW SECURITY; Schema: storage; Owner: -
 --
@@ -6822,7 +7103,7 @@ ALTER TABLE storage.buckets_vectors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE storage.migrations ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5188 (class 0 OID 17381)
+-- TOC entry 5246 (class 0 OID 17381)
 -- Dependencies: 383
 -- Name: objects; Type: ROW SECURITY; Schema: storage; Owner: -
 --
@@ -6830,7 +7111,7 @@ ALTER TABLE storage.migrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5189 (class 0 OID 17391)
+-- TOC entry 5247 (class 0 OID 17391)
 -- Dependencies: 384
 -- Name: s3_multipart_uploads; Type: ROW SECURITY; Schema: storage; Owner: -
 --
@@ -6838,7 +7119,7 @@ ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE storage.s3_multipart_uploads ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5190 (class 0 OID 17398)
+-- TOC entry 5248 (class 0 OID 17398)
 -- Dependencies: 385
 -- Name: s3_multipart_uploads_parts; Type: ROW SECURITY; Schema: storage; Owner: -
 --
@@ -6846,7 +7127,7 @@ ALTER TABLE storage.s3_multipart_uploads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE storage.s3_multipart_uploads_parts ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5193 (class 0 OID 144689)
+-- TOC entry 5251 (class 0 OID 144689)
 -- Dependencies: 404
 -- Name: vector_indexes; Type: ROW SECURITY; Schema: storage; Owner: -
 --
@@ -6854,7 +7135,7 @@ ALTER TABLE storage.s3_multipart_uploads_parts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE storage.vector_indexes ENABLE ROW LEVEL SECURITY;
 
 --
--- TOC entry 5198 (class 6104 OID 17593)
+-- TOC entry 5256 (class 6104 OID 17593)
 -- Name: supabase_realtime; Type: PUBLICATION; Schema: -; Owner: -
 --
 
@@ -6862,7 +7143,7 @@ CREATE PUBLICATION supabase_realtime WITH (publish = 'insert, update, delete, tr
 
 
 --
--- TOC entry 4647 (class 3466 OID 17635)
+-- TOC entry 4669 (class 3466 OID 17635)
 -- Name: issue_graphql_placeholder; Type: EVENT TRIGGER; Schema: -; Owner: -
 --
 
@@ -6872,7 +7153,7 @@ CREATE EVENT TRIGGER issue_graphql_placeholder ON sql_drop
 
 
 --
--- TOC entry 4652 (class 3466 OID 17678)
+-- TOC entry 4674 (class 3466 OID 17678)
 -- Name: issue_pg_cron_access; Type: EVENT TRIGGER; Schema: -; Owner: -
 --
 
@@ -6882,17 +7163,17 @@ CREATE EVENT TRIGGER issue_pg_cron_access ON ddl_command_end
 
 
 --
--- TOC entry 4646 (class 3466 OID 17634)
+-- TOC entry 4668 (class 3466 OID 17634)
 -- Name: issue_pg_graphql_access; Type: EVENT TRIGGER; Schema: -; Owner: -
 --
 
 CREATE EVENT TRIGGER issue_pg_graphql_access ON ddl_command_end
-         WHEN TAG IN ('CREATE FUNCTION')
+         WHEN TAG IN ('CREATE OR REPLACE FUNCTION')
    EXECUTE FUNCTION extensions.grant_pg_graphql_access();
 
 
 --
--- TOC entry 4653 (class 3466 OID 17679)
+-- TOC entry 4675 (class 3466 OID 17679)
 -- Name: issue_pg_net_access; Type: EVENT TRIGGER; Schema: -; Owner: -
 --
 
@@ -6902,7 +7183,7 @@ CREATE EVENT TRIGGER issue_pg_net_access ON ddl_command_end
 
 
 --
--- TOC entry 4648 (class 3466 OID 17636)
+-- TOC entry 4670 (class 3466 OID 17636)
 -- Name: pgrst_ddl_watch; Type: EVENT TRIGGER; Schema: -; Owner: -
 --
 
@@ -6911,7 +7192,7 @@ CREATE EVENT TRIGGER pgrst_ddl_watch ON ddl_command_end
 
 
 --
--- TOC entry 4649 (class 3466 OID 17637)
+-- TOC entry 4671 (class 3466 OID 17637)
 -- Name: pgrst_drop_watch; Type: EVENT TRIGGER; Schema: -; Owner: -
 --
 
@@ -6919,19 +7200,11 @@ CREATE EVENT TRIGGER pgrst_drop_watch ON sql_drop
    EXECUTE FUNCTION extensions.pgrst_drop_watch();
 
 
--- Completed on 2026-02-22 13:53:08 CST
-
---
--- TOC entry 9999 (class 2620 OID 0)
--- Name: rides_at_trails increment_trail_stats_trigger; Type: TRIGGER; Schema: public; Owner: -
---
-
-CREATE TRIGGER increment_trail_stats_trigger AFTER INSERT ON public.rides_at_trails FOR EACH ROW EXECUTE FUNCTION public.increment_trail_stats_fn();
-
+-- Completed on 2026-03-04 20:12:05 CST
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict bP6Q9wUBHAOXqFQ51xiMv46NA8Br7Xv2AGpyEGq4xjnPNQ90w8oK5TkZ4c7LcTz
+\unrestrict VQR3ug3iMpHw3i0Y6c1X8zGY428DACMiZ76mudPhLPPUBdHL2VLH6XUnSBCO8R7
 

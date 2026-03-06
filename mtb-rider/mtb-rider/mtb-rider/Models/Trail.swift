@@ -15,6 +15,9 @@ struct Trail: Codable, Identifiable {
     let riddenBy: [UUID]
     let ridesAtTrail: [RideAtTrail]?
     let rideCount: Int
+    var averageRating: Double?
+    var averageDifficulty: String?
+    var imageUrls: [String]?
     let mapRect: MKMapRect
 
     enum CodingKeys: String, CodingKey {
@@ -30,6 +33,9 @@ struct Trail: Codable, Identifiable {
         case riddenBy = "ridden_by"
         case ridesAtTrail = "rides_at_trail"
         case rideCount = "ride_count"
+        case averageRating = "average_rating"
+        case averageDifficulty = "average_difficulty"
+        case imageUrls = "image_urls"
     }
 
     // Custom decoder to handle coordinates that come as either string or array
@@ -82,6 +88,9 @@ struct Trail: Codable, Identifiable {
         self.riddenBy = try container.decodeIfPresent([UUID].self, forKey: .riddenBy) ?? []
         self.ridesAtTrail = try container.decodeIfPresent([RideAtTrail].self, forKey: .ridesAtTrail)
         self.rideCount = try container.decodeIfPresent(Int.self, forKey: .rideCount) ?? 0
+        self.averageRating = try container.decodeIfPresent(Double.self, forKey: .averageRating)
+        self.averageDifficulty = try container.decodeIfPresent(String.self, forKey: .averageDifficulty)
+        self.imageUrls = try container.decodeIfPresent([String].self, forKey: .imageUrls)
         // Handle coordinates that can be either string or array
         if let coordinatesString = try? container.decode(String.self, forKey: .coordinates) {
             // Try to parse JSON string into coordinate array
@@ -116,7 +125,10 @@ struct Trail: Codable, Identifiable {
         coordinates: [[Double]],
         riddenBy: [UUID] = [],
         ridesAtTrail: [RideAtTrail]? = nil,
-        rideCount: Int = 0
+        rideCount: Int = 0,
+        averageRating: Double? = nil,
+        averageDifficulty: String? = nil,
+        imageUrls: [String]? = nil
     ) {
         self.id = id
         self.createdAt = createdAt
@@ -130,6 +142,9 @@ struct Trail: Codable, Identifiable {
         self.riddenBy = riddenBy
         self.ridesAtTrail = ridesAtTrail
         self.rideCount = rideCount
+        self.averageRating = averageRating
+        self.averageDifficulty = averageDifficulty
+        self.imageUrls = imageUrls
         self.mapRect = Self.computeMapRect(from: coordinates)
     }
     

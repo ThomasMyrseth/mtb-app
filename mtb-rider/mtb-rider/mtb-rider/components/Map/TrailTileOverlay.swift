@@ -33,7 +33,7 @@ class TrailTileOverlay: MKTileOverlay {
         super.init(urlTemplate: template)
 
         // Configure tile overlay properties
-        self.minimumZ = 8   // Don't show tiles below zoom 8
+        self.minimumZ = 6   // Don't show tiles below zoom 1
         self.maximumZ = 18  // Don't show tiles above zoom 18
         self.canReplaceMapContent = false  // Overlay on top of base map
         self.tileSize = CGSize(width: 256, height: 256)

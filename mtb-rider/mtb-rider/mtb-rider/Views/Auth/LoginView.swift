@@ -16,7 +16,6 @@ struct LoginView: View {
         if let error = error {
             print("Apple sign-in failed:", error)
             // show alert / toast / error UI here
-            alertMessage("sign in failed with error: \(error.localizedDescription)")
             return
         }
 

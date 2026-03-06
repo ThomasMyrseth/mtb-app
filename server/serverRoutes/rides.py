@@ -7,6 +7,7 @@ from auth.requireSupabaseAuth import requireSupabaseAuth
 from db.rides.getRides import getMyRides
 from services.trailDetectionService import TrailDetectionService
 from db.rides.rideOperations import RideOperations
+from utils.cache import cache_control
 
 try:
     from PIL import Image, ImageDraw
@@ -155,6 +156,7 @@ from db.rides.getRides import get_public_rides_within_distance, get_rides_for_he
 
 @ride.route('/heatmap', methods=['GET'])
 @requireSupabaseAuth
+@cache_control(max_age=3600)
 def get_heatmap_data():
     """
     Combined endpoint for heatmap visualization.
@@ -238,6 +240,7 @@ def get_heatmap_data():
 
 @ride.route('/nearby', methods=['GET'])
 @requireSupabaseAuth  
+@cache_control(max_age=300)
 def get_nearby_rides():
     """
     Get trails within a distance from a point
@@ -505,7 +508,7 @@ def get_ride_tile(z, x, y):
     if not PIL_AVAILABLE:
         return jsonify({"success": False, "message": "Tile rendering unavailable - Pillow not installed"}), 503
 
-    if z < 8 or z > 18:
+    if z < 6 or z > 18:
         return jsonify({"success": False, "message": "Zoom level must be between 8 and 18"}), 400
 
     try:

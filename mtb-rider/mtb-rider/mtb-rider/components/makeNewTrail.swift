@@ -81,6 +81,8 @@ struct MakeNewTrailPublicView: View {
     @State private var isUploading: Bool = false
     @State private var showError: Bool = false
     @State private var errorMessage: String = ""
+    @State private var showTrailReview: Bool = false
+    @State private var uploadedTrails: [Trail] = []
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.presentationMode) var presentationMode
@@ -157,6 +159,11 @@ struct MakeNewTrailPublicView: View {
         } message: {
             Text(errorMessage)
         }
+        .fullScreenCover(isPresented: $showTrailReview) {
+            PostRideTrailReviewView(trails: uploadedTrails) {
+                onFinished()
+            }
+        }
     }
 
     private func uploadTrailAndRide(onFinished : () -> Void) async {
@@ -166,7 +173,7 @@ struct MakeNewTrailPublicView: View {
             // Create trail coordinates from rideData
             let coordinates = context.rideData.map { [$0.longitude, $0.latitude] }
 
-            _ = try await uploadRideAndNewTrail(
+            let post = try await uploadRideAndNewTrail(
                 trailName: trailName,
                 trailDescription: trailDescription,
                 difficulty: difficulty,
@@ -177,10 +184,15 @@ struct MakeNewTrailPublicView: View {
 
             print("✅ Successfully created trail and uploaded ride")
 
-            // Dismiss all sheets to return to feed
+            // Wait for completion and show review screen
             await MainActor.run {
                 isUploading = false
-                onFinished()
+                if post.trails.isEmpty {
+                    onFinished()
+                } else {
+                    self.uploadedTrails = post.trails
+                    self.showTrailReview = true
+                }
             }
             
             //clear caches to display the new trail
@@ -219,7 +231,7 @@ func uploadRideAndNewTrail(
     )
 
     // Upload ride with the new trail
-    return try await APIService.shared.uploadRideWithNewTrail(
+    let post = try await APIService.shared.uploadRideWithNewTrail(
         title: context.title,
         description: context.description,
         isPublic: context.isPublic,
@@ -230,6 +242,9 @@ func uploadRideAndNewTrail(
         totalDistance: context.totalDistance,
         topSpeed: context.topSpeed
     )
+    
+    try? await RideService.shared.markRideAsSynced(ride: context.ride)
+    return post
 }
 
 func uploadRideWithoutTrail(context: RideUploadContext) async {
@@ -245,6 +260,8 @@ func uploadRideWithoutTrail(context: RideUploadContext) async {
             topSpeed: context.topSpeed,
             dontAskToUploadNewTrail: true
         )
+        
+        try? await RideService.shared.markRideAsSynced(ride: context.ride)
         
         //clear cache
         CacheManager.invalidateAllCaches()

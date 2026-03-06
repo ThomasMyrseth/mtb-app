@@ -12,6 +12,9 @@ struct EndRideView: View {
     @State private var selectedImages: [PhotosPickerItem] = []
     @State private var loadedImages: [UIImage] = []
     @State private var isProcessing = false
+    
+    @State private var showTrailReview = false
+    @State private var riddenTrails: [Trail] = []
 
     init(ride: Ride) {
         self.ride = ride
@@ -135,6 +138,11 @@ struct EndRideView: View {
             .onChange(of: selectedImages) { _, newItems in
                 loadImages(from: newItems)
             }
+            .fullScreenCover(isPresented: $showTrailReview) {
+                PostRideTrailReviewView(trails: riddenTrails) {
+                    dismiss()
+                }
+            }
         }
     }
 
@@ -157,15 +165,20 @@ struct EndRideView: View {
                    }
                }
 
-                try await rideService.saveAndPublishRide(
+                let uploadedTrails = try await rideService.saveAndPublishRide(
                     title: rideTitle.isEmpty ? "My ride" : rideTitle,
                     description: rideDescription.isEmpty ? "Had an amazing time on the trails" : rideDescription,
                     isPublic: isPublic,
-                    imageUris: imageUris,
+                    imageUris: imageUris
                 )
 
                 await MainActor.run {
-                    dismiss()
+                    if uploadedTrails.isEmpty {
+                        dismiss()
+                    } else {
+                        self.riddenTrails = uploadedTrails
+                        self.showTrailReview = true
+                    }
                 }
             } catch {
                 print("❌ Failed to save ride: \(error)")

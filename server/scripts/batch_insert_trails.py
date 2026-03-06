@@ -9,9 +9,11 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+import time
+
 # Config
 BATCH_SIZE = 500
-OSM_FILE = "europe-latest.osm.pbf"  # or north-america-latest.osm.pbf
+OSM_FILE = "europe-trails-filtered.osm.pbf"  # Filtered file containing only trails
 MIN_LENGTH_M = 2000
 
 # Accurate distance calculation
@@ -149,8 +151,13 @@ class TrailHandler(osmium.SimpleHandler):
         self.total = 0
         self.skipped_short = 0
         self.skipped_filter = 0
+        self.ways_processed = 0
 
     def way(self, w):
+        self.ways_processed += 1
+        if self.ways_processed % 100000 == 0:
+            print(f"🔄 Processed {self.ways_processed:,} ways... (Inserted: {self.total}, Filtered: {self.skipped_filter}, Short: {self.skipped_short})")
+
         tags = w.tags
 
         # Classify
@@ -190,12 +197,21 @@ class TrailHandler(osmium.SimpleHandler):
         if not self.buffer:
             return
 
-        try:
-            res = supabase.table("trails").insert(self.buffer).execute()
-            self.total += len(self.buffer)
-            print(f"✅ Inserted {self.total} trails so far")
-        except Exception as e:
-            print(f"❌ Insert error: {e}")
+        time.sleep(2)
+
+        max_retries = 3
+        for attempt in range(max_retries):
+            try:
+                res = supabase.table("trails").insert(self.buffer).execute()
+                self.total += len(self.buffer)
+                print(f"✅ Inserted {self.total} trails so far")
+                break
+            except Exception as e:
+                print(f"⚠️ Insert error on attempt {attempt + 1}/{max_retries}: {e}")
+                if attempt < max_retries - 1:
+                    time.sleep(2 ** attempt)  # Exponential backoff: 1s, 2s
+                else:
+                    print(f"❌ Failed to insert batch after {max_retries} attempts. Dropping {len(self.buffer)} trails.")
 
         self.buffer.clear()
 

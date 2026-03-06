@@ -8,7 +8,9 @@ from services.osmService import OSMService
 from db.trails.trailOperations import TrailOperations
 from services.trailDetectionService import TrailDetectionService
 from db.trails.ridesAtTrails import RidesAtTrailsOperations
+from db.trails.trailReviews import TrailReviewOperations
 from db.createClient import get_supabase
+from utils.cache import cache_control
 
 try:
     from PIL import Image, ImageDraw
@@ -152,6 +154,7 @@ def get_trail(trail_id):
 
 @trails.route('/get-nearby-trail-names', methods=['GET'])
 @requireSupabaseAuth
+@cache_control(max_age=300)
 def get_nearby_trail_names():
     """
     Get names of trails within a distance from a point
@@ -428,6 +431,92 @@ def update_trail(trail_id):
             "error": str(e)
         }), 500
 
+@trails.route('/<trail_id>/review', methods=['POST'])
+@requireSupabaseAuth
+def submit_trail_review(trail_id):
+    """
+    Submit a review for a trail, including rating, difficulty vote, 
+    updating latest title/description, and uploading images.
+    
+    Accepts multipart/form-data:
+    - title (optional)
+    - description (optional)
+    - rating (optional, 1-5)
+    - difficulty (optional)
+    - files (optional array of images)
+    """
+    from time import time
+    user_id = request.uid
+    
+    try:
+        title = request.form.get("title")
+        description = request.form.get("description")
+        rating_str = request.form.get("rating")
+        difficulty = request.form.get("difficulty")
+        uploaded_files = request.files.getlist("files")
+        
+        rating = None
+        if rating_str:
+            try:
+                rating = int(rating_str)
+                if rating < 1 or rating > 5:
+                    rating = None
+            except ValueError:
+                pass
+                
+        # 1. Update title/description on trail if provided
+        trail_updates = {}
+        if title:
+            trail_updates['name'] = title
+        if description:
+            trail_updates['description'] = description
+            
+        if trail_updates:
+            TrailOperations.update_trail(trail_id, trail_updates)
+            
+        # 2. Add/update rating and difficulty
+        if rating is not None or difficulty is not None:
+            TrailReviewOperations.add_or_update_review(trail_id, user_id, rating, difficulty)
+            # Recalculate averages
+            TrailReviewOperations.update_trail_averages(trail_id)
+            
+        # 3. Upload images
+        if uploaded_files:
+            supabase = get_supabase()
+            image_urls = []
+            
+            for file in uploaded_files:
+                file_name = file.filename or f"trail_img_{int(time())}"
+                storage_path = f"trails/{trail_id}/{user_id}/{file_name}"
+                
+                # Upload to Supabase Storage
+                response = supabase.storage.from_("ride-images").upload(
+                    path=storage_path,
+                    file=file.read(),
+                    file_options={"content-type": file.content_type or "image/jpeg"}
+                )
+                
+                if response:
+                    public_url = supabase.storage.from_("ride-images").get_public_url(storage_path)
+                    image_urls.append(public_url)
+                    
+            if image_urls:
+                TrailReviewOperations.add_images(trail_id, user_id, image_urls)
+                TrailReviewOperations.update_trail_image_urls(trail_id)
+                
+        return jsonify({
+            "success": True,
+            "message": "Review submitted successfully"
+        }), 201
+
+    except Exception as e:
+        logging.error(f"Error submitting trail review for {trail_id}: {e}")
+        return jsonify({
+            "success": False,
+            "message": "Error submitting review",
+            "error": str(e)
+        }), 500
+
 @trails.route('/<trail_id>', methods=['DELETE'])
 @requireSupabaseAuth
 def delete_trail(trail_id):
@@ -457,6 +546,7 @@ def delete_trail(trail_id):
 
 @trails.route('/nearby', methods=['GET'])
 @requireSupabaseAuth  
+@cache_control(max_age=300)
 def get_nearby_trails():
     """
     Get trails within a distance from a point
@@ -527,6 +617,7 @@ def get_nearby_trails():
 
 @trails.route('/bounds', methods=['GET'])
 @requireSupabaseAuth
+@cache_control(max_age=300)
 def get_trails_in_bounds():
     """
     Get trails within a bounding box (useful for map viewport)
@@ -663,6 +754,7 @@ def getTrailsIHaveRidden():
     
 @trails.route('/get-all-trail-names', methods=['GET'])
 @requireSupabaseAuth
+@cache_control(max_age=3600)
 def get_all_trail_names():
     """
     Get all trail names and their IDs
@@ -751,10 +843,10 @@ def get_trail_tile(z, x, y):
         }), 503
 
     # Validate zoom level
-    if z < 8 or z > 18:
+    if z < 6 or z > 18:
         return jsonify({
             "success": False,
-            "message": "Zoom level must be between 8 and 18"
+            "message": "Zoom level must be between 6 and 18"
         }), 400
 
     try:

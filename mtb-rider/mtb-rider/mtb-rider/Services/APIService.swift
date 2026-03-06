@@ -29,7 +29,7 @@ class APIService: ObservableObject {
         )
         let config = URLSessionConfiguration.default
         config.urlCache = cache
-        config.requestCachePolicy = .returnCacheDataElseLoad
+        config.requestCachePolicy = .useProtocolCachePolicy
         return URLSession(configuration: config)
     }()
 
@@ -64,7 +64,7 @@ class APIService: ObservableObject {
         // Map CachePolicy to URLRequest.CachePolicy
         switch cachePolicy {
         case .cached:
-            request.cachePolicy = .returnCacheDataElseLoad
+            request.cachePolicy = .useProtocolCachePolicy
         case .force:
             request.cachePolicy = .reloadIgnoringLocalCacheData
         }
@@ -597,6 +597,43 @@ class APIService: ObservableObject {
             endpoint: endpoint,
             responseType: [LeaderboardTrail].self,
             cachePolicy: policy
+        )
+    }
+    
+    func submitTrailReview(trailId: String, rating: Int?, difficulty: String?, title: String?, description: String?, imageUris: [String]) async throws {
+        let endpoint = "/trails/\(trailId)/review"
+        
+        var formFields: [String: String] = [:]
+        if let title = title { formFields["title"] = title }
+        if let desc = description { formFields["description"] = desc }
+        if let rating = rating { formFields["rating"] = "\(rating)" }
+        if let diff = difficulty { formFields["difficulty"] = diff }
+        
+        var imageFileURLs: [URL] = []
+        
+        for imageUri in imageUris {
+            if let imageData = try await convertImageToJPEG(from: imageUri) {
+                let tempURL = FileManager.default.temporaryDirectory
+                    .appendingPathComponent(UUID().uuidString)
+                    .appendingPathExtension("jpg")
+                
+                try imageData.write(to: tempURL)
+                imageFileURLs.append(tempURL)
+            }
+        }
+        
+        defer {
+            for fileURL in imageFileURLs {
+                try? FileManager.default.removeItem(at: fileURL)
+            }
+        }
+        
+        let _: EmptyResponse = try await makeMultipartRequest(
+            endpoint: endpoint,
+            method: .POST,
+            formFields: formFields,
+            files: ["files": imageFileURLs],
+            responseType: EmptyResponse.self
         )
     }
     

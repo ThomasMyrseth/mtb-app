@@ -46,6 +46,9 @@ struct LeaderboardView: View {
             }
         }
         }
+        .onAppear {
+            locationManager.requestBasicTracking()
+        }
         .onDisappear {
             locationManager.releaseBasicTracking()
         }
@@ -60,7 +63,6 @@ struct LeaderboardView: View {
 
     private func fetchLeaderboard(for trailId: String) async {
         do {
-            locationManager.requestBasicTracking()
             leaderboard = try await APIService.shared.getLeaderBoardFor(trailId: trailId, limit: 30)
         } catch {
             errorMessage = "Failed to load leaderboard: \(error.localizedDescription)"
@@ -507,9 +509,6 @@ struct TrailSearchView: View {
     }
 
     private func fetchTrails() async {
-        // Ensure location tracking is started for finding trails proximity
-        locationManager.requestBasicTracking()
-        
         // Wait for location if needed (max 5 seconds)
         if locationManager.currentLocation == nil {
             print("⏳ Waiting for location in LeaderboardView...")

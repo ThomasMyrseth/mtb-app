@@ -240,6 +240,7 @@ def send_questionnaire():
     questionnaire_id = data.get("questionnaire_id")
     percentage = data.get("percentage") # 0 to 100
     specific_emails = data.get("specific_emails")
+    target_audience = data.get("target_audience") # 'percentage', 'specific', 'unanswered', 'unreceived'
     subject = data.get("subject", "We need your feedback!")
     url_base = data.get("url_base", "https://singletrack.cc/q/") # Should be provided from frontend
     
@@ -248,20 +249,42 @@ def send_questionnaire():
         
     selected_users = []
     
-    if specific_emails and isinstance(specific_emails, list):
-        for email in specific_emails:
-            email = email.lower().strip()
-            user_res = supabase.table("waitlist").select("*").eq("email", email).execute()
-            if user_res.data:
-                selected_users.append(user_res.data[0])
-            else:
-                try:
-                    insert_res = supabase.table("waitlist").insert({"email": email}).execute()
-                    if insert_res.data:
-                        selected_users.append(insert_res.data[0])
-                except Exception as e:
-                    print(f"Failed to insert {email} into waitlist: {e}")
+    if target_audience == "specific" or specific_emails:
+        if isinstance(specific_emails, list):
+            for email in specific_emails:
+                email = email.lower().strip()
+                user_res = supabase.table("waitlist").select("*").eq("email", email).execute()
+                if user_res.data:
+                    selected_users.append(user_res.data[0])
+                else:
+                    try:
+                        insert_res = supabase.table("waitlist").insert({"email": email}).execute()
+                        if insert_res.data:
+                            selected_users.append(insert_res.data[0])
+                    except Exception as e:
+                        print(f"Failed to insert {email} into waitlist: {e}")
+    elif target_audience == "unanswered":
+        # Get all waitlist users
+        waitlist_res = supabase.table("waitlist").select("*").execute()
+        
+        # Get all users who have already answered
+        responses_res = supabase.table("questionnaire_responses").select("waitlist_id").eq("questionnaire_id", questionnaire_id).execute()
+        answered_ids = {r["waitlist_id"] for r in responses_res.data if r.get("waitlist_id")}
+        
+        users = [u for u in waitlist_res.data if u["id"] not in answered_ids]
+        selected_users = users
+    elif target_audience == "unreceived":
+        # Get all waitlist users
+        waitlist_res = supabase.table("waitlist").select("*").execute()
+        
+        # Get all users who have already received this
+        sends_res = supabase.table("questionnaire_sends").select("waitlist_id").eq("questionnaire_id", questionnaire_id).execute()
+        received_ids = {s["waitlist_id"] for s in sends_res.data if s.get("waitlist_id")}
+        
+        users = [u for u in waitlist_res.data if u["id"] not in received_ids]
+        selected_users = users
     else:
+        # Default to percentage
         if percentage is None:
             return jsonify({"error": "Missing percentage parameter"}), 400
             
@@ -359,7 +382,19 @@ def send_questionnaire():
                 "subject": subject,
                 "html": html_content
             })
+            print(f"Sent to email number {emails_sent + 1} to: {email}")
             emails_sent += 1
+            
+            # Record that we sent it
+            try:
+                supabase.table("questionnaire_sends").insert({
+                    "questionnaire_id": questionnaire_id,
+                    "waitlist_id": uid
+                }).execute()
+            except Exception as e:
+                # Might fail if already sent (unique constraint) or if table not created yet, just log and continue
+                print(f"Failed to record send for {email}: {e}")
+                
         except Exception as e:
             print(f"Failed to send to {email}: {e}")
             

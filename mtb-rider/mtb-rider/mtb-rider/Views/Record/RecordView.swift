@@ -400,6 +400,9 @@ struct EndRideModal: View {
 
     @State private var path = [String]()
     @State private var selectedImage: UIImage?
+    
+    @State private var showTrailReview = false
+    @State private var riddenTrails: [Trail] = []
 
     let onComplete: () -> Void
 
@@ -515,15 +518,22 @@ struct EndRideModal: View {
                 Task {
                     isLoading = true
                     do {
-                        try await rideService.saveAndPublishRide(
+                        let uploadedTrails = try await rideService.saveAndPublishRide(
                             title: title,
                             description: description,
                             isPublic: isPublic,
                             imageUris: imageUris
                         )
-                        // Success - close modal
-                        isLoading = false
-                        onComplete()
+                        // Success - determine next step
+                        await MainActor.run {
+                            isLoading = false
+                            if uploadedTrails.isEmpty {
+                                onComplete()
+                            } else {
+                                self.riddenTrails = uploadedTrails
+                                self.showTrailReview = true
+                            }
+                        }
                     } catch RideServiceError.noTrailsDetected(let context) {
                         // No trails detected - show MakeNewTrailView
                         await MainActor.run {
@@ -560,6 +570,11 @@ struct EndRideModal: View {
             }
         }
         .padding(.vertical, Spacing.lg)
+        .fullScreenCover(isPresented: $showTrailReview) {
+            PostRideTrailReviewView(trails: riddenTrails) {
+                onComplete()
+            }
+        }
     }
 
     private func saveImageToTemp(_ image: UIImage) -> String? {

@@ -155,7 +155,7 @@ class RideService: ObservableObject {
     }
     
     @MainActor
-    func saveAndPublishRide(title: String, description: String, isPublic: Bool, imageUris: [String]) async throws {
+    func saveAndPublishRide(title: String, description: String, isPublic: Bool, imageUris: [String]) async throws -> [Trail] {
 
         guard var ride = self.currentRide else {
             throw RideServiceError.noCurrentRide
@@ -173,7 +173,7 @@ class RideService: ObservableObject {
             self.currentRide = nil
             CacheManager.invalidateAllCaches()
             await self.updateWidgetData()
-            return // exit successfully
+            return [] // Exit successfully, no trails fetched offline
         }
 
         // Use values stored in currentRide (not self.maxSpeed/totalDistance which are reset to 0)
@@ -194,7 +194,7 @@ class RideService: ObservableObject {
             )
 
             switch result {
-            case .success(_):
+            case .success(let post):
                 print("✅ Ride uploaded successfully")
                 
                 ride.synced = true
@@ -208,6 +208,7 @@ class RideService: ObservableObject {
                 CacheManager.invalidateAllCaches()
                 
                 await self.updateWidgetData()
+                return post.trails
             case .noTrailsDetected:
                 print("⚠️ No trails detected - keeping ride data for trail creation")
                 // Keep currentRide intact and throw error with context
@@ -231,6 +232,18 @@ class RideService: ObservableObject {
             print("❌ Error uploading ride: \(error)")
             throw RideServiceError.uploadFailed(error)
         }
+    }
+    
+    @MainActor
+    func markRideAsSynced(ride: Ride) async throws {
+        var updatedRide = ride
+        updatedRide.synced = true
+        try await databaseService.updateRide(updatedRide)
+        
+        if currentRide?.id == ride.id {
+            self.currentRide = nil
+        }
+        print("✅ Ride \(ride.id) marked as synced")
     }
     
     func getPendingRides() async throws -> [Ride] {
@@ -257,7 +270,8 @@ class RideService: ObservableObject {
                     ride: ride,
                     rideData: rideData,
                     totalDistance: totalDist,
-                    topSpeed: topSpd
+                    topSpeed: topSpd,
+                    dontAskToUploadNewTrail: true
                 )
                 
                 switch result {
