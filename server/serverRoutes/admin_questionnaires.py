@@ -5,6 +5,7 @@ import resend
 from flask import Blueprint, request, jsonify
 from db.createClient import get_supabase
 from openai import OpenAI
+import markdown
 
 admin_questionnaires_bp = Blueprint('admin_questionnaires', __name__)
 
@@ -242,7 +243,10 @@ def send_questionnaire():
     specific_emails = data.get("specific_emails")
     target_audience = data.get("target_audience") # 'percentage', 'specific', 'unanswered', 'unreceived'
     subject = data.get("subject", "We need your feedback!")
-    url_base = data.get("url_base", "https://singletrack.cc/q/") # Should be provided from frontend
+    url_base = data.get("url_base", "https://singletrackmtb.app/q/") # Should be provided from frontend
+    custom_text = data.get("custom_text")
+    custom_link = data.get("custom_link")
+    url_text = data.get("url_text")
     
     if not questionnaire_id:
         return jsonify({"error": "Missing questionnaire_id"}), 400
@@ -309,70 +313,102 @@ def send_questionnaire():
         uid = user.get("id")
         
         # Link to the questionnaire with waitlist ID in the query string
-        q_url = f"{url_base}{questionnaire_id}?uid={uid}"
-        
-        html_content = f"""
-        <!DOCTYPE html>
-        <html>
-        <head>
-        <style>
-          body {{
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            line-height: 1.6;
-            color: #e5e5e5;
-            background-color: #121212;
-            padding: 20px;
-          }}
-          .container {{
-            max-width: 600px;
-            margin: 0 auto;
-            background-color: #1e1e1e;
-            padding: 40px;
-            border-radius: 40px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-          }}
-          h1 {{
-            color: #ffffff;
-            font-size: 24px;
-            margin-bottom: 20px;
-          }}
-          p {{
-            font-size: 16px;
-            margin-bottom: 20px;
-            color: #d4d4d4;
-          }}
-          .btn-container {{
-            margin-top: 30px;
-            margin-bottom: 30px;
-            text-align: center;
-          }}
-          .btn {{
-            background-color: #f97316;
-            color: white;
-            padding: 12px 24px;
-            text-decoration: none;
-            border-radius: 8px;
-            font-weight: bold;
-            display: inline-block;
-          }}
-        </style>
-        </head>
-        <body>
-          <div class="container">
-            <h1>We'd love your input!</h1>
-            <p>Hey there,</p>
-            <p>We are shaping the future of Singletrack, and we want your opinion. It only takes a couple of minutes to fill out our latest questionnaire.</p>
+        if custom_link:
+            q_url = custom_link
+        else:
+            q_url = f"{url_base}{questionnaire_id}"
             
-            <div class="btn-container">
-              <a href="{q_url}" class="btn">Take the Questionnaire</a>
-            </div>
+        if "?" in q_url:
+            q_url = f"{q_url}&uid={uid}"
+        else:
+            q_url = f"{q_url}?uid={uid}"
             
-            <p>Thanks for being part of our journey.</p>
-            <p>Best regards,<br>The Singletrack Team</p>
-          </div>
-        </body>
-        </html>
-        """
+        if custom_text:
+            custom_text_html = markdown.markdown(custom_text)
+            html_content = f"""
+            <!DOCTYPE html>
+            <html>
+            <head>
+            <style>
+              body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #e5e5e5; background-color: #121212; padding: 20px; }}
+              .container {{ max-width: 600px; margin: 0 auto; background-color: #1e1e1e; padding: 40px; border-radius: 40px; border: 1px solid rgba(255, 255, 255, 0.2); }}
+              h1, h2, h3, h4 {{ color: #ffffff; margin-top: 24px; margin-bottom: 16px; }}
+              p {{ font-size: 16px; margin-bottom: 20px; color: #d4d4d4; }}
+              a {{ color: #f97316; }}
+            </style>
+            </head>
+            <body>
+              <div class="container">
+                {custom_text_html}
+                <p>Click the button below to take the survey:</p>
+                <a href="{q_url}" style="display: inline-block; padding: 12px 24px; background-color: #f97316; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">{url_text}</a>
+              </div>
+            </body>
+            </html>
+            """
+        else:
+            html_content = f"""
+            <!DOCTYPE html>
+            <html>
+            <head>
+            <style>
+              body {{
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+                line-height: 1.6;
+                color: #e5e5e5;
+                background-color: #121212;
+                padding: 20px;
+              }}
+              .container {{
+                max-width: 600px;
+                margin: 0 auto;
+                background-color: #1e1e1e;
+                padding: 40px;
+                border-radius: 40px;
+                border: 1px solid rgba(255, 255, 255, 0.2);
+              }}
+              h1 {{
+                color: #ffffff;
+                font-size: 24px;
+                margin-bottom: 20px;
+              }}
+              p {{
+                font-size: 16px;
+                margin-bottom: 20px;
+                color: #d4d4d4;
+              }}
+              .btn-container {{
+                margin-top: 30px;
+                margin-bottom: 30px;
+                text-align: center;
+              }}
+              .btn {{
+                background-color: #f97316;
+                color: white;
+                padding: 12px 24px;
+                text-decoration: none;
+                border-radius: 8px;
+                font-weight: bold;
+                display: inline-block;
+              }}
+            </style>
+            </head>
+            <body>
+              <div class="container">
+                <h1>We'd love your input!</h1>
+                <p>Hey there,</p>
+                <p>We are shaping the future of Singletrack, and we want your opinion. It only takes a couple of minutes to fill out our latest questionnaire.</p>
+                
+                <div class="btn-container">
+                  <a href="{q_url}" class="btn">Take the Questionnaire</a>
+                </div>
+                
+                <p>Thanks for being part of our journey.</p>
+                <p>Best regards,<br>The Singletrack Team</p>
+              </div>
+            </body>
+            </html>
+            """
         
         try:
             resend.Emails.send({

@@ -17,6 +17,7 @@ export default function AdminDashboard() {
     async function fetchQuestionnaires() {
       try {
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8080";
+        console.log("API URL:", apiUrl);
         const res = await fetch(`${apiUrl}/admin/questionnaires`, {
           headers: {
             Authorization: `Bearer ${token}`,

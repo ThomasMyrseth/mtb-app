@@ -1,7 +1,7 @@
 import logging
 from typing import List, Dict, Any
 from db.createClient import get_supabase
-
+from db.user.userStats import getUsersStats
 def getMyRides(user_id: str) -> List[Dict[str, Any]]:
     """
     Fetch all rides for a specific user with their associated images.
@@ -40,12 +40,23 @@ def getMyRides(user_id: str) -> List[Dict[str, Any]]:
         # Get all the imageUrls for the rides
         image_urls_map = getImageUrlsForRides(user_ride_map)  # {user_id: {ride_id: [image_urls]}}
         
+        # Get user stats (streaks, badges)
+        user_ids = list(user_ride_map.keys())
+        user_stats_map = getUsersStats(user_ids)
+        
         # Add imageUrls to each post
         for post in posts:
             post_user_id = post.get("ride", {}).get("user_id")
             post_id = post.get("ride", {}).get("id")
             if post_user_id and post_id:
                 post["ride"]["imageUrls"] = image_urls_map.get(post_user_id, {}).get(post_id, [])
+                
+            # Add user stats
+            if "user" not in post or not post["user"]:
+                post["user"] = {"id": post_user_id}
+            
+            if post_user_id and post_user_id in user_stats_map:
+                post["user"].update(user_stats_map[post_user_id])
 
     return posts
 
@@ -87,12 +98,23 @@ def getUserPublicRides(target_user_id: str) -> List[Dict[str, Any]]:
         # Get all the imageUrls for the rides
         image_urls_map = getImageUrlsForRides(user_ride_map)  # {user_id: {ride_id: [image_urls]}}
         
+        # Get user stats (streaks, badges)
+        user_ids = list(user_ride_map.keys())
+        user_stats_map = getUsersStats(user_ids)
+
         # Add imageUrls to each post
         for post in posts:
             post_user_id = post.get("ride", {}).get("user_id")
             post_id = post.get("ride", {}).get("id")
             if post_user_id and post_id:
                 post["ride"]["imageUrls"] = image_urls_map.get(post_user_id, {}).get(post_id, [])
+                
+            # Add user stats
+            if "user" not in post or not post["user"]:
+                post["user"] = {"id": post_user_id}
+            
+            if post_user_id and post_user_id in user_stats_map:
+                post["user"].update(user_stats_map[post_user_id])
 
     return posts
 
@@ -150,6 +172,10 @@ def getFriendsPostsForUser(user_id: str, post_offset: int = 0, number_of_posts: 
         # Get all the imageUrls for the rides
         image_urls_map = getImageUrlsForRides(user_ride_map)
 
+        # Get user stats (streaks, badges)
+        user_ids = list(user_ride_map.keys())
+        user_stats_map = getUsersStats(user_ids)
+
         # Add imageUrls to each post
         for post in friends_posts:
             post_user_id = post.get("ride", {}).get("user_id")
@@ -157,14 +183,28 @@ def getFriendsPostsForUser(user_id: str, post_offset: int = 0, number_of_posts: 
             if post_user_id and post_id:
                 post["ride"]["imageUrls"] = image_urls_map.get(post_user_id, {}).get(post_id, [])
 
+            # Add user stats
+            if "user" not in post or not post["user"]:
+                post["user"] = {"id": post_user_id}
+            
+            if post_user_id and post_user_id in user_stats_map:
+                post["user"].update(user_stats_map[post_user_id])
+
     # Add image URLs to user's latest post
     if my_latest_post:
         user_ride_id = my_latest_post.get("ride", {}).get("id")
         if user_ride_id:
             # Create the expected dictionary structure
-            user_ride_map = {user_id: [user_ride_id]}
-            image_urls_map = getImageUrlsForRides(user_ride_map)
+            user_ride_map_latest = {user_id: [user_ride_id]}
+            image_urls_map = getImageUrlsForRides(user_ride_map_latest)
             my_latest_post["ride"]["imageUrls"] = image_urls_map.get(user_id, {}).get(user_ride_id, [])
+            
+            # Fetch stats for latest post user
+            latest_stats = getUsersStats([user_id])
+            if "user" not in my_latest_post or not my_latest_post["user"]:
+                my_latest_post["user"] = {"id": user_id}
+            if user_id in latest_stats:
+                my_latest_post["user"].update(latest_stats[user_id])
 
     return my_latest_post, friends_posts
 
@@ -367,6 +407,14 @@ def get_public_rides_within_distance(lng: float, lat: float, distance: float) ->
 
         raw_rides = result.data if result.data else []
 
+        user_ids = []
+        for raw_ride in raw_rides:
+            user_id = raw_ride.get("user_id")
+            if user_id and user_id not in user_ids:
+                user_ids.append(user_id)
+        
+        user_stats_map = getUsersStats(user_ids)
+
         # Transform to Post structure
         posts = []
         for raw_ride in raw_rides:
@@ -397,6 +445,9 @@ def get_public_rides_within_distance(lng: float, lat: float, distance: float) ->
             except Exception as e:
                 logging.error(f"Error fetching user {user_id}: {e}")
 
+            if user_id in user_stats_map:
+                user.update(user_stats_map[user_id])
+                
             # Get trails for this ride
             trails = []
             try:

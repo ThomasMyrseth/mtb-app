@@ -11,6 +11,7 @@
 		A6C66C9A2F3EC7CF0025B0DE /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A6C66C992F3EC7CF0025B0DE /* WidgetKit.framework */; };
 		A6C66C9C2F3EC7CF0025B0DE /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A6C66C9B2F3EC7CF0025B0DE /* SwiftUI.framework */; };
 		A6C66CAD2F3EC7D10025B0DE /* mtb-widgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A6C66C982F3EC7CF0025B0DE /* mtb-widgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A6E1F64F2F5A771E002EEC24 /* mtb-watch-app Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A6E1F6452F5A771C002EEC24 /* mtb-watch-app Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A6F545C62F07ADD000A2389F /* Auth in Frameworks */ = {isa = PBXBuildFile; productRef = A6F545C52F07ADD000A2389F /* Auth */; };
 		A6F545C82F07ADD000A2389F /* Functions in Frameworks */ = {isa = PBXBuildFile; productRef = A6F545C72F07ADD000A2389F /* Functions */; };
 		A6F545CA2F07ADD000A2389F /* PostgREST in Frameworks */ = {isa = PBXBuildFile; productRef = A6F545C92F07ADD000A2389F /* PostgREST */; };
@@ -41,6 +42,13 @@
 			remoteGlobalIDString = A6C66C972F3EC7CF0025B0DE;
 			remoteInfo = "mtb-widgetsExtension";
 		};
+		A6E1F64D2F5A771E002EEC24 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A64271242E82BD4B0005C775 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A6E1F6442F5A771C002EEC24;
+			remoteInfo = "mtb-watch-app Watch App";
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -50,6 +58,7 @@
 			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
 			dstSubfolderSpec = 16;
 			files = (
+				A6E1F64F2F5A771E002EEC24 /* mtb-watch-app Watch App.app in Embed Watch Content */,
 			);
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -74,6 +83,7 @@
 		A6C66C982F3EC7CF0025B0DE /* mtb-widgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "mtb-widgetsExtension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A6C66C992F3EC7CF0025B0DE /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		A6C66C9B2F3EC7CF0025B0DE /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		A6E1F6452F5A771C002EEC24 /* mtb-watch-app Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "mtb-watch-app Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -121,11 +131,6 @@
 			path = "mtb-riderUITests";
 			sourceTree = "<group>";
 		};
-		A64271532E82BD4D0005C775 /* mtb-rider Watch App */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = "mtb-rider Watch App";
-			sourceTree = "<group>";
-		};
 		A64271612E82BD4E0005C775 /* mtb-rider Watch AppTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = "mtb-rider Watch AppTests";
@@ -142,6 +147,11 @@
 				A6C66CB12F3EC7D10025B0DE /* Exceptions for "mtb-widgets" folder in "mtb-widgetsExtension" target */,
 			);
 			path = "mtb-widgets";
+			sourceTree = "<group>";
+		};
+		A6E1F6462F5A771C002EEC24 /* mtb-watch-app Watch App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "mtb-watch-app Watch App";
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -184,6 +194,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A6E1F6422F5A771C002EEC24 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -193,10 +210,10 @@
 				A642712E2E82BD4B0005C775 /* mtb-rider */,
 				A642713C2E82BD4D0005C775 /* mtb-riderTests */,
 				A64271462E82BD4D0005C775 /* mtb-riderUITests */,
-				A64271532E82BD4D0005C775 /* mtb-rider Watch App */,
 				A64271612E82BD4E0005C775 /* mtb-rider Watch AppTests */,
 				A642716B2E82BD4E0005C775 /* mtb-rider Watch AppUITests */,
 				A6C66C9D2F3EC7CF0025B0DE /* mtb-widgets */,
+				A6E1F6462F5A771C002EEC24 /* mtb-watch-app Watch App */,
 				A6F545CF2F07AF1500A2389F /* Frameworks */,
 				A642712D2E82BD4B0005C775 /* Products */,
 			);
@@ -209,6 +226,7 @@
 				A64271392E82BD4D0005C775 /* mtb-riderTests.xctest */,
 				A64271432E82BD4D0005C775 /* mtb-riderUITests.xctest */,
 				A6C66C982F3EC7CF0025B0DE /* mtb-widgetsExtension.appex */,
+				A6E1F6452F5A771C002EEC24 /* mtb-watch-app Watch App.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -239,6 +257,7 @@
 			);
 			dependencies = (
 				A6C66CAC2F3EC7D10025B0DE /* PBXTargetDependency */,
+				A6E1F64E2F5A771E002EEC24 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A642712E2E82BD4B0005C775 /* mtb-rider */,
@@ -325,6 +344,28 @@
 			productReference = A6C66C982F3EC7CF0025B0DE /* mtb-widgetsExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A6E1F6442F5A771C002EEC24 /* mtb-watch-app Watch App */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A6E1F6502F5A771E002EEC24 /* Build configuration list for PBXNativeTarget "mtb-watch-app Watch App" */;
+			buildPhases = (
+				A6E1F6412F5A771C002EEC24 /* Sources */,
+				A6E1F6422F5A771C002EEC24 /* Frameworks */,
+				A6E1F6432F5A771C002EEC24 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A6E1F6462F5A771C002EEC24 /* mtb-watch-app Watch App */,
+			);
+			name = "mtb-watch-app Watch App";
+			packageProductDependencies = (
+			);
+			productName = "mtb-watch-app Watch App";
+			productReference = A6E1F6452F5A771C002EEC24 /* mtb-watch-app Watch App.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -332,7 +373,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2620;
+				LastSwiftUpdateCheck = 2630;
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
 					A642712B2E82BD4B0005C775 = {
@@ -348,6 +389,9 @@
 					};
 					A6C66C972F3EC7CF0025B0DE = {
 						CreatedOnToolsVersion = 26.2;
+					};
+					A6E1F6442F5A771C002EEC24 = {
+						CreatedOnToolsVersion = 26.3;
 					};
 				};
 			};
@@ -373,6 +417,7 @@
 				A64271382E82BD4D0005C775 /* mtb-riderTests */,
 				A64271422E82BD4D0005C775 /* mtb-riderUITests */,
 				A6C66C972F3EC7CF0025B0DE /* mtb-widgetsExtension */,
+				A6E1F6442F5A771C002EEC24 /* mtb-watch-app Watch App */,
 			);
 		};
 /* End PBXProject section */
@@ -400,6 +445,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A6C66C962F3EC7CF0025B0DE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A6E1F6432F5A771C002EEC24 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -437,6 +489,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A6E1F6412F5A771C002EEC24 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -454,6 +513,11 @@
 			isa = PBXTargetDependency;
 			target = A6C66C972F3EC7CF0025B0DE /* mtb-widgetsExtension */;
 			targetProxy = A6C66CAB2F3EC7D10025B0DE /* PBXContainerItemProxy */;
+		};
+		A6E1F64E2F5A771E002EEC24 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A6E1F6442F5A771C002EEC24 /* mtb-watch-app Watch App */;
+			targetProxy = A6E1F64D2F5A771E002EEC24 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -587,7 +651,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "mtb-rider/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Singletrack MTB";
-				INFOPLIST_KEY_LSApplicationCategoryType = "";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "We need your location to track rides when your phone is turned off";
 				INFOPLIST_KEY_NSLocationAlwaysUsageDescription = "We need your location to track your rides when your phone is turned of";
 				INFOPLIST_KEY_NSLocationUsageDescription = "We need your locaton to track rides";
@@ -629,7 +693,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "mtb-rider/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Singletrack MTB";
-				INFOPLIST_KEY_LSApplicationCategoryType = "";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "We need your location to track rides when your phone is turned off";
 				INFOPLIST_KEY_NSLocationAlwaysUsageDescription = "We need your location to track your rides when your phone is turned of";
 				INFOPLIST_KEY_NSLocationUsageDescription = "We need your locaton to track rides";
@@ -818,6 +882,81 @@
 			};
 			name = Release;
 		};
+		A6E1F6512F5A771E002EEC24 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "mtb-watch-app Watch App/mtb-watch-app Watch App.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LMVNU4H3BZ;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "mtb-watch-app-Watch-App-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "mtb-watch-app";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "We will use your apple watch to track your ride and record your workout";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "com.thomasmyrseth.mtb-rider";
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.thomasmyrseth.mtb-rider.watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		A6E1F6522F5A771E002EEC24 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "mtb-watch-app Watch App/mtb-watch-app Watch App.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LMVNU4H3BZ;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "mtb-watch-app-Watch-App-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "mtb-watch-app";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "We will use your apple watch to track your ride and record your workout";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "com.thomasmyrseth.mtb-rider";
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.thomasmyrseth.mtb-rider.watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -862,6 +1001,15 @@
 			buildConfigurations = (
 				A6C66CAF2F3EC7D10025B0DE /* Debug */,
 				A6C66CB02F3EC7D10025B0DE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A6E1F6502F5A771E002EEC24 /* Build configuration list for PBXNativeTarget "mtb-watch-app Watch App" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A6E1F6512F5A771E002EEC24 /* Debug */,
+				A6E1F6522F5A771E002EEC24 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

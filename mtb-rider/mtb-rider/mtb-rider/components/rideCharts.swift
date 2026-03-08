@@ -20,10 +20,17 @@ struct AltitudeDataPoint: Identifiable {
     let altitude: Double // m
 }
 
+struct HeartRateDataPoint: Identifiable {
+    let id: String
+    let time: Date
+    let heartRate: Double // bpm
+}
+
 enum ChartDisplayMode: String, CaseIterable, Identifiable {
-    case both = "Both"
+    case all = "All"
     case speed = "Speed"
     case altitude = "Altitude"
+    case heartRate = "Heart Rate"
     var id: String { self.rawValue }
 }
 
@@ -37,13 +44,16 @@ struct RideChart: View {
         UnitSystem(rawValue: unitSystemStr) ?? .metric
     }
 
-    @State private var displayMode: ChartDisplayMode = .both
+    @State private var displayMode: ChartDisplayMode = .all
 
+    let heartRateData: [HeartRateDataPoint]
+    
     init(rideData: [RideData]) {
         self.rideData = rideData
         let data = convertRideIntoChartData(rideData: rideData)
         self.speedData = data.0
         self.altitudeData = data.1
+        self.heartRateData = data.2
     }
         
     var body: some View {
@@ -62,7 +72,7 @@ struct RideChart: View {
             }
             .pickerStyle(.segmented)
 
-            if displayMode == .altitude || displayMode == .both {
+            if displayMode == .altitude || displayMode == .all {
                 VStack(alignment: .leading) {
                     Text(altitudeLabel)
                         .font(.caption)
@@ -84,11 +94,11 @@ struct RideChart: View {
                     .chartYAxis {
                         AxisMarks(position: .leading)
                     }
-                    .frame(height: displayMode == .both ? 150 : 300)
+                    .frame(height: displayMode == .all ? 120 : 300)
                 }
             }
 
-            if displayMode == .speed || displayMode == .both {
+            if displayMode == .speed || displayMode == .all {
                 VStack(alignment: .leading) {
                     Text(speedLabel)
                         .font(.caption)
@@ -110,7 +120,33 @@ struct RideChart: View {
                     .chartYAxis {
                         AxisMarks(position: .leading)
                     }
-                    .frame(height: displayMode == .both ? 150 : 300)
+                    .frame(height: displayMode == .all ? 120 : 300)
+                }
+            }
+
+            if (displayMode == .heartRate || displayMode == .all) && !heartRateData.isEmpty {
+                VStack(alignment: .leading) {
+                    Text("Heart Rate (bpm)")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        
+                    Chart {
+                        ForEach(heartRateData) { point in
+                            LineMark(
+                                x: .value("Time (minutes)", point.time.timeIntervalSince(startTime) / 60.0),
+                                y: .value("Heart Rate", point.heartRate)
+                            )
+                            .symbol(.cross)
+                            .foregroundStyle(.red)
+                        }
+                    }
+                    .chartXAxis {
+                        AxisMarks(position: .bottom)
+                    }
+                    .chartYAxis {
+                        AxisMarks(position: .leading)
+                    }
+                    .frame(height: displayMode == .all ? 120 : 300)
                 }
             }
         }
@@ -119,11 +155,12 @@ struct RideChart: View {
 }
 
 
-func convertRideIntoChartData(rideData: [RideData]) -> ([SpeedDataPoint], [AltitudeDataPoint]) {
+func convertRideIntoChartData(rideData: [RideData]) -> ([SpeedDataPoint], [AltitudeDataPoint], [HeartRateDataPoint]) {
 
     
     var speedPoints :[SpeedDataPoint] = []
     var altitudePoints :[AltitudeDataPoint] = []
+    var heartRatePoints :[HeartRateDataPoint] = []
     
     for rd in rideData {
         
@@ -143,8 +180,17 @@ func convertRideIntoChartData(rideData: [RideData]) -> ([SpeedDataPoint], [Altit
         
         speedPoints.append(speedDataPoint)
         altitudePoints.append(altitudeDataPoint)
+        
+        if let hr = rd.heartRate, hr > 0 {
+            let heartRateDataPoint = HeartRateDataPoint(
+                id: rd.id.uuidString,
+                time: rd.timestamp,
+                heartRate: hr
+            )
+            heartRatePoints.append(heartRateDataPoint)
+        }
     }
 
 
-    return (speedPoints, altitudePoints)
+    return (speedPoints, altitudePoints, heartRatePoints)
 }

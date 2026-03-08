@@ -24,6 +24,9 @@ export default function SendCampaign() {
   const [percentage, setPercentage] = useState([50]);
   const [specificEmails, setSpecificEmails] = useState("");
   const [subject, setSubject] = useState("We'd love your feedback, Singletrack Waitlister!");
+  const [customLink, setCustomLink] = useState("");
+  const [customText, setCustomText] = useState("");
+  const [urlText, setUrlText] = useState("Take the Questionnaire");
   const [isSending, setIsSending] = useState(false);
 
   useEffect(() => {
@@ -45,6 +48,15 @@ export default function SendCampaign() {
     }
     if (token) fetchQuestionnaires();
   }, [token]);
+
+  useEffect(() => {
+    if (selectedQ) {
+      const urlBase = typeof window !== "undefined" ? window.location.origin + "/q/" : "https://singletrackmtb.app/q/";
+      setCustomLink(`${urlBase}${selectedQ}`);
+    } else {
+      setCustomLink("");
+    }
+  }, [selectedQ]);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,7 +103,10 @@ export default function SendCampaign() {
           percentage: targetAudience === "percentage" ? percentage[0] : undefined,
           specific_emails: targetAudience === "specific" && emailList.length > 0 ? emailList : undefined,
           subject,
-          url_base: urlBase
+          url_base: urlBase,
+          url_text: urlText,
+          custom_link: customLink.trim() ? customLink.trim() : undefined,
+          custom_text: customText.trim() ? customText.trim() : undefined
         })
       });
 
@@ -154,6 +169,42 @@ export default function SendCampaign() {
                 onChange={(e) => setSubject(e.target.value)}
                 className="bg-zinc-800 border-zinc-700 text-white placeholder:text-zinc-500"
               />
+            </div>
+
+            <div className="space-y-3">
+              <Label className="text-zinc-300">Custom Questionnaire Link (Optional)</Label>
+              <Input
+                value={customLink}
+                onChange={(e) => setCustomLink(e.target.value)}
+                placeholder="https://singletrackmtb.app/q/123"
+                className="bg-zinc-800 border-zinc-700 text-white placeholder:text-zinc-500"
+              />
+              <p className="text-xs text-zinc-500">
+                The user ID will be appended as <code>?uid=...</code> or <code>&uid=...</code>
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <Label className="text-zinc-300">Custom Questionnaire Link Text (Optional)</Label>
+              <Input
+                value={urlText}
+                onChange={(e) => setUrlText(e.target.value)}
+                placeholder="Take the Questionnaire"
+                className="bg-zinc-800 border-zinc-700 text-white placeholder:text-zinc-500"
+              />
+            </div>
+
+            <div className="space-y-3">
+              <Label className="text-zinc-300">Custom Email Body (Markdown Supported, Optional)</Label>
+              <Textarea
+                value={customText}
+                onChange={(e) => setCustomText(e.target.value)}
+                placeholder="Leave blank for default. Use {{URL}} to insert the personal link."
+                className="bg-zinc-800 border-zinc-700 text-white placeholder:text-zinc-500 min-h-[150px]"
+              />
+              <p className="text-xs text-zinc-500">
+                You can write full markdown here. Place <code>{"{{URL}}"}</code> anywhere to inject the unique link.
+              </p>
             </div>
 
             <div className="space-y-3 pt-4 border-t border-zinc-800">

@@ -23,6 +23,13 @@ def getUserRoute():
         if not user:
             logging.warning(f"User {userId} not found in database")
             return jsonify({"msg": "User not found"}), 404
+            
+        # Add stats
+        from db.user.userStats import getUsersStats
+        stats_map = getUsersStats([userId])
+        if userId in stats_map:
+            user.update(stats_map[userId])
+            
         logging.info(f"Successfully retrieved user {userId}")
         return jsonify(user), 200
     except Exception as e:
@@ -38,6 +45,12 @@ def getSpecificUserRoute(target_user_id):
         user_profile = getUser(target_user_id)
         if not user_profile:
             return jsonify({"msg": "User not found"}), 404
+            
+        from db.user.userStats import getUsersStats
+        stats_map = getUsersStats([target_user_id])
+        if target_user_id in stats_map:
+            user_profile.update(stats_map[target_user_id])
+            
         return jsonify(user_profile), 200
     except Exception as e:
         logging.error(f"Error retrieving user {target_user_id}: {e}")

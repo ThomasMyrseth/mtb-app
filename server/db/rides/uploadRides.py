@@ -147,6 +147,7 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
             "acceleration_z": rd.get("acceleration_z"),
             "horizontal_accuracy": rd.get("horizontal_accuracy"),
             "vertical_accuracy": rd.get("vertical_accuracy"),
+            "heart_rate": rd.get("heart_rate") or rd.get("heartRate"),
         })
     
     try:

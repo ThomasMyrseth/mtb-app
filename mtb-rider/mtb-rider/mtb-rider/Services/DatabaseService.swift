@@ -24,6 +24,15 @@ class DatabaseService: ObservableObject {
     private let rideSynced = Expression<Bool>("synced")
     private let rideImages = Expression<String>("images")
     private let rideIsPublic = Expression<Bool>("is_public")
+    private let rideTopSpeed = Expression<Double?>("top_speed")
+    private let rideTotalAirtime = Expression<Double?>("total_airtime")
+    private let rideTimeRidingDown = Expression<Double?>("time_riding_down")
+    private let rideTimeRidingUp = Expression<Double?>("time_riding_up")
+    private let rideMovingTime = Expression<Double?>("moving_time")
+    private let rideStillTime = Expression<Double?>("still_time")
+    private let rideAverageHeartRate = Expression<Double?>("average_heart_rate")
+    private let rideActiveEnergyBurned = Expression<Double?>("active_energy_burned")
+    private let rideMaxHeartRate = Expression<Double?>("max_heart_rate")
 
     // Ride data table columns
     private let dataId = Expression<String>("id")
@@ -43,6 +52,7 @@ class DatabaseService: ObservableObject {
     private let dataAccelerationZ = Expression<Double?>("acceleration_z")
     private let dataHorizontalAccuracy = Expression<Double?>("horizontal_accuracy")
     private let dataVerticalAccuracy = Expression<Double?>("vertical_accuracy")
+    private let dataHeartRate = Expression<Double?>("heart_rate")
 
     private init() {}
 
@@ -82,6 +92,15 @@ class DatabaseService: ObservableObject {
             table.column(rideSynced, defaultValue: false)
             table.column(rideImages, defaultValue: "[]")
             table.column(rideIsPublic, defaultValue: false)
+            table.column(rideTopSpeed)
+            table.column(rideTotalAirtime)
+            table.column(rideTimeRidingDown)
+            table.column(rideTimeRidingUp)
+            table.column(rideMovingTime)
+            table.column(rideStillTime)
+            table.column(rideAverageHeartRate)
+            table.column(rideActiveEnergyBurned)
+            table.column(rideMaxHeartRate)
         })
 
         // Create ride_data table
@@ -104,6 +123,7 @@ class DatabaseService: ObservableObject {
             table.column(dataAccelerationZ)
             table.column(dataHorizontalAccuracy)
             table.column(dataVerticalAccuracy)
+            table.column(dataHeartRate)
             table.foreignKey(dataRideId, references: rides, rideId, delete: .cascade)
         })
 
@@ -129,7 +149,16 @@ class DatabaseService: ObservableObject {
             rideStatus <- ride.status!.rawValue,
             rideSynced <- ride.synced!,
             rideImages <- imagesString,
-            rideIsPublic <- ride.isPublic
+            rideIsPublic <- ride.isPublic,
+            rideTopSpeed <- ride.topSpeed,
+            rideTotalAirtime <- ride.totalAirtime,
+            rideTimeRidingDown <- ride.timeRidingDown,
+            rideTimeRidingUp <- ride.timeRidingUp,
+            rideMovingTime <- ride.movingTime,
+            rideStillTime <- ride.stillTime,
+            rideAverageHeartRate <- ride.averageHeartRate,
+            rideActiveEnergyBurned <- ride.activeEnergyBurned,
+            rideMaxHeartRate <- ride.maxHeartRate
         )
 
         try db.run(insert)
@@ -152,7 +181,16 @@ class DatabaseService: ObservableObject {
             rideStatus <- ride.status!.rawValue,
             rideSynced <- ride.synced!,
             rideImages <- imagesString,
-            rideIsPublic <- ride.isPublic
+            rideIsPublic <- ride.isPublic,
+            rideTopSpeed <- ride.topSpeed,
+            rideTotalAirtime <- ride.totalAirtime,
+            rideTimeRidingDown <- ride.timeRidingDown,
+            rideTimeRidingUp <- ride.timeRidingUp,
+            rideMovingTime <- ride.movingTime,
+            rideStillTime <- ride.stillTime,
+            rideAverageHeartRate <- ride.averageHeartRate,
+            rideActiveEnergyBurned <- ride.activeEnergyBurned,
+            rideMaxHeartRate <- ride.maxHeartRate
         )
 
         try db.run(update)
@@ -177,7 +215,16 @@ class DatabaseService: ObservableObject {
                 status: RideStatus(rawValue: row[rideStatus]) ?? .active,
                 synced: row[rideSynced],
                 images: images,
-                isPublic: row[rideIsPublic]
+                isPublic: row[rideIsPublic],
+                topSpeed: row[rideTopSpeed] ?? -1,
+                totalAirtime: row[rideTotalAirtime],
+                timeRidingDown: row[rideTimeRidingDown],
+                timeRidingUp: row[rideTimeRidingUp],
+                movingTime: row[rideMovingTime],
+                stillTime: row[rideStillTime],
+                averageHeartRate: row[rideAverageHeartRate],
+                activeEnergyBurned: row[rideActiveEnergyBurned],
+                maxHeartRate: row[rideMaxHeartRate]
             )
             result.append(ride)
         }
@@ -203,7 +250,16 @@ class DatabaseService: ObservableObject {
                 status: RideStatus(rawValue: row[rideStatus]) ?? .active,
                 synced: row[rideSynced],
                 images: images,
-                isPublic: row[rideIsPublic]
+                isPublic: row[rideIsPublic],
+                topSpeed: row[rideTopSpeed] ?? -1,
+                totalAirtime: row[rideTotalAirtime],
+                timeRidingDown: row[rideTimeRidingDown],
+                timeRidingUp: row[rideTimeRidingUp],
+                movingTime: row[rideMovingTime],
+                stillTime: row[rideStillTime],
+                averageHeartRate: row[rideAverageHeartRate],
+                activeEnergyBurned: row[rideActiveEnergyBurned],
+                maxHeartRate: row[rideMaxHeartRate]
             )
         }
 
@@ -228,7 +284,16 @@ class DatabaseService: ObservableObject {
                 status: RideStatus(rawValue: row[rideStatus]) ?? .active,
                 synced: row[rideSynced],
                 images: images,
-                isPublic: row[rideIsPublic]
+                isPublic: row[rideIsPublic],
+                topSpeed: row[rideTopSpeed] ?? -1,
+                totalAirtime: row[rideTotalAirtime],
+                timeRidingDown: row[rideTimeRidingDown],
+                timeRidingUp: row[rideTimeRidingUp],
+                movingTime: row[rideMovingTime],
+                stillTime: row[rideStillTime],
+                averageHeartRate: row[rideAverageHeartRate],
+                activeEnergyBurned: row[rideActiveEnergyBurned],
+                maxHeartRate: row[rideMaxHeartRate]
             )
         }
 
@@ -272,7 +337,8 @@ class DatabaseService: ObservableObject {
             dataAccelerationY <- rideDataPoint.accelerationY,
             dataAccelerationZ <- rideDataPoint.accelerationZ,
             dataHorizontalAccuracy <- rideDataPoint.horizontalAccuracy,
-            dataVerticalAccuracy <- rideDataPoint.verticalAccuracy
+            dataVerticalAccuracy <- rideDataPoint.verticalAccuracy,
+            dataHeartRate <- rideDataPoint.heartRate
         )
 
         do {
@@ -307,7 +373,8 @@ class DatabaseService: ObservableObject {
                 accelerationY: row[dataAccelerationY] ?? -1,
                 accelerationZ: row[dataAccelerationZ] ?? -1,
                 horizontalAccuracy: row[dataHorizontalAccuracy] ?? -1,
-                verticalAccuracy: row[dataVerticalAccuracy] ?? -1
+                verticalAccuracy: row[dataVerticalAccuracy] ?? -1,
+                heartRate: row[dataHeartRate]
             )
             result.append(rideDataPoint)
         }

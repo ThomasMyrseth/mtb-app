@@ -16,8 +16,11 @@ struct EndRideView: View {
     @State private var showTrailReview = false
     @State private var riddenTrails: [Trail] = []
 
-    init(ride: Ride) {
+    var isPendingUpload: Bool = false
+
+    init(ride: Ride, isPendingUpload: Bool = false) {
         self.ride = ride
+        self.isPendingUpload = isPendingUpload
         self._rideTitle = State(initialValue: ride.title)
         self._rideDescription = State(initialValue: ride.description ?? "")
     }
@@ -166,6 +169,7 @@ struct EndRideView: View {
                }
 
                 let uploadedTrails = try await rideService.saveAndPublishRide(
+                    rideToPublish: isPendingUpload ? ride : nil,
                     title: rideTitle.isEmpty ? "My ride" : rideTitle,
                     description: rideDescription.isEmpty ? "Had an amazing time on the trails" : rideDescription,
                     isPublic: isPublic,
@@ -226,30 +230,65 @@ struct RideSummaryCard: View {
                 .fontWeight(.bold)
 
             HStack(spacing: Spacing.xl) {
-                SummaryStatView(
-                    icon: "location",
-                    label: "Distance",
-                    value: rideService.formatDistance(rideService.totalDistance)
-                )
+                if ride.isBikeparkMode == true {
+                    SummaryStatView(
+                        icon: "arrow.triangle.2.circlepath",
+                        label: "Laps",
+                        value: "\(ride.laps ?? 1)"
+                    )
+                    SummaryStatView(
+                        icon: "arrow.down.right.circle",
+                        label: "Ridetime",
+                        value: rideService.formatTime(ride.timeRidingDown ?? 0)
+                    )
+                    SummaryStatView(
+                        icon: "arrow.up.right.circle",
+                        label: "Lifttime",
+                        value: rideService.formatTime(ride.timeRidingUp ?? 0)
+                    )
+                } else {
+                    SummaryStatView(
+                        icon: "location",
+                        label: "Distance",
+                        value: ride.formattedDistance
+                    )
 
-                SummaryStatView(
-                    icon: "clock",
-                    label: "Time",
-                    value: rideService.formatTime(rideService.elapsedTime)
-                )
+                    SummaryStatView(
+                        icon: "clock",
+                        label: "Time",
+                        value: ride.formattedDuration
+                    )
 
-                SummaryStatView(
-                    icon: "speedometer",
-                    label: "Avg Speed",
-                    value: rideService.formatSpeed(rideService.averageSpeed)
-                )
+                    SummaryStatView(
+                        icon: "speedometer",
+                        label: "Avg Speed",
+                        value: ride.formattedAverageSpeed
+                    )
+                }
+            }
+            
+            if ride.formattedAirtime != nil || ride.formattedAverageHeartRate != nil || ride.formattedActiveEnergy != nil {
+                HStack(spacing: Spacing.xl) {
+                    if let airtime = ride.formattedAirtime {
+                        SummaryStatView(icon: "airplane.departure", label: "Airtime", value: airtime)
+                    }
+                    if let hr = ride.formattedAverageHeartRate {
+                        SummaryStatView(icon: "heart.fill", label: "Avg HR", value: hr)
+                    }
+                    if let energy = ride.formattedActiveEnergy {
+                        SummaryStatView(icon: "flame.fill", label: "Calories", value: energy)
+                    }
+                    if ride.isBikeparkMode == true, let stillTime = ride.stillTime {
+                        SummaryStatView(icon: "hourglass", label: "Line time", value: rideService.formatTime(stillTime))
+                    }
+                }
             }
 
-            if rideService.maxSpeed > 0 {
+            if let topSpeed = ride.topSpeed, topSpeed > 0 {
                 HStack {
                     Image(systemName: "bolt")
                         .foregroundColor(.orange)
-                    Text("Max Speed: \(rideService.formatSpeed(rideService.maxSpeed))")
+                    Text("Max Speed: \(ride.formattedTopSpeed)")
                         .font(.subheadline)
                         .fontWeight(.semibold)
                 }

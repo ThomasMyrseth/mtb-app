@@ -71,6 +71,7 @@ struct ProfileView: View {
     @State private var showingSettings = false
     @State private var pendingRides: [Ride] = []
     @State private var isUploadingPending = false
+    @State private var selectedPendingRide: Ride?
 
     var body: some View {
         NavigationView {
@@ -78,16 +79,8 @@ struct ProfileView: View {
                 LazyVStack(spacing: 0) {
                     if !pendingRides.isEmpty {
                         Button(action: {
-                            Task {
-                                isUploadingPending = true
-                                do {
-                                    try await rideService.uploadPendingRides()
-                                    pendingRides = try await rideService.getPendingRides()
-                                    await viewModel.fetchRides(policy: .force)
-                                } catch {
-                                    print("Error uploading pending rides: \(error)")
-                                }
-                                isUploadingPending = false
+                            if let firstPending = pendingRides.first {
+                                selectedPendingRide = firstPending
                             }
                         }) {
                             HStack {
@@ -115,7 +108,47 @@ struct ProfileView: View {
                         ProfileHeaderView(user: user)
                             .padding(.horizontal, Spacing.lg)
                             .padding(.top, Spacing.lg)
+                        
+                        Spacer()
+                        
+                        // Badges and Streaks
+                        HStack(spacing: Spacing.md) {
+                            if let badges = user.badges, !badges.isEmpty {
+                                Text(badges.joined())
+                                    .font(.title2)
+                            }
+                            
+                            if let streak = user.streak, streak > 0 {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "flame.fill")
+                                        .foregroundColor(.orange)
+                                    Text("\(streak)")
+                                        .font(.subheadline)
+                                        .fontWeight(.semibold)
+                                }
+                                .padding(.vertical, 4)
+                                .padding(.horizontal, 8)
+                                .background(Color.orange.opacity(0.1))
+                                .cornerRadius(8)
+                            }
+                            
+                            if let rides = user.yearlyRides, rides > 0 {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "bicycle")
+                                        .foregroundColor(.green)
+                                    Text("\(rides) Rides this Year")
+                                        .font(.subheadline)
+                                        .fontWeight(.semibold)
+                                }
+                                .padding(.vertical, 4)
+                                .padding(.horizontal, 8)
+                                .background(Color.green.opacity(0.1))
+                                .cornerRadius(8)
+                            }
+                        }
                     }
+                    
+                    
 
                     // Stats Section
                     ProfileStatsView(posts: $viewModel.posts)
@@ -162,6 +195,18 @@ struct ProfileView: View {
             }
             .sheet(isPresented: $showingSettings) {
                 SettingsView()
+            }
+            .fullScreenCover(item: $selectedPendingRide, onDismiss: {
+                Task {
+                    do {
+                        pendingRides = try await rideService.getPendingRides()
+                        await viewModel.fetchRides(policy: .force)
+                    } catch {
+                        print("Error refreshing pending rides: \(error)")
+                    }
+                }
+            }) { ride in
+                EndRideView(ride: ride, isPendingUpload: true)
             }
         }
     }

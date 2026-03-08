@@ -41,6 +41,7 @@ struct ManageRideView: View {
     @State private var isStarting = false
     @State private var showingError = false
     @State private var errorMessage = ""
+    @State private var isBikeparkMode = false
     @State private var isPulsing = false
     @State private var colorPulse = false
     @State private var recordingDotPulsing = false
@@ -122,6 +123,16 @@ struct ManageRideView: View {
                                 color: AppColors.iconDistance
                             )
                             
+                            if rideService.isBikeparkMode {
+                                CompactStatBox(
+                                    label: "Laps",
+                                    value: "\(rideService.lapCount)",
+                                    unit: "",
+                                    icon: "arrow.triangle.2.circlepath",
+                                    color: AppColors.accentPrimary
+                                )
+                            }
+                            
                             CompactStatBox(
                                 label: "Speed",
                                 value: String(format: "%.1f", UnitConverter.speedValue(newLocationManager.currentLocation?.speed ?? 0, system: system)),
@@ -192,7 +203,7 @@ struct ManageRideView: View {
                                 if (rideService.currentRide?.status == .paused) {
                                     try await rideService.resumeRide()
                                 } else {
-                                    try await rideService.startNewRide()
+                                    try await rideService.startNewRide(isBikeparkMode: isBikeparkMode)
                                 }
                             } catch {
                                 errorMessage = error.localizedDescription
@@ -244,6 +255,16 @@ struct ManageRideView: View {
                     Text(rideService.currentRide?.status == .paused ? "Tap to resume your ride" : "Tap to start a new ride")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
+                    
+                    if rideService.currentRide?.status != .paused {
+                        Toggle(isOn: $isBikeparkMode) {
+                            Text("Bikepark Mode")
+                                .font(.headline)
+                        }
+                        .toggleStyle(SwitchToggleStyle(tint: AppColors.accentPrimary))
+                        .padding(.horizontal, 40)
+                        .padding(.top, Spacing.md)
+                    }
                     
                     Spacer()
                 }

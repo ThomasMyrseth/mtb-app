@@ -181,9 +181,11 @@ struct UserHeaderView: View {
                     .clipShape(Circle())
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(user.fullName)
-                            .font(.headline)
-                            .foregroundColor(.primary)
+                        HStack {
+                            Text(user.fullName)
+                                .font(.headline)
+                                .foregroundColor(.primary)
+                        }
 
                         if let location = user.location {
                             HStack(spacing: 4) {
@@ -194,6 +196,28 @@ struct UserHeaderView: View {
                                 Text(location)
                                     .font(.caption)
                                     .foregroundColor(.secondary)
+                            }
+                        }
+                        
+                        //streak and badges
+                        HStack(spacing: Spacing.md) {
+                            if let badges = user.badges, !badges.isEmpty {
+                                Text(badges.joined())
+                                    .font(.title2)
+                            }
+                            
+                            if let streak = user.streak, streak > 0 {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "flame.fill")
+                                        .foregroundColor(.orange)
+                                    Text("\(streak)")
+                                        .font(.subheadline)
+                                        .fontWeight(.semibold)
+                                }
+                                .padding(.vertical, 4)
+                                .padding(.horizontal, 8)
+                                .background(Color.orange.opacity(0.1))
+                                .cornerRadius(8)
                             }
                         }
                     }
@@ -277,38 +301,108 @@ struct RideStatsView: View {
     let ride: Ride
 
     var body: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 20) {
-                StatView(
-                    icon: "location.fill",
-                    label: "Distance",
-                    value: ride.formattedDistance
-                )
-
-                StatView(
-                    icon: "clock.fill",
-                    label: "Duration",
-                    value: ride.formattedDuration
-                )
+        VStack(spacing: 12) {
+            if ride.isBikeparkMode == true {
+                // Bikepark Mode Stats
+                HStack(spacing: 20) {
+                    StatView(icon: "arrow.triangle.2.circlepath", label: "Laps", value: "\(ride.laps ?? 1)")
+                    StatView(icon: "arrow.down.right.circle.fill", label: "Ridetime", value: RideService.shared.formatTime(ride.timeRidingDown ?? 0))
+                    StatView(icon: "arrow.up.right.circle.fill", label: "Lifttime", value: RideService.shared.formatTime(ride.timeRidingUp ?? 0))
+                }
+                HStack(spacing: 20) {
+                    StatView(icon: "location.fill", label: "Total Distance", value: ride.formattedDistance)
+                    StatView(icon: "gauge.with.needle.fill", label: "Top Speed", value: ride.formattedTopSpeed)
+                    if let stillTime = ride.stillTime {
+                        StatView(icon: "hourglass", label: "Line time", value: RideService.shared.formatTime(stillTime))
+                    }
+                }
+            } else {
+                // Main Stats
+                HStack(spacing: 20) {
+                    StatView(icon: "location.fill", label: "Distance", value: ride.formattedDistance)
+                    StatView(icon: "clock.fill", label: "Duration", value: ride.formattedDuration)
+                }
+                
+                HStack(spacing: 20) {
+                    StatView(icon: "speedometer", label: "Avg Speed", value: ride.formattedAverageSpeed)
+                    StatView(icon: "gauge.with.needle.fill", label: "Top Speed", value: ride.formattedTopSpeed)
+                }
             }
             
-            Spacer()
+            // Extra Stats
+            if ride.formattedAirtime != nil || ride.formattedAverageHeartRate != nil || ride.formattedActiveEnergy != nil {
+                HStack(spacing: 20) {
+                    if let airtime = ride.formattedAirtime {
+                        StatView(icon: "airplane.departure", label: "Airtime", value: airtime)
+                    }
+                    if let hr = ride.formattedAverageHeartRate {
+                        StatView(icon: "heart.fill", label: "Avg HR", value: hr)
+                    }
+                    if let energy = ride.formattedActiveEnergy {
+                        StatView(icon: "flame.fill", label: "Calories", value: energy)
+                    }
+                }
+            }
             
-            HStack(spacing: 20) {
-                StatView(
-                    icon: "speedometer",
-                    label: "Avg Speed",
-                    value: ride.formattedAverageSpeed
-                )
-
-                StatView(
-                    icon: "gauge.with.needle.fill",
-                    label: "Top Speed",
-                    value: ride.formattedTopSpeed
-                )
-
+            // Time Distribution Bar
+            if let tDown = ride.timeRidingDown, let tUp = ride.timeRidingUp, let tStill = ride.stillTime, (tDown + tUp + tStill) > 0 {
+                TimeDistributionBar(timeDown: tDown, timeUp: tUp, timeStill: tStill)
             }
         }
+    }
+}
+
+struct TimeDistributionBar: View {
+    let timeDown: Double
+    let timeUp: Double
+    let timeStill: Double
+    
+    var body: some View {
+        let total = timeDown + timeUp + timeStill
+        let pctDown = total > 0 ? timeDown / total : 0
+        let pctUp = total > 0 ? timeUp / total : 0
+        let pctStill = total > 0 ? timeStill / total : 0
+        
+        VStack(alignment: .leading, spacing: 5) {
+            Text("Time Distribution")
+                .font(.caption2)
+                .foregroundColor(.secondary)
+            
+            GeometryReader { geo in
+                HStack(spacing: 0) {
+                    if pctUp > 0 {
+                        Rectangle()
+                            .fill(Color.orange)
+                            .frame(width: geo.size.width * CGFloat(pctUp))
+                    }
+                    if pctDown > 0 {
+                        Rectangle()
+                            .fill(Color.green)
+                            .frame(width: geo.size.width * CGFloat(pctDown))
+                    }
+                    if pctStill > 0 {
+                        Rectangle()
+                            .fill(Color.blue)
+                            .frame(width: geo.size.width * CGFloat(pctStill))
+                    }
+                }
+                .cornerRadius(4)
+            }
+            .frame(height: 8)
+            
+            HStack {
+                Circle().fill(Color.orange).frame(width: 6, height: 6)
+                Text("Up (\(Int(pctUp * 100))%)").font(.system(size: 10))
+                Spacer()
+                Circle().fill(Color.green).frame(width: 6, height: 6)
+                Text("Down (\(Int(pctDown * 100))%)").font(.system(size: 10))
+                Spacer()
+                Circle().fill(Color.blue).frame(width: 6, height: 6)
+                Text("Still (\(Int(pctStill * 100))%)").font(.system(size: 10))
+            }
+            .foregroundColor(.secondary)
+        }
+        .padding(.top, 4)
     }
 }
 
@@ -337,14 +431,26 @@ struct StatView: View {
 
     private var iconColor: Color {
         switch icon {
-        case "location":
+        case "location.fill":
             return AppColors.iconDistance  // Tan for distance
-        case "clock":
+        case "clock.fill":
             return AppColors.iconClock  // Tan for time
         case "speedometer":
             return AppColors.iconSpeed  // Dark green for speed
         case "gauge.with.needle.fill":
             return .orange  // Orange for top speed
+        case "airplane.departure":
+            return .indigo
+        case "heart.fill", "flame.fill":
+            return .red
+        case "arrow.triangle.2.circlepath":
+            return AppColors.accentPrimary
+        case "arrow.down.right.circle.fill":
+            return .green
+        case "arrow.up.right.circle.fill":
+            return .orange
+        case "hourglass":
+            return .blue
         default:
             return AppColors.accentPrimary
         }

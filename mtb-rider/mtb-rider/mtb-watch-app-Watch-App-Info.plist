@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>WKCompanionAppBundleIdentifier</key>
+	<string>com.thomasmyrseth.mtb-rider</string>
+	<key>WKBackgroundModes</key>
+	<array>
+		<string>workout-processing</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
+	<key>NSHealthShareUsageDescription</key>
+	<string>We need access to Health to read your workout metrics.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>We need access to Health to save your tracked rides.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>We need your location to track your route during your rides.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>We need your location to track your route during your rides.</string>
+</dict>
+</plist>

@@ -1,5 +1,5 @@
 import SwiftUI
-
+import HealthKit
 struct MetricsView: View {
     @EnvironmentObject var workoutManager: WorkoutManager
 
@@ -9,13 +9,29 @@ struct MetricsView: View {
                 ElapsedTimeView(elapsedTime: workoutManager.builder?.elapsedTime ?? 0, showSubseconds: context.cadence == .live)
                     .foregroundStyle(.yellow)
                 
-                Text(Measurement(value: workoutManager.distance / 1000, unit: UnitLength.kilometers)
-                        .formatted(.measurement(width: .abbreviated, usage: .road)))
+                if workoutManager.isBikeparkMode {
+                    Text("Bikepark Mode")
+                        .font(.headline)
+                        .foregroundStyle(.green)
+                } else {
+                    if workoutManager.distance == 0 {
+                        Text(Measurement(value: 0, unit: UnitLength.kilometers)
+                                .formatted(.measurement(width: .abbreviated, usage: .road))
+                                .replacingOccurrences(of: "0", with: "-"))
+                    } else {
+                        Text(Measurement(value: workoutManager.distance / 1000, unit: UnitLength.kilometers)
+                                .formatted(.measurement(width: .abbreviated, usage: .road)))
+                    }
+                }
                 
                 HStack {
                     Image(systemName: "heart.fill")
                         .foregroundStyle(.red)
-                    Text(workoutManager.heartRate.formatted(.number.precision(.fractionLength(0))) + " bpm")
+                    if workoutManager.heartRate == 0 {
+                        Text("-- bpm")
+                    } else {
+                        Text(workoutManager.heartRate.formatted(.number.precision(.fractionLength(0))) + " bpm")
+                    }
                 }
             }
             .font(.system(.title, design: .rounded).monospacedDigit().lowercaseSmallCaps())

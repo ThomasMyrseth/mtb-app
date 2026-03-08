@@ -12,6 +12,16 @@ struct Ride: Codable, Identifiable {
     var images: [String]
     var isPublic: Bool
     var topSpeed: Double?
+    var totalAirtime: Double?
+    var timeRidingDown: Double?
+    var timeRidingUp: Double?
+    var movingTime: Double?
+    var stillTime: Double?
+    var averageHeartRate: Double?
+    var activeEnergyBurned: Double?
+    var maxHeartRate: Double?
+    var isBikeparkMode: Bool?
+    var laps: Int?
     
     enum CodingKeys: String, CodingKey {
         case id
@@ -25,6 +35,16 @@ struct Ride: Codable, Identifiable {
         case images = "imageUrls"
         case isPublic = "is_public"
         case topSpeed = "top_speed"
+        case totalAirtime = "total_airtime"
+        case timeRidingDown = "time_riding_down"
+        case timeRidingUp = "time_riding_up"
+        case movingTime = "moving_time"
+        case stillTime = "still_time"
+        case averageHeartRate = "average_heart_rate"
+        case activeEnergyBurned = "active_energy_burned"
+        case maxHeartRate = "max_heart_rate"
+        case isBikeparkMode = "is_bikepark_mode"
+        case laps
     }
 
     // Custom decoder to handle null images
@@ -41,6 +61,16 @@ struct Ride: Codable, Identifiable {
         synced = try container.decodeIfPresent(Bool.self, forKey: .synced)
         isPublic = try container.decode(Bool.self, forKey: .isPublic)
         topSpeed = try container.decodeIfPresent(Double.self, forKey: .topSpeed)
+        totalAirtime = try container.decodeIfPresent(Double.self, forKey: .totalAirtime)
+        timeRidingDown = try container.decodeIfPresent(Double.self, forKey: .timeRidingDown)
+        timeRidingUp = try container.decodeIfPresent(Double.self, forKey: .timeRidingUp)
+        movingTime = try container.decodeIfPresent(Double.self, forKey: .movingTime)
+        stillTime = try container.decodeIfPresent(Double.self, forKey: .stillTime)
+        averageHeartRate = try container.decodeIfPresent(Double.self, forKey: .averageHeartRate)
+        activeEnergyBurned = try container.decodeIfPresent(Double.self, forKey: .activeEnergyBurned)
+        maxHeartRate = try container.decodeIfPresent(Double.self, forKey: .maxHeartRate)
+        isBikeparkMode = try container.decodeIfPresent(Bool.self, forKey: .isBikeparkMode)
+        laps = try container.decodeIfPresent(Int.self, forKey: .laps)
         
         // Handle images - could be null, string, or array
         if let imagesArray = try? container.decodeIfPresent([String].self, forKey: .images) {
@@ -64,7 +94,17 @@ struct Ride: Codable, Identifiable {
             synced: Bool = false,
             images: [String] = [],
             isPublic: Bool = false,
-            topSpeed: Double = -1) {
+            topSpeed: Double = -1,
+            totalAirtime: Double? = nil,
+            timeRidingDown: Double? = nil,
+            timeRidingUp: Double? = nil,
+            movingTime: Double? = nil,
+            stillTime: Double? = nil,
+            averageHeartRate: Double? = nil,
+            activeEnergyBurned: Double? = nil,
+            maxHeartRate: Double? = nil,
+            isBikeparkMode: Bool? = nil,
+            laps: Int? = nil) {
         self.id = id
         self.startTime = startTime
         self.endTime = endTime
@@ -76,6 +116,16 @@ struct Ride: Codable, Identifiable {
         self.images = images
         self.isPublic = isPublic
         self.topSpeed = topSpeed
+        self.totalAirtime = totalAirtime
+        self.timeRidingDown = timeRidingDown
+        self.timeRidingUp = timeRidingUp
+        self.movingTime = movingTime
+        self.stillTime = stillTime
+        self.averageHeartRate = averageHeartRate
+        self.activeEnergyBurned = activeEnergyBurned
+        self.maxHeartRate = maxHeartRate
+        self.isBikeparkMode = isBikeparkMode
+        self.laps = laps
     }
 }
 
@@ -93,6 +143,9 @@ extension Ride {
     }
 
     var totalDuration: TimeInterval {
+        if isBikeparkMode == true, let timeRidingDown = timeRidingDown {
+            return timeRidingDown
+        }
         guard let startTime = startTime, let endTime = endTime else { return 0 }
         return endTime.timeIntervalSince(startTime)
     }
@@ -107,6 +160,22 @@ extension Ride {
         } else {
             return String(format: "%d:%02d", minutes, seconds)
         }
+    }
+    
+    // Formatted properties for new stats
+    var formattedAirtime: String? {
+        guard let totalAirtime = totalAirtime, totalAirtime > 0 else { return nil }
+        return String(format: "%.1fs", totalAirtime)
+    }
+    
+    var formattedAverageHeartRate: String? {
+        guard let averageHeartRate = averageHeartRate, averageHeartRate > 0 else { return nil }
+        return "\(Int(averageHeartRate)) bpm"
+    }
+    
+    var formattedActiveEnergy: String? {
+        guard let activeEnergyBurned = activeEnergyBurned, activeEnergyBurned > 0 else { return nil }
+        return "\(Int(activeEnergyBurned)) kcal"
     }
 
     var averageSpeed: Double {

@@ -12,6 +12,9 @@ struct User: Codable, Identifiable, Equatable, Hashable {
     let location: String?
     let coverImageUrl: String?
     let unitSystem: String?
+    let streak: Int?
+    let yearlyRides: Int?
+    let badges: [String]?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -25,6 +28,9 @@ struct User: Codable, Identifiable, Equatable, Hashable {
         case location
         case coverImageUrl = "cover_image_url"
         case unitSystem = "unit_system"
+        case streak
+        case yearlyRides = "yearly_rides"
+        case badges
     }
     
     init(from decoder: any Decoder) throws {
@@ -66,6 +72,9 @@ struct User: Codable, Identifiable, Equatable, Hashable {
         self.location = try container.decodeIfPresent(String.self, forKey: .location)
         self.coverImageUrl = try container.decodeIfPresent(String.self, forKey: .coverImageUrl)
         self.unitSystem = try container.decodeIfPresent(String.self, forKey: .unitSystem)
+        self.streak = try container.decodeIfPresent(Int.self, forKey: .streak)
+        self.yearlyRides = try container.decodeIfPresent(Int.self, forKey: .yearlyRides)
+        self.badges = try container.decodeIfPresent([String].self, forKey: .badges)
     }
 
     init(id: UUID = UUID(),
@@ -78,7 +87,10 @@ struct User: Codable, Identifiable, Equatable, Hashable {
          bio: String? = nil,
          location: String? = nil,
          coverImageUrl: String? = nil,
-         unitSystem: String? = "metric") {
+         unitSystem: String? = "metric",
+         streak: Int? = nil,
+         yearlyRides: Int? = nil,
+         badges: [String]? = nil) {
         self.id = id
         self.createdAt = createdAt
         self.email = email
@@ -90,6 +102,9 @@ struct User: Codable, Identifiable, Equatable, Hashable {
         self.location = location
         self.coverImageUrl = coverImageUrl
         self.unitSystem = unitSystem
+        self.streak = streak
+        self.yearlyRides = yearlyRides
+        self.badges = badges
     }
 
     var fullName: String {

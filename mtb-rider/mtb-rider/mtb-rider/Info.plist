@@ -6,5 +6,9 @@
 	<array>
 		<string>location</string>
 	</array>
+	<key>NSHealthShareUsageDescription</key>
+	<string>We need access to Health to read your workout metrics.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>We need access to Health to save your tracked rides.</string>
 </dict>
 </plist>

@@ -10,6 +10,8 @@ struct RideData: Codable, Identifiable, Equatable {
     let latitude: Double
     let longitude: Double
     let timestamp: Date
+    let heartRate: Double?
+    var lap: Int?
     
     let accuracy: Double
     let altitudeAccuracy: Double
@@ -42,6 +44,8 @@ struct RideData: Codable, Identifiable, Equatable {
         case accelerationZ = "acceleration_z"
         case horizontalAccuracy = "horizontal_accuracy"
         case verticalAccuracy = "vertical_accuracy"
+        case heartRate = "heart_rate"
+        case lap
     }
     
     // Custom decoder to handle timestamps that come as either strings or doubles
@@ -76,6 +80,8 @@ struct RideData: Codable, Identifiable, Equatable {
         accelerationZ = try container.decodeIfPresent(Double.self, forKey: .accelerationZ) ?? -1
         horizontalAccuracy = try container.decodeIfPresent(Double.self, forKey: .horizontalAccuracy) ?? -1
         verticalAccuracy = try container.decodeIfPresent(Double.self, forKey: .verticalAccuracy) ?? -1
+        heartRate = try container.decodeIfPresent(Double.self, forKey: .heartRate)
+        lap = try container.decodeIfPresent(Int.self, forKey: .lap)
         
         // Handle timestamp - could be string or double
         let timestampValue: Double
@@ -128,7 +134,9 @@ struct RideData: Codable, Identifiable, Equatable {
          accelerationY: Double = -1,
          accelerationZ: Double = -1,
          horizontalAccuracy: Double = -1,
-         verticalAccuracy: Double = -1) {
+         verticalAccuracy: Double = -1,
+         heartRate: Double? = nil,
+         lap: Int? = nil) {
         self.id = id
         self.rideId = rideId
         self.createdAt = createdAt
@@ -147,6 +155,8 @@ struct RideData: Codable, Identifiable, Equatable {
         self.accelerationZ = accelerationZ
         self.horizontalAccuracy = horizontalAccuracy
         self.verticalAccuracy = verticalAccuracy
+        self.heartRate = heartRate
+        self.lap = lap
     }
 
     init(rideId: UUID, location: CLLocation, heading: CLHeading? = nil, acceleration: CMAcceleration? = nil) {
@@ -166,7 +176,9 @@ struct RideData: Codable, Identifiable, Equatable {
             accelerationY: acceleration?.y ?? -1,
             accelerationZ: acceleration?.z ?? -1,
             horizontalAccuracy: location.horizontalAccuracy,
-            verticalAccuracy: location.verticalAccuracy
+            verticalAccuracy: location.verticalAccuracy,
+            heartRate: nil,
+            lap: nil
         )
     }
 }
@@ -240,6 +252,7 @@ struct LocationCoords: Codable {
     let altitudeAccuracy: Double?
     let heading: Double?
     let speed: Double?
+    let heartRate: Double?
 
     init(location: CLLocation) {
         self.latitude = location.coordinate.latitude
@@ -249,5 +262,6 @@ struct LocationCoords: Codable {
         self.altitudeAccuracy = location.verticalAccuracy
         self.heading = location.course >= 0 ? location.course : nil
         self.speed = location.speed >= 0 ? location.speed : nil
+        self.heartRate = nil
     }
 }

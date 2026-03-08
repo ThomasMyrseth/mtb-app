@@ -52,6 +52,42 @@ struct UserProfileView: View {
                                     .multilineTextAlignment(.center)
                                     .padding(.horizontal, Spacing.lg)
                             }
+                            
+                            // Badges and Streaks
+                            HStack(spacing: Spacing.md) {
+                                if let badges = user.badges, !badges.isEmpty {
+                                    Text(badges.joined())
+                                        .font(.title2)
+                                }
+                                
+                                if let streak = user.streak, streak > 0 {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "flame.fill")
+                                            .foregroundColor(.orange)
+                                        Text("\(streak) Day Streak")
+                                            .font(.subheadline)
+                                            .fontWeight(.semibold)
+                                    }
+                                    .padding(.vertical, 4)
+                                    .padding(.horizontal, 8)
+                                    .background(Color.orange.opacity(0.1))
+                                    .cornerRadius(8)
+                                }
+                                
+                                if let rides = user.yearlyRides, rides > 0 {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "bicycle")
+                                            .foregroundColor(.green)
+                                        Text("\(rides) Rides this Year")
+                                            .font(.subheadline)
+                                            .fontWeight(.semibold)
+                                    }
+                                    .padding(.vertical, 4)
+                                    .padding(.horizontal, 8)
+                                    .background(Color.green.opacity(0.1))
+                                    .cornerRadius(8)
+                                }
+                            }
                         }
 
                         if let currentUser = currentUser, user.id != currentUser.id {
