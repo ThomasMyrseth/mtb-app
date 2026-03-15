@@ -78,6 +78,9 @@ struct mtb_riderApp: App {
 
         // Request push notification permission & register for remote notifications
         PushNotificationManager.shared.requestPermission()
+        
+        // Prewarm API cache
+        APIService.shared.prewarmCache()
     }
 
     private func registerBackgroundTasks() {

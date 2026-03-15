@@ -15,7 +15,7 @@ struct EndRideView: View {
     
     @State private var showTrailReview = false
     @State private var riddenTrails: [Trail] = []
-
+    
     var isPendingUpload: Bool = false
 
     init(ride: Ride, isPendingUpload: Bool = false) {
@@ -177,12 +177,9 @@ struct EndRideView: View {
                 )
 
                 await MainActor.run {
-                    if uploadedTrails.isEmpty {
-                        dismiss()
-                    } else {
-                        self.riddenTrails = uploadedTrails
-                        self.showTrailReview = true
-                    }
+                    self.riddenTrails = uploadedTrails
+                    self.showTrailReview = true
+                    
                 }
             } catch {
                 print("❌ Failed to save ride: \(error)")

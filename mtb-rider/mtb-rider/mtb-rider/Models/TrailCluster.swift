@@ -33,7 +33,7 @@ struct TrailCluster: Identifiable {
         guard !trails.isEmpty else { return .unknown }
 
         let difficultyCount = trails.reduce(into: [TrailDifficulty: Int]()) { counts, trail in
-            counts[trail.difficultyLevel, default: 0] += 1
+            counts[trail.displayValue, default: 0] += 1
         }
 
         let mostCommon = difficultyCount.max { $0.value < $1.value }

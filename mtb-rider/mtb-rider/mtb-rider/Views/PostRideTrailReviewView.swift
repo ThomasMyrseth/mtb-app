@@ -21,7 +21,13 @@ struct PostRideTrailReviewView: View {
             initialReviews[trail.id] = TrailReviewDraft(
                 trail: trail,
                 rating: 0,
-                difficulty: trail.difficulty,
+                difficulty: trail.averageDifficulty.map { Int($0.rounded()) } ?? 0,
+                flowiness: 0,
+                roughness: 0,
+                speedyness: 0,
+                has_jumps: false,
+                crowdiness: 0,
+                review: "",
                 title: trail.name,
                 description: trail.description,
                 selectedImages: [],
@@ -46,7 +52,7 @@ struct PostRideTrailReviewView: View {
                         .multilineTextAlignment(.center)
                     
                     ForEach(trails) { trail in
-                        if var draft = reviews[trail.id] {
+                        if let draft = reviews[trail.id] {
                             TrailReviewCard(draft: Binding(
                                 get: { draft },
                                 set: { reviews[trail.id] = $0 }
@@ -96,13 +102,7 @@ struct PostRideTrailReviewView: View {
             do {
                 for (trailId, draft) in reviews {
                     // Only submit if they changed something or added rating/images
-                    let hasChanges = draft.rating > 0 
-                                  || draft.difficulty != draft.trail.difficulty
-                                  || draft.title != draft.trail.name
-                                  || draft.description != draft.trail.description
-                                  || !draft.loadedImages.isEmpty
                                   
-                    if hasChanges {
                         var imageUris: [String] = []
                         for image in draft.loadedImages {
                             if let jpegData = image.jpegData(compressionQuality: 0.8) {
@@ -117,13 +117,18 @@ struct PostRideTrailReviewView: View {
                         try await APIService.shared.submitTrailReview(
                             trailId: trailId.uuidString,
                             rating: draft.rating > 0 ? draft.rating : nil,
-                            difficulty: draft.difficulty != draft.trail.difficulty ? draft.difficulty : nil,
-                            title: draft.title != draft.trail.name ? draft.title : nil,
-                            description: draft.description != draft.trail.description ? draft.description : nil,
+                            difficulty: draft.difficulty,
+                            flowiness: draft.flowiness,
+                            roughness: draft.roughness,
+                            speedyness: draft.speedyness,
+                            crowdiness: draft.crowdiness,
+                            hasJumps: draft.has_jumps,
+                            title: draft.review,
+                            description: draft.title != draft.trail.name ? draft.title : nil,
+                            review: draft.description != draft.trail.description ? draft.description : nil,
                             imageUris: imageUris
                         )
                     }
-                }
                 
                 await MainActor.run {
                     isSubmitting = false
@@ -147,7 +152,13 @@ struct PostRideTrailReviewView: View {
 struct TrailReviewDraft {
     let trail: Trail
     var rating: Int
-    var difficulty: String
+    var difficulty: Int
+    var flowiness: Int
+    var roughness :Int
+    var speedyness :Int
+    var has_jumps :Bool
+    var crowdiness :Int
+    var review :String
     var title: String
     var description: String
     var selectedImages: [PhotosPickerItem]
@@ -163,42 +174,134 @@ struct TrailReviewCard: View {
                 .font(.headline)
             
             // Rating
-            HStack {
-                Text("Rating:")
-                Spacer()
-                HStack(spacing: 4) {
-                    ForEach(1...5, id: \.self) { star in
-                        Image(systemName: star <= draft.rating ? "star.fill" : "star")
-                            .foregroundColor(star <= draft.rating ? .yellow : .gray)
-                            .onTapGesture {
-                                draft.rating = star
-                            }
-                    }
+            VStack(alignment: .leading) {
+                HStack {
+                    Text("Rating:")
+                    Spacer()
+                    Text("\(draft.rating)")
                 }
+
+                Slider(
+                    value: Binding(
+                        get: { Double(draft.rating) },
+                        set: { draft.rating = Int($0.rounded()) }
+                    ),
+                    in: 1...10,
+                    step: 1
+                )
             }
+            .padding(.horizontal)
             
             // Difficulty Tracker
             HStack {
                 Text("Difficulty:")
                 Spacer()
-                Picker("Difficulty", selection: $draft.difficulty) {
-                    ForEach(TrailDifficulty.allCases.filter { $0 != .unknown }, id: \.self) { diff in
-                        Text(diff.displayName).tag(diff.rawValue)
-                    }
-                }
-                .pickerStyle(MenuPickerStyle())
+                Slider(
+                    value: Binding(
+                        get: { Double(draft.difficulty) },
+                        set: { draft.difficulty = Int($0.rounded()) }
+                    ),
+                    in: 1...10,
+                    step: 1
+                )
+                
+            }
+            
+            // Difficulty Tracker
+            HStack {
+                Text("Flowiness:")
+                Spacer()
+                Slider(
+                    value: Binding(
+                        get: { Double(draft.flowiness) },
+                        set: { draft.flowiness = Int($0.rounded()) }
+                    ),
+                    in: 1...10,
+                    step: 1
+                )
+                
+            }
+            
+            // Difficulty Tracker
+            HStack {
+                Text("Roughness:")
+                Spacer()
+                Slider(
+                    value: Binding(
+                        get: { Double(draft.roughness) },
+                        set: { draft.roughness = Int($0.rounded()) }
+                    ),
+                    in: 1...10,
+                    step: 1
+                )
+                
+            }
+            
+            // Difficulty Tracker
+            HStack {
+                Text("Speedyness:")
+                Spacer()
+                Slider(
+                    value: Binding(
+                        get: { Double(draft.speedyness) },
+                        set: { draft.speedyness = Int($0.rounded()) }
+                    ),
+                    in: 1...10,
+                    step: 1
+                )
+                
+            }
+            
+            // Difficulty Tracker
+            HStack {
+                Text("Crowdiness:")
+                Spacer()
+                Slider(
+                    value: Binding(
+                        get: { Double(draft.crowdiness) },
+                        set: { draft.crowdiness = Int($0.rounded()) }
+                    ),
+                    in: 1...10,
+                    step: 1
+                )
+                
+            }
+            
+            // Difficulty Tracker
+            HStack {
+                Text("Jumps?")
+                Spacer()
+                Toggle("", isOn: $draft.has_jumps)
+                        .labelsHidden()
+                
+            }
+            
+            HStack {
+                Text("Any comments?")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                TextField("", text: $draft.review)
+                    .textFieldStyle(RoundedBorderTextFieldStyle())
+                    .lineLimit(2...4)
             }
             
             // Name/Desc Edit
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text("Trail Name")
+                Text(
+                    draft.title.isEmpty
+                        ? "Give the trail a name"
+                        : "Is this the correct name?"
+                )
                     .font(.caption)
                     .foregroundColor(.secondary)
                 TextField("Name", text: $draft.title)
                     .textFieldStyle(RoundedBorderTextFieldStyle())
                 
-                Text("Trail Description")
-                    .font(.caption)
+                Text(
+                  draft.description.isEmpty
+                      ? "Make a public description of the trail"
+                      : "Change the description if you dont agree",
+                )
                     .foregroundColor(.secondary)
                 TextField("Description", text: $draft.description, axis: .vertical)
                     .textFieldStyle(RoundedBorderTextFieldStyle())

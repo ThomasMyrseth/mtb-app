@@ -121,12 +121,12 @@ struct TrailHeaderCard: View {
                 .foregroundColor(.secondary)
 
             HStack {
-                Label(trail.difficultyLevel.displayName, systemImage: "chart.bar.fill")
+                Label(trail.displayValue.displayName, systemImage: "chart.bar.fill")
                     .font(.caption)
                     .padding(.horizontal, Spacing.sm)
                     .padding(.vertical, Spacing.xs)
-                    .background(difficultyColor(for: trail.difficultyLevel).opacity(0.2))
-                    .foregroundColor(difficultyColor(for: trail.difficultyLevel))
+                    .background(difficultyColor(for: trail.displayValue).opacity(0.2))
+                    .foregroundColor(difficultyColor(for: trail.displayValue))
                     .cornerRadius(Spacing.radiusSmall)
 
                 Label(trail.styleType.displayName, systemImage: "bicycle")
@@ -148,10 +148,10 @@ struct TrailHeaderCard: View {
 
     private func difficultyColor(for difficulty: TrailDifficulty) -> Color {
         switch difficulty {
-        case .beginner: return .green
-        case .intermediate: return .blue
-        case .advanced: return .orange
-        case .expert: return .red
+        case .easy: return .green
+        case .intermediate: return .yellow
+        case .hard: return .red
+        case .extreme: return .black
         case .unknown: return .gray
         }
     }

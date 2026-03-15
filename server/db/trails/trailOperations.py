@@ -4,6 +4,7 @@ import uuid
 from db.createClient import get_supabase
 from typing import List, Dict, Any, Optional
 import json
+from shapely.geometry import LineString
 
 class TrailOperations:
     """Database operations for trail management"""
@@ -520,6 +521,53 @@ class TrailOperations:
             # Fallback to old method if spatial query fails
             print("Falling back to non-spatial query...")
             return TrailOperations.get_all_trails(limit=1000)
+
+    @staticmethod
+    def get_ridden_trails(ride_coordinates: List[List[float]], 
+                          min_coverage: float = 0.5, 
+                          match_tolerance_meters: int = 20, 
+                          sample_step_meters: int = 10) -> List[Dict[str, Any]]:
+        """
+        Detect which trails a ride matches using the PostGIS SQL function.
+        
+        Args:
+            ride_coordinates: List of [lng, lat] coordinate pairs
+            min_coverage: Minimum trail coverage ratio (0-1)
+            match_tolerance_meters: Distance threshold for matching points
+            sample_step_meters: Distance between sample points on the trail
+            
+        Returns:
+            List of matching trails with matching points and coverage ratio
+        """
+        supabase = get_supabase()
+        try:
+            # Convert coordinates to GeoJSON LineString format for PostGIS
+            # Example format: {"type": "LineString", "coordinates": [[lng1, lat1], [lng2, lat2], ...]}
+            ride_geom = {
+                "type": "LineString",
+                "coordinates": ride_coordinates
+            }
+
+            line = LineString(ride_coordinates)
+            wkt = line.wkt
+
+            
+            # Call the get_ridden_trails SQL function via RPC
+            result = supabase.rpc('get_ridden_trails', {
+                'p_ride_geom': wkt,
+                'p_min_coverage': min_coverage,
+                'p_match_tolerance_meters': match_tolerance_meters,
+                'p_sample_step_meters': sample_step_meters
+            }).execute()
+            
+            print(f"🔍 DEBUG: res.data type: {type(result.data)}")
+            print(f"🔍 DEBUG: res.data content (first 100 chars): {str(result.data)[:100]}")
+            
+            return result.data if result.data else []
+            
+        except Exception as e:
+            print(f"Error calling get_ridden_trails: {e}")
+            return []
 
     @staticmethod
     def getAllTrailIdsAndNames():

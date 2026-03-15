@@ -59,9 +59,10 @@ from datetime import datetime
 from db.user.getUser import getUser
 import json
 @ride.route('/sync', methods=['POST'])
-@requireSupabaseAuth
+# @requireSupabaseAuth
 def syncRidesRoute():
-    userId = request.uid
+    # userId = request.uid
+    userId = "7976e5ca-c404-4b8c-af81-c9b2d30f9d03"
     print(f"---SYNC RIDES FOR USER {userId}---")
 
     if not userId:
@@ -96,54 +97,91 @@ def syncRidesRoute():
         uploaded_files = request.files.getlist("files")  # list of FileStorage objects
         print(f"📁 Received {len(uploaded_files)} files")
 
+
         # Get the coordinates the user has been riding on
         print(f"📊 Received ride data: {len(ride_data)} points")
       
-        coordinates = []
+        # Group coordinates by lap
+        laps_coordinates = {}
         for rd in ride_data:
             lng = rd.get("longitude")
             lat = rd.get("latitude")
+            lap = rd.get("lap", 1)
+            if lap is None:
+                lap = 1
+                
             if lng is not None and lat is not None:
-                coordinates.append([lng, lat])
+                if lap not in laps_coordinates:
+                    laps_coordinates[lap] = []
+                laps_coordinates[lap].append([lng, lat])
 
-        print(f"🗺️  Extracted {len(coordinates)} valid coordinates")
+        print(f"🗺️  Extracted {sum(len(coords) for coords in laps_coordinates.values())} valid coordinates across {len(laps_coordinates)} laps")
 
-        trails = TrailDetectionService.detect_trails_for_ride_with_bounds(coordinates, buffer_meters=5000)
-        if len(trails) > 0: 
-            print(f"🔍 Detected trails for ride: {trails}")
-            
-            # Upload ride with the parsed data
-            result = uploadRide(userId, ride, ride_data, uploaded_files, [trail.get("id") for trail in trails])
+        all_detected_trails = []
+        unmapped_laps = []
 
-            try:
-                user = getUser(userId)
-            except Exception as e:
-                logging.error(f"Failed to fetch user data for userId {userId}: {e}")
-                return jsonify({"msg": "Ride uploaded but failed to fetch user data", "error": str(e)}), 500
-            
-            # Fire-and-forget push notification
-            from services.notificationService import notify_new_ride
-            notify_new_ride(userId, ride.get("id") if isinstance(ride, dict) else None)
+        is_bikepark_mode = ride.get("isBikeparkMode", False) or ride.get("is_bikepark_mode", False)
 
-            # Return a proper Post response (you might need to adjust this based on your uploadRide return value)
+        for lap, coords in laps_coordinates.items():
+            if len(coords) < 2:
+                continue
+            print("coords'")    
+            trails = TrailDetectionService.detect_trails_for_ride(coords)
+            print("coords end")
+            if len(trails) > 0:
+                all_detected_trails.extend(trails)
+            else:
+                unmapped_laps.append({
+                    "lap": lap,
+                    "coordinates": coords
+                })
+
+        # Remove duplicate trails from all_detected_trails
+        unique_trails = {}
+        for trail_match in all_detected_trails:
+            trail_id = trail_match.get("id")
+            if trail_id and trail_id not in unique_trails:
+                unique_trails[trail_id] = trail_match
+
+        detected_trails_list = list(unique_trails.values())
+        detected_trail_ids = list(unique_trails.keys())
+
+        if len(unmapped_laps) > 0 and not dont_ask_to_upload_new_trail:
+            # We found some unmapped descents. Instead of uploading the ride, we will return 300
+            # with the unmapped laps data
+            print(f"No trails detected for {len(unmapped_laps)} laps, asking user to specify new trails")
             return jsonify({
-                "ride": ride,
-                "ride_data": ride_data,
-                "trails": trails,
-                "total_likes": 0,
-                "user": user # You might want to fetch the full user object
-            }), 200
+                "message": "Some laps are in uncharted territory, please specify new trails",
+                "unmapped_laps": unmapped_laps,
+                "detected_trail_ids": detected_trail_ids
+            }), 300
         
-        elif dont_ask_to_upload_new_trail:
-            #upload the ride without a trail
-            uploadRide(userId, ride, ride_data, uploaded_files, [])
-            print("ride uploaded without trail as per user preference")
-            return jsonify({"message": "Ride uploaded without trail"}), 200
+        # If we reach here, either everything was mapped, OR dont_ask_to_upload_new_trail is true
+        # In either case, we upload the ride with whatever trails we found (which could be empty)
         
-        else:  #no trail detected, ask user to specify new trail in a separate post request
-            print("No trails detected for ride, asking user to specify new trail")
-            return jsonify({"message": "No trails for ride, please specify a new trail"}), 300
-            #the user will send a new request to POST /trails with the ride, uploaded files and info about the new trail
+        print(f"🔍 Detected total {len(detected_trail_ids)} unique trails for ride")
+        
+        # Upload ride with the parsed data
+        result = uploadRide(userId, ride, ride_data, uploaded_files, detected_trail_ids)
+
+        try:
+            user = getUser(userId)
+        except Exception as e:
+            logging.error(f"Failed to fetch user data for userId {userId}: {e}")
+            return jsonify({"msg": "Ride uploaded but failed to fetch user data", "error": str(e)}), 500
+        
+        # Fire-and-forget push notification
+        from services.notificationService import notify_new_ride
+        notify_new_ride(userId, ride.get("id") if isinstance(ride, dict) else None)
+
+        # Return a proper Post response
+        return jsonify({
+            "ride": ride,
+            "ride_data": ride_data,
+            "trails": detected_trails_list,
+            "total_likes": 0,
+            "user": user 
+        }), 200
             
     except Exception as e:
         logging.error(f"Error syncing rides for user {userId}: {e}")

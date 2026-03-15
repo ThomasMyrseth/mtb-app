@@ -288,7 +288,7 @@ def create_trail():
 
 def create_trail_with_ride(user_id):
     """
-    Handle multipart form data with trail, ride, rideData, and images
+    Handle multipart form data with trail(s), ride, rideData, and images
     """
     from db.rides.uploadRides import uploadRide
     from db.user.getUser import getUser
@@ -297,11 +297,13 @@ def create_trail_with_ride(user_id):
     try:
         # Extract form fields
         trail_json_str = request.form.get("trail")
+        trails_json_str = request.form.get("trails")
         ride_json_str = request.form.get("ride")
         ride_data_json_str = request.form.get("rideData")
+        detected_trail_ids_str = request.form.get("detected_trail_ids")
 
         # Validate required fields
-        if not trail_json_str:
+        if not trail_json_str and not trails_json_str:
             print("❌ Missing trail data")
             return jsonify({"msg": "Missing trail data"}), 400
 
@@ -315,9 +317,17 @@ def create_trail_with_ride(user_id):
 
         # Parse JSON strings
         try:
-            trail_data = json.loads(trail_json_str)
+            if trails_json_str:
+                trails_data = json.loads(trails_json_str)
+            else:
+                trails_data = [json.loads(trail_json_str)]
+                
             ride = json.loads(ride_json_str)
             ride_data = json.loads(ride_data_json_str)
+            
+            detected_trail_ids = []
+            if detected_trail_ids_str:
+                detected_trail_ids = json.loads(detected_trail_ids_str)
         except json.JSONDecodeError as e:
             print(f"❌ JSON parsing error: {e}")
             return jsonify({"msg": "Invalid JSON data", "error": str(e)}), 400
@@ -326,48 +336,59 @@ def create_trail_with_ride(user_id):
         uploaded_files = request.files.getlist("files")
         print(f"📁 Received {len(uploaded_files)} files")
 
-        # Validate trail data
-        if not trail_data.get('name'):
-            print("❌ Missing trail name")
-            return jsonify({"msg": "Trail name is required"}), 400
+        created_trails = []
+        created_trail_ids = []
 
-        if not trail_data.get('coordinates') or len(trail_data['coordinates']) < 2:
-            print("❌ Trail coordinates must have at least 2 points")
-            return jsonify({"msg": "Trail coordinates must have at least 2 points"}), 400
+        for trail_data in trails_data:
+            # Validate trail data
+            if not trail_data.get('name'):
+                print("❌ Missing trail name, skipping")
+                continue
 
-        print(f"🏔️ Creating new trail: {trail_data.get('name')}")
+            if not trail_data.get('coordinates') or len(trail_data['coordinates']) < 2:
+                print("❌ Trail coordinates must have at least 2 points, skipping")
+                continue
 
-        # Create the trail
-        trail = TrailOperations.create_trail(
-            name=trail_data['name'],
-            description=trail_data.get('description', ''),
-            difficulty=trail_data.get('difficulty', 'intermediate'),
-            style=trail_data.get('style', 'trail'),
-            coordinates=trail_data['coordinates'], #[[lng, lat], [lng, lat], ...]
-            created_by=user_id
-        )
+            print(f"🏔️ Creating new trail: {trail_data.get('name')}")
 
-        if not trail:
-            return jsonify({"msg": "Failed to create trail"}), 500
+            # Create the trail
+            trail = TrailOperations.create_trail(
+                name=trail_data['name'],
+                description=trail_data.get('description', ''),
+                difficulty=trail_data.get('difficulty', 'intermediate'),
+                style=trail_data.get('style', 'trail'),
+                coordinates=trail_data['coordinates'], #[[lng, lat], [lng, lat], ...]
+                created_by=user_id
+            )
 
-        print(f"✅ Trail created with ID: {trail.get('id')}")
+            if trail:
+                created_trails.append(trail)
+                created_trail_ids.append(trail.get('id'))
+                print(f"✅ Trail created with ID: {trail.get('id')}")
 
-        # Upload the ride with the new trail
-        print(f"📊 Uploading ride with {len(ride_data)} data points")
-        result = uploadRide(user_id, ride, ride_data, uploaded_files, [trail.get('id')])
+        if not created_trails:
+            return jsonify({"msg": "Failed to create any valid trails"}), 500
+
+        # Combine newly created trails with previously detected ones
+        all_trail_ids = created_trail_ids + detected_trail_ids
+        print(f"🔗 Linking ride to {len(all_trail_ids)} total trails ({len(created_trail_ids)} new, {len(detected_trail_ids)} existing)")
+
+        # Upload the ride with the new trail(s)
+        print(f"📊 Uploading ride with {len(ride_data)} data points and {len(all_trail_ids)} trails")
+        result = uploadRide(user_id, ride, ride_data, uploaded_files, all_trail_ids)
 
         # Get user data
         try:
             user = getUser(user_id)
         except Exception as e:
             logging.error(f"Failed to fetch user data for user {user_id}: {e}")
-            return jsonify({"msg": "Trail and ride created but failed to fetch user data", "error": str(e)}), 500
+            return jsonify({"msg": "Trails and ride created but failed to fetch user data", "error": str(e)}), 500
 
         # Return Post response
         return jsonify({
             "ride": ride,
             "ride_data": ride_data,
-            "trails": [trail],
+            "trails": created_trails,
             "total_likes": 0,
             "user": user,
             "comments": [] #no comments for the post yet
@@ -451,18 +472,15 @@ def submit_trail_review(trail_id):
     try:
         title = request.form.get("title")
         description = request.form.get("description")
-        rating_str = request.form.get("rating")
+        rating = request.form.get("rating")
         difficulty = request.form.get("difficulty")
+        flowiness = request.form.get("flowiness")
+        roughness = request.form.get("roughness")
+        speedyness = request.form.get("speedyness")
+        has_jumps = request.form.get("has_jumps")
+        crowdiness = request.form.get("crowdiness")
+        review = request.form.get("review")
         uploaded_files = request.files.getlist("files")
-        
-        rating = None
-        if rating_str:
-            try:
-                rating = int(rating_str)
-                if rating < 1 or rating > 5:
-                    rating = None
-            except ValueError:
-                pass
                 
         # 1. Update title/description on trail if provided
         trail_updates = {}
@@ -475,8 +493,8 @@ def submit_trail_review(trail_id):
             TrailOperations.update_trail(trail_id, trail_updates)
             
         # 2. Add/update rating and difficulty
-        if rating is not None or difficulty is not None:
-            TrailReviewOperations.add_or_update_review(trail_id, user_id, rating, difficulty)
+        if any(v is not None for v in [rating, difficulty, flowiness, roughness, speedyness, has_jumps, crowdiness, review]):
+            TrailReviewOperations.add_or_update_review(trail_id, user_id, rating, difficulty, flowiness, roughness, speedyness, has_jumps, crowdiness, review)
             # Recalculate averages
             TrailReviewOperations.update_trail_averages(trail_id)
             
@@ -682,53 +700,53 @@ def get_trails_in_bounds():
         }), 500
     
 
-@trails.route('/detect', methods=['POST'])
-@requireSupabaseAuth
-def detect_trails_for_ride():
-    """
-    Detect trails for a given ride's GPS coordinates
-    Expected JSON body:
-    {
-        "ride_coordinates": [[lng, lat], [lng, lat], ...],
-        "buffer_meters": 5000
-    }
-    """
+# @trails.route('/detect', methods=['POST'])
+# @requireSupabaseAuth
+# def detect_trails_for_ride():
+#     """
+#     Detect trails for a given ride's GPS coordinates
+#     Expected JSON body:
+#     {
+#         "ride_coordinates": [[lng, lat], [lng, lat], ...],
+#         "buffer_meters": 5000
+#     }
+#     """
 
-    data = request.get_json()
-    ride_coordinates = data.get('ride_coordinates') if data else None
-    buffer_meters = data.get('buffer_meters', 5000) if data else 5000
+#     data = request.get_json()
+#     ride_coordinates = data.get('ride_coordinates') if data else None
+#     buffer_meters = data.get('buffer_meters', 5000) if data else 5000
 
-    if not ride_coordinates or not isinstance(ride_coordinates, list) or len(ride_coordinates) < 1:
-        return jsonify({
-            "success": False,
-            "message": "ride_coordinates must be an array of at least 1 [lng, lat] points"
-        }), 400
+#     if not ride_coordinates or not isinstance(ride_coordinates, list) or len(ride_coordinates) < 1:
+#         return jsonify({
+#             "success": False,
+#             "message": "ride_coordinates must be an array of at least 1 [lng, lat] points"
+#         }), 400
     
-    if not isinstance(buffer_meters, int) or buffer_meters <= 0 or buffer_meters > 100000:
-        return jsonify({
-            "success": False,
-            "message": "buffer_meters must be a positive integer up to 100000"
-        }), 400
+#     if not isinstance(buffer_meters, int) or buffer_meters <= 0 or buffer_meters > 100000:
+#         return jsonify({
+#             "success": False,
+#             "message": "buffer_meters must be a positive integer up to 100000"
+#         }), 400
     
-    try:
-        detected_trails = TrailDetectionService.detect_trails_for_ride_with_bounds(
-            ride_coordinates=ride_coordinates,
-            buffer_meters=buffer_meters
-        )
+#     try:
+#         detected_trails = TrailDetectionService.detect_trails_for_ride_with_bounds(
+#             ride_coordinates=ride_coordinates,
+#             buffer_meters=buffer_meters
+#         )
         
-        return jsonify({
-            "success": True,
-            "detected_trails": detected_trails,
-            "count": len(detected_trails),
-            "buffer_meters": buffer_meters
-        }), 200
-    except Exception as e:
-        logging.error(f"Error detecting trails for ride: {e}")
-        return jsonify({
-            "success": False,
-            "message": "Error detecting trails for ride",
-            "error": str(e)
-        }), 500
+#         return jsonify({
+#             "success": True,
+#             "detected_trails": detected_trails,
+#             "count": len(detected_trails),
+#             "buffer_meters": buffer_meters
+#         }), 200
+#     except Exception as e:
+#         logging.error(f"Error detecting trails for ride: {e}")
+#         return jsonify({
+#             "success": False,
+#             "message": "Error detecting trails for ride",
+#             "error": str(e)
+#         }), 500
     
 
 @trails.route('/ridden-by-me', methods=['GET'])

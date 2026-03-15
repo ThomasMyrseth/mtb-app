@@ -460,11 +460,11 @@ struct TrailDetailSheet: View {
 
     private func difficultyColor(for difficulty: TrailDifficulty) -> Color {
         switch difficulty {
-        case .beginner: return .green
-        case .intermediate: return .blue
-        case .advanced: return .orange
-        case .expert: return .red
-        case .unknown: return .gray
+            case .easy: return .green
+            case .intermediate: return .yellow
+            case .hard: return .red
+            case .extreme: return .black
+            case .unknown: return .gray
         }
     }
 
@@ -492,12 +492,12 @@ struct TrailDetailSheet: View {
                     // Badges row
                     HStack(spacing: 12) {
                         // Difficulty badge
-                        let displayDifficulty = trail.averageDifficulty != nil ? (TrailDifficulty(rawValue: trail.averageDifficulty!.lowercased()) ?? trail.difficultyLevel) : trail.difficultyLevel
+                        let displayDifficulty = TrailDifficulty.from(Int((trail.averageDifficulty ?? 0).rounded()))
                         HStack(spacing: 6) {
                             Circle()
                                 .fill(difficultyColor(for: displayDifficulty))
                                 .frame(width: 10, height: 10)
-                            Text(displayDifficulty.displayName)
+                            Text(displayDifficulty.rawValue)
                                 .font(.subheadline)
                                 .fontWeight(.medium)
                         }
@@ -576,6 +576,33 @@ struct TrailDetailSheet: View {
                             )
                         }
                     }
+                    .padding(.horizontal)
+                    
+                    // Trail Metrics
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Trail Metrics")
+                            .font(.headline)
+                            .padding(.bottom, 4)
+                        
+                        MetricSliderRow(title: "Flowiness", value: trail.averageFlowiness ?? 0.0, icon: "water.waves")
+                        MetricSliderRow(title: "Roughness", value: trail.averageRoughness ?? 0.0, icon: "mountain.2.fill")
+                        MetricSliderRow(title: "Speedyness", value: trail.averageSpeedyness ?? 0.0, icon: "bolt.fill")
+                        MetricSliderRow(title: "Crowdiness", value: trail.averageCrowdiness ?? 0.0, icon: "person.3.fill")
+                        
+                        if let hasJumps = trail.hasJumps, hasJumps {
+                            HStack {
+                                Image(systemName: "arrow.up.right.circle.fill")
+                                    .foregroundColor(.orange)
+                                Text("Features Jumps")
+                                    .font(.subheadline)
+                                    .fontWeight(.medium)
+                            }
+                            .padding(.top, 4)
+                        }
+                    }
+                    .padding()
+                    .background(Color(.systemGray6))
+                    .cornerRadius(12)
                     .padding(.horizontal)
 
                     // Description
@@ -659,6 +686,41 @@ struct TrailStatCard: View {
         .padding(.vertical, 16)
         .background(Color(.systemGray6))
         .cornerRadius(12)
+    }
+}
+
+// MARK: - Metric Slider Row
+
+struct MetricSliderRow: View {
+    let title: String
+    let value: Double
+    let icon: String
+    
+    var body: some View {
+        VStack(spacing: 4) {
+            HStack {
+                Label(title, systemImage: icon)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                Spacer()
+                Text(String(format: "%.1f", value))
+                    .font(.caption)
+                    .fontWeight(.bold)
+            }
+            
+            Slider(value: .constant(value), in: 0...5)
+                .accentColor(valueColor(for: value))
+                .disabled(true)
+                .controlSize(.mini)
+        }
+    }
+    
+    private func valueColor(for value: Double) -> Color {
+        switch value {
+        case 0..<2: return .blue
+        case 2..<4: return .green
+        default: return .orange
+        }
     }
 }
 

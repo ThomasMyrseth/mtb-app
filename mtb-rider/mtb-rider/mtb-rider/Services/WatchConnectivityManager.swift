@@ -6,7 +6,7 @@ class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDelegate {
     static let shared = WatchConnectivityManager()
     
     // Publishers for incoming actions
-    let rideActionSubject = PassthroughSubject<String, Never>()
+    let rideActionSubject = PassthroughSubject<[String: Any], Never>()
     let rideMetricsSubject = PassthroughSubject<[String: Any], Never>()
     
     private override init() {
@@ -20,9 +20,12 @@ class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDelegate {
     
     // MARK: - Sending Messages
     
-    func sendAction(_ action: String) {
+    func sendAction(_ action: String, payload: [String: Any]? = nil) {
         print("📱 Phone: Attempting to send action: \(action) | State: \(WCSession.default.activationState.rawValue) | Reachable: \(WCSession.default.isReachable)")
-        let message = ["action": action]
+        var message: [String: Any] = ["action": action]
+        if let payload = payload {
+            message.merge(payload) { (_, new) in new }
+        }
         
         guard WCSession.default.activationState == .activated else {
             print("📱 Phone: WCSession not fully activated yet, queueing action via transferUserInfo.")
@@ -101,7 +104,7 @@ class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDelegate {
                     self.rideMetricsSubject.send(message)
                 } else {
                     print("📱 Phone: Message is action: \(action), sending to rideActionSubject")
-                    self.rideActionSubject.send(action)
+                    self.rideActionSubject.send(message)
                 }
             }
         }
@@ -116,7 +119,7 @@ class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDelegate {
                     self.rideMetricsSubject.send(userInfo)
                 } else {
                     print("📱 Phone: UserInfo is action: \(action), sending to rideActionSubject")
-                    self.rideActionSubject.send(action)
+                    self.rideActionSubject.send(userInfo)
                 }
             }
         }
@@ -136,7 +139,7 @@ class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDelegate {
                             self.rideMetricsSubject.send(payload)
                         } else {
                             print("📱 Phone: File is action: \(action), sending to rideActionSubject")
-                            self.rideActionSubject.send(action)
+                            self.rideActionSubject.send(payload)
                         }
                     }
                 }

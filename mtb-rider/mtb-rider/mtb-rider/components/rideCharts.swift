@@ -30,7 +30,7 @@ enum ChartDisplayMode: String, CaseIterable, Identifiable {
     case all = "All"
     case speed = "Speed"
     case altitude = "Altitude"
-    case heartRate = "Heart Rate"
+    case heartRate = "HR"
     var id: String { self.rawValue }
 }
 
@@ -38,15 +38,13 @@ struct RideChart: View {
     let rideData: [RideData]
     let speedData: [SpeedDataPoint]
     let altitudeData: [AltitudeDataPoint]
+    let heartRateData: [HeartRateDataPoint]
+    @State private var displayMode: ChartDisplayMode = .all
     
     @AppStorage("unitSystem") private var unitSystemStr: String = UnitSystem.metric.rawValue
     private var unitSystem: UnitSystem {
         UnitSystem(rawValue: unitSystemStr) ?? .metric
     }
-
-    @State private var displayMode: ChartDisplayMode = .all
-
-    let heartRateData: [HeartRateDataPoint]
     
     init(rideData: [RideData]) {
         self.rideData = rideData
@@ -54,6 +52,12 @@ struct RideChart: View {
         self.speedData = data.0
         self.altitudeData = data.1
         self.heartRateData = data.2
+    }
+    
+    var availableModes: [ChartDisplayMode] {
+        ChartDisplayMode.allCases.filter { mode in
+            mode != .heartRate || !heartRateData.isEmpty
+        }
     }
         
     var body: some View {
@@ -66,12 +70,12 @@ struct RideChart: View {
 
         VStack(spacing: 20) {
             Picker("Chart Display", selection: $displayMode) {
-                ForEach(ChartDisplayMode.allCases) { mode in
+                ForEach(availableModes) { mode in
                     Text(mode.rawValue).tag(mode)
                 }
             }
             .pickerStyle(.segmented)
-
+            
             if displayMode == .altitude || displayMode == .all {
                 VStack(alignment: .leading) {
                     Text(altitudeLabel)

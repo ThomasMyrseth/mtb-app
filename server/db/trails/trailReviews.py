@@ -7,7 +7,7 @@ class TrailReviewOperations:
     """Database operations for trail reviews and images"""
 
     @staticmethod
-    def add_or_update_review(trail_id: str, user_id: str, rating: Optional[int], difficulty: Optional[str]) -> bool:
+    def add_or_update_review(trail_id: str, user_id: str, rating: Optional[int], difficulty: Optional[int], flowiness: Optional[int], roughness :Optional[int], speedyness :Optional[int], has_jumps: Optional[bool], crowdiness: Optional[int], review: Optional[str]) -> bool:
         """
         Add or update a trail review (rating and/or difficulty)
         """
@@ -22,6 +22,18 @@ class TrailReviewOperations:
                 payload['rating'] = rating
             if difficulty is not None:
                 payload['difficulty'] = difficulty
+            if flowiness is not None:
+                payload['flowiness'] = flowiness
+            if roughness is not None:
+                payload['roughness'] = roughness
+            if speedyness is not None:
+                payload['speedyness'] = speedyness
+            if has_jumps is not None:
+                payload['has_jumps'] = has_jumps
+            if crowdiness is not None:
+                payload['crowdiness'] = crowdiness
+            if review is not None:
+                payload['review'] = review
                 
             if not payload:
                 return True # Nothing to update
@@ -68,25 +80,49 @@ class TrailReviewOperations:
         supabase = get_supabase()
         try:
             # Get all reviews for trail
-            reviews_res = supabase.table('trail_reviews').select('rating, difficulty').eq('trail_id', trail_id).execute()
+            reviews_res = supabase.table('trail_reviews').select('rating, difficulty, flowiness, roughness, speedyness, has_jumps, crowdiness').eq('trail_id', trail_id).execute()
             
             if not reviews_res.data:
                 return
                 
             ratings = [r['rating'] for r in reviews_res.data if r.get('rating') is not None]
             difficulties = [r['difficulty'] for r in reviews_res.data if r.get('difficulty') is not None]
+            flowiness_vals = [r['flowiness'] for r in reviews_res.data if r.get('flowiness') is not None]
+            roughness_vals = [r['roughness'] for r in reviews_res.data if r.get('roughness') is not None]
+            speedyness_vals = [r['speedyness'] for r in reviews_res.data if r.get('speedyness') is not None]
+            crowdiness_vals = [r['crowdiness'] for r in reviews_res.data if r.get('crowdiness') is not None]
+            has_jumps_vals = [r['has_jumps'] for r in reviews_res.data if r.get('has_jumps') is not None]
             
             updates = {}
             
-            if len(ratings) > 0:
-                avg_rating = sum(ratings) / len(ratings)
-                updates['average_rating'] = round(avg_rating, 2)
+            def calculate_avg(vals):
+                if not vals: return None
+                return round(sum(vals) / len(vals), 2)
+
+            if ratings:
+                updates['average_rating'] = calculate_avg(ratings)
                 
-            if len(difficulties) > 0:
-                # Calculate mode for difficulty
+            if difficulties:
                 from collections import Counter
                 mode_diff = Counter(difficulties).most_common(1)[0][0]
                 updates['average_difficulty'] = mode_diff
+            
+            if flowiness_vals:
+                updates['average_flowiness'] = calculate_avg(flowiness_vals)
+            
+            if roughness_vals:
+                updates['average_roughness'] = calculate_avg(roughness_vals)
+            
+            if speedyness_vals:
+                updates['average_speedyness'] = calculate_avg(speedyness_vals)
+            
+            if crowdiness_vals:
+                updates['average_crowdiness'] = calculate_avg(crowdiness_vals)
+            
+            if has_jumps_vals:
+                # Majority vote for jumps
+                jumps_count = sum(1 for v in has_jumps_vals if v)
+                updates['has_jumps'] = jumps_count > (len(has_jumps_vals) / 2)
                 
             if updates:
                 supabase.table('trails').update(updates).eq('id', trail_id).execute()

@@ -35,12 +35,13 @@ class WorkoutManager: NSObject, ObservableObject {
     private func setupWatchConnectivitySubscription() {
         WatchConnectivityManager.shared.rideActionSubject
             .receive(on: RunLoop.main)
-            .sink { [weak self] action in
+            .sink { [weak self] actionDict in
                 guard let self = self else { return }
+                guard let action = actionDict["action"] as? String else { return }
                 switch action {
                 case "start":
                     if self.selectedWorkout == nil {
-                        if let dict = action as? [String: Any], let watchBikeparkMode = dict["isBikeparkMode"] as? Bool {
+                        if let watchBikeparkMode = actionDict["isBikeparkMode"] as? Bool {
                             self.isBikeparkMode = watchBikeparkMode
                         }
                         self.selectedWorkout = .cycling
@@ -80,7 +81,8 @@ class WorkoutManager: NSObject, ObservableObject {
         WatchLocationManager.shared.requestWhenInUsePermission()
         
         let typesToShare: Set = [
-            HKQuantityType.workoutType()
+            HKObjectType.workoutType(),
+            HKQuantityType.quantityType(forIdentifier: .distanceCycling)!
         ]
 
         let typesToRead: Set = [
@@ -126,7 +128,13 @@ class WorkoutManager: NSObject, ObservableObject {
         let startDate = Date()
         print("strarting collection")
         session?.startActivity(with: startDate)
-        builder?.beginCollection(withStart: startDate) { [weak self] (success, error) in
+        
+        guard let builder = builder else {
+            print("⌚️ WorkoutManager: Builder is nil, cannot begin collection")
+            return
+        }
+        
+        builder.beginCollection(withStart: startDate) { [weak self] (success, error) in
             if let error = error {
                 print("⌚️ WorkoutManager: Failed to begin collection: \(error.localizedDescription)")
                 DispatchQueue.main.async {
@@ -315,7 +323,7 @@ class WatchLocationManager: NSObject, ObservableObject, CLLocationManagerDelegat
     
     @Published var currentLocation: CLLocation?
     @Published var isTracking = false
-    @Published var hasAlwaysPermission = false
+    //@Published var hasAlwaysPermission = false
     @Published var hasWhenInUsePermission = false
     
     override init() {
@@ -366,7 +374,7 @@ class WatchLocationManager: NSObject, ObservableObject, CLLocationManagerDelegat
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         print("⌚️ WatchLocationManager: Auth status changed to \(manager.authorizationStatus.rawValue)")
         DispatchQueue.main.async {
-            self.hasAlwaysPermission = (manager.authorizationStatus == .authorizedAlways)
+            //self.hasAlwaysPermission = (manager.authorizationStatus == .authorizedAlways)
             self.hasWhenInUsePermission = (manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways)
         }
         if manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways {

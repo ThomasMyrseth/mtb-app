@@ -70,14 +70,26 @@ struct MakeNewTrailView: View {
 }
 
 
+struct UnmappedLapDetails: Identifiable {
+    let id = UUID()
+    let lapData: UnmappedLap?
+    var hasLapData: Bool { lapData != nil }
+    var lapNumber: Int? { lapData?.lap }
+    var coordinates: [[Double]] { lapData?.coordinates ?? [] }
+    
+    var trailName: String = ""
+    var trailDescription: String = ""
+    var difficulty: TrailDifficulty = .intermediate
+    var style: TrailStyle = .trail
+    var skip: Bool = false
+}
+
 struct MakeNewTrailPublicView: View {
     let context: RideUploadContext
     let onFinished: () -> Void
 
-    @State private var trailName: String = ""
-    @State private var trailDescription: String = ""
-    @State private var difficulty: TrailDifficulty = .intermediate
-    @State private var style: TrailStyle = .trail
+    @State private var lapDetails: [UnmappedLapDetails]
+    @State private var currentTabIndex: Int = 0
     @State private var isUploading: Bool = false
     @State private var showError: Bool = false
     @State private var errorMessage: String = ""
@@ -87,32 +99,189 @@ struct MakeNewTrailPublicView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.presentationMode) var presentationMode
 
+    init(context: RideUploadContext, onFinished: @escaping () -> Void) {
+        self.context = context
+        self.onFinished = onFinished
+        let initialDetails = context.unmappedLaps.isEmpty 
+            ? [UnmappedLapDetails(lapData: nil)] 
+            : context.unmappedLaps.map { UnmappedLapDetails(lapData: $0) }
+        self._lapDetails = State(initialValue: initialDetails)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text("Tell us all about it!")
+        VStack(alignment: .leading, spacing: 10) {
+            TabView(selection: $currentTabIndex) {
+                ForEach(0..<lapDetails.count, id: \.self) { index in
+                    LapDetailsFormView(
+                        details: $lapDetails[index],
+                        totalLaps: lapDetails.count,
+                        currentIndex: index,
+                        context: context
+                    )
+                    .tag(index)
+                }
+            }
+            .tabViewStyle(PageTabViewStyle(indexDisplayMode: .always))
+            .indexViewStyle(PageIndexViewStyle(backgroundDisplayMode: .always))
+
+            Button(action: {
+                if currentTabIndex < lapDetails.count - 1 {
+                    withAnimation { currentTabIndex += 1 }
+                } else {
+                    Task { await uploadTrailAndRide(onFinished: onFinished) }
+                }
+            }) {
+                if isUploading {
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                        .frame(maxWidth: .infinity)
+                } else {
+                    Text(currentTabIndex < lapDetails.count - 1 ? "Next Lap" : "Submit & Upload")
+                        .font(.headline)
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .padding()
+            .background((lapDetails[currentTabIndex].skip || !lapDetails[currentTabIndex].trailName.isEmpty) ? AppColors.accentPrimary : Color.gray)
+            .cornerRadius(Spacing.radiusMedium)
+            .disabled((!lapDetails[currentTabIndex].skip && lapDetails[currentTabIndex].trailName.isEmpty) || isUploading)
+            .padding(.horizontal)
+            .padding(.bottom, 10)
+        }
+        .navigationTitle(lapDetails.count > 1 ? "Uncharted Laps" : "New Trail")
+        .alert("Error", isPresented: $showError) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(errorMessage)
+        }
+        .fullScreenCover(isPresented: $showTrailReview) {
+            PostRideTrailReviewView(trails: uploadedTrails) {
+                onFinished()
+            }
+        }
+    }
+
+    private func uploadTrailAndRide(onFinished: () -> Void) async {
+        isUploading = true
+
+        do {
+            let validTrails = lapDetails.filter { !$0.skip && !$0.trailName.isEmpty }
+            
+            if validTrails.isEmpty {
+                // If user skipped all laps, just upload ride without trails
+                await uploadRideWithoutTrail(context: context)
+                await MainActor.run {
+                    isUploading = false
+                    onFinished()
+                }
+                return
+            }
+            
+            // Build trail models
+            let newTrails = validTrails.map { detail -> Trail in
+                let coordinates = detail.hasLapData 
+                    ? detail.coordinates 
+                    : context.rideData.map { [$0.longitude, $0.latitude] }
+                    
+                return Trail(
+                    createdAt: Date(),
+                    description: detail.trailDescription,
+                    distanceFromStart: 0.0,
+                    name: detail.trailName,
+                    style: detail.style.rawValue,
+                    coordinates: coordinates,
+                    averageDifficulty: Double(detail.difficulty.intValue),
+                )
+            }
+
+            // Upload ride with the new trail(s)
+            let post = try await APIService.shared.uploadRideWithNewTrails(
+                title: context.title,
+                description: context.description,
+                isPublic: context.isPublic,
+                imageUris: context.imageUris,
+                ride: context.ride,
+                rideData: context.rideData,
+                newTrails: newTrails,
+                totalDistance: context.totalDistance,
+                topSpeed: context.topSpeed,
+                detectedTrailIds: context.detectedTrailIds
+            )
+            
+            try? await RideService.shared.markRideAsSynced(ride: context.ride)
+            
+            // clear caches to display the new trail
+            CacheManager.invalidateAllCaches()
+
+            print("✅ Successfully created trails and uploaded ride")
+
+            // Wait for completion and show review screen
+            await MainActor.run {
+                isUploading = false
+                if post.trails.isEmpty {
+                    onFinished()
+                } else {
+                    self.uploadedTrails = post.trails
+                    self.showTrailReview = true
+                }
+            }
+
+        } catch {
+            print("❌ Error uploading trail and ride: \(error)")
+            await MainActor.run {
+                errorMessage = error.localizedDescription
+                showError = true
+                isUploading = false
+            }
+        }
+    }
+}
+
+struct LapDetailsFormView: View {
+    @Binding var details: UnmappedLapDetails
+    let totalLaps: Int
+    let currentIndex: Int
+    let context: RideUploadContext
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(totalLaps > 1 ? "Lap \(details.lapNumber ?? currentIndex + 1) of \(totalLaps)" : "Tell us all about it!")
                 .font(.largeTitle)
                 .bold()
                 .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)
+                .padding(.top)
+
+            if totalLaps > 1 {
+                Toggle("Skip this lap", isOn: $details.skip)
+                    .padding()
+                    .background(Color(.secondarySystemBackground))
+                    .cornerRadius(8)
+                    .padding(.horizontal)
+                    .padding(.top)
+            }
 
             Form {
-                Section(header: Text("Trail Details")) {
-                    TextField("Trail name (e.g. Whistler Blue Line)", text: $trailName)
+                if !details.skip {
+                    Section(header: Text("Trail Details")) {
+                        TextField("Trail name (e.g. Whistler Blue Line)", text: $details.trailName)
 
-                    TextField("Description", text: $trailDescription, axis: .vertical)
-                        .lineLimit(3...6)
-                }
-
-                Section(header: Text("Difficulty & Style")) {
-                    Picker("Difficulty", selection: $difficulty) {
-                        ForEach(TrailDifficulty.allCases.filter { $0 != .unknown }, id: \.self) { level in
-                            Text(level.displayName).tag(level)
-                        }
+                        TextField("Description", text: $details.trailDescription, axis: .vertical)
+                            .lineLimit(3...6)
                     }
 
-                    Picker("Style", selection: $style) {
-                        ForEach(TrailStyle.allCases.filter { $0 != .unknown }, id: \.self) { s in
-                            Text(s.displayName).tag(s)
+                    Section(header: Text("Difficulty & Style")) {
+                        Picker("Difficulty", selection: $details.difficulty) {
+                            ForEach(TrailDifficulty.allCases.filter { $0 != .unknown }, id: \.self) { level in
+                                Text(level.displayName).tag(level)
+                            }
+                        }
+
+                        Picker("Style", selection: $details.style) {
+                            ForEach(TrailStyle.allCases.filter { $0 != .unknown }, id: \.self) { s in
+                                Text(s.displayName).tag(s)
+                            }
                         }
                     }
                 }
@@ -130,122 +299,12 @@ struct MakeNewTrailPublicView: View {
                     }
                 }
             }
-
-            Button(action: {
-                Task {
-                    await uploadTrailAndRide(onFinished: onFinished)
-                }
-            }) {
-                if isUploading {
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                        .frame(maxWidth: .infinity)
-                } else {
-                    Text("Create Trail & Upload Ride")
-                        .font(.headline)
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            .padding()
-            .background(trailName.isEmpty ? Color.gray : AppColors.accentPrimary)
-            .cornerRadius(Spacing.radiusMedium)
-            .disabled(trailName.isEmpty || isUploading)
-            .padding(.horizontal)
-        }
-        .navigationTitle("New Trail")
-        .alert("Error", isPresented: $showError) {
-            Button("OK", role: .cancel) { }
-        } message: {
-            Text(errorMessage)
-        }
-        .fullScreenCover(isPresented: $showTrailReview) {
-            PostRideTrailReviewView(trails: uploadedTrails) {
-                onFinished()
-            }
-        }
-    }
-
-    private func uploadTrailAndRide(onFinished : () -> Void) async {
-        isUploading = true
-
-        do {
-            // Create trail coordinates from rideData
-            let coordinates = context.rideData.map { [$0.longitude, $0.latitude] }
-
-            let post = try await uploadRideAndNewTrail(
-                trailName: trailName,
-                trailDescription: trailDescription,
-                difficulty: difficulty,
-                style: style,
-                coordinates: coordinates,
-                context: context
-            )
-
-            print("✅ Successfully created trail and uploaded ride")
-
-            // Wait for completion and show review screen
-            await MainActor.run {
-                isUploading = false
-                if post.trails.isEmpty {
-                    onFinished()
-                } else {
-                    self.uploadedTrails = post.trails
-                    self.showTrailReview = true
-                }
-            }
-            
-            //clear caches to display the new trail
-            CacheManager.invalidateAllCaches()
-
-        } catch {
-            print("❌ Error uploading trail and ride: \(error)")
-            await MainActor.run {
-                errorMessage = error.localizedDescription
-                showError = true
-                isUploading = false
-            }
+            .opacity(details.skip ? 0.5 : 1.0)
         }
     }
 }
 
 // MARK: - Upload Functions
-
-func uploadRideAndNewTrail(
-    trailName: String,
-    trailDescription: String,
-    difficulty: TrailDifficulty,
-    style: TrailStyle,
-    coordinates: [[Double]],
-    context: RideUploadContext
-) async throws -> Post {
-
-    // Create a new trail object
-    let newTrail = Trail(
-        description: trailDescription,
-        difficulty: difficulty.rawValue,
-        distanceFromStart: 0.0,
-        name: trailName,
-        style: style.rawValue,
-        coordinates: coordinates
-    )
-
-    // Upload ride with the new trail
-    let post = try await APIService.shared.uploadRideWithNewTrail(
-        title: context.title,
-        description: context.description,
-        isPublic: context.isPublic,
-        imageUris: context.imageUris,
-        ride: context.ride,
-        rideData: context.rideData,
-        newTrail: newTrail,
-        totalDistance: context.totalDistance,
-        topSpeed: context.topSpeed
-    )
-    
-    try? await RideService.shared.markRideAsSynced(ride: context.ride)
-    return post
-}
 
 func uploadRideWithoutTrail(context: RideUploadContext) async {
     do {

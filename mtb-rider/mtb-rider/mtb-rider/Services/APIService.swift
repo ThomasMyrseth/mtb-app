@@ -43,6 +43,27 @@ class APIService: ObservableObject {
         print("API cache invalidated")
     }
 
+    /// Pre-populates the cache with high-value data to improve perceived performance
+    func prewarmCache() {
+        Task(priority: .background) {
+            // Wait a tiny bit to avoid competing with critical startup tasks
+            try? await Task.sleep(nanoseconds: 500_000_000) // 0.5s
+            
+            print("🚀 Prewarming API cache...")
+            
+            // Since AuthService already handles fetching the current user,
+            // we focus on high-traffic content like the feed and trail names.
+            async let feed = try? fetchFeed(type: .global, policy: .force)
+            async let trailNames = try? fetchAllTrailsNames(policy: .force)
+            async let myRides = try? getMyRides(policy: .force)
+            //async let trailIHvaRidden = try? fetchTrailsIHaveRidden(policy: .force)
+            //async let nearbyTrails = try? fetchNearbyTrailsNames(policy: .force)
+            
+            _ = await (feed, trailNames, myRides)
+            print("✅ API Cache prewarmed")
+        }
+    }
+
     // MARK: - Generic Network Methods
 
     private func makeRequest<T: Codable>(
@@ -100,7 +121,10 @@ class APIService: ObservableObject {
                 decoder.dateDecodingStrategy = .iso8601
                 return try decoder.decode(responseType, from: data)
             case 300:
-                throw APIError.askUserToMakeNewTrail
+                if let unmappedResponse = try? JSONDecoder().decode(UnmappedTrailsResponse.self, from: data) {
+                    throw APIError.askUserToMakeNewTrail(response: unmappedResponse)
+                }
+                throw APIError.askUserToMakeNewTrail(response: nil)
             case 401:
                 try? await SupabaseManager.shared.client.auth.signOut()
                 throw APIError.unauthorized
@@ -218,7 +242,10 @@ class APIService: ObservableObject {
 
                 return try decoder.decode(responseType, from: data)
             case 300:
-                throw APIError.askUserToMakeNewTrail
+                if let unmappedResponse = try? JSONDecoder().decode(UnmappedTrailsResponse.self, from: data) {
+                    throw APIError.askUserToMakeNewTrail(response: unmappedResponse)
+                }
+                throw APIError.askUserToMakeNewTrail(response: nil)
             case 401:
                 try? await SupabaseManager.shared.client.auth.signOut()
                 throw APIError.unauthorized
@@ -413,7 +440,7 @@ class APIService: ObservableObject {
 
     enum UploadRideResult {
         case success(Post)
-        case noTrailsDetected
+        case noTrailsDetected(response: UnmappedTrailsResponse?)
     }
 
     func uploadRide(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrail: Trail? = nil, totalDistance : Double, topSpeed :Double, dontAskToUploadNewTrail :Bool = false) async throws -> UploadRideResult {
@@ -439,7 +466,7 @@ class APIService: ObservableObject {
         let rideDataJsonData = try encoder.encode(rideData)
         formFields["rideData"] = String(data: rideDataJsonData, encoding: .utf8) ?? ""
         
-        formFields["dontAskToUploadNewTrail"] = dontAskToUploadNewTrail ? "true" : "false"
+        formFields["dontAskToUploadNewTrail"] = String(dontAskToUploadNewTrail)
 
 
         // Convert image URIs to temporary files with JPEG data
@@ -464,6 +491,8 @@ class APIService: ObservableObject {
             }
         }
 
+        print("📷 Uploading \(imageFileURLs.count) image files")
+        
         do {
             let result = try await makeMultipartRequest(
                 endpoint: endpoint,
@@ -475,13 +504,13 @@ class APIService: ObservableObject {
 
             return .success(result)
 
-        } catch APIError.askUserToMakeNewTrail {
+        } catch APIError.askUserToMakeNewTrail(let response) {
             print("⚠️ No trails detected for this ride")
-            return .noTrailsDetected
+            return .noTrailsDetected(response: response)
         }
     }
 
-    func uploadRideWithNewTrail(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrail: Trail, totalDistance: Double, topSpeed: Double) async throws -> Post {
+    func uploadRideWithNewTrail(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrail: Trail, totalDistance: Double, topSpeed: Double, detectedTrailIds: [String]? = nil) async throws -> Post {
         let endpoint = "/trails/"
 
         // Create the payload structure
@@ -508,6 +537,12 @@ class APIService: ObservableObject {
         // Encode newTrail as JSON string
         let trailJsonData = try encoder.encode(newTrail)
         formFields["trail"] = String(data: trailJsonData, encoding: .utf8) ?? ""
+
+        if let detectedTrailIds = detectedTrailIds, !detectedTrailIds.isEmpty {
+            if let detectedJsonData = try? encoder.encode(detectedTrailIds) {
+                formFields["detected_trail_ids"] = String(data: detectedJsonData, encoding: .utf8) ?? ""
+            }
+        }
 
         print("📤 Uploading ride with new trail: \(newTrail.name)")
 
@@ -543,6 +578,77 @@ class APIService: ObservableObject {
         )
 
         print("✅ Successfully uploaded ride with new trail")
+        return result
+    }
+    
+    func uploadRideWithNewTrails(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrails: [Trail], totalDistance: Double, topSpeed: Double, detectedTrailIds: [String]? = nil) async throws -> Post {
+        let endpoint = "/trails/"
+
+        // Create the payload structure
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+
+        // Add descriptive data to Ride
+        var ride = ride
+        ride.title = title
+        ride.description = description
+        ride.isPublic = isPublic
+        ride.totalDistance = totalDistance
+        ride.topSpeed = topSpeed
+
+        // Encode ride as JSON string
+        let rideJsonData = try encoder.encode(ride)
+        var formFields: [String: String] = [:]
+        formFields["ride"] = String(data: rideJsonData, encoding: .utf8) ?? ""
+
+        // Encode rideData as JSON string
+        let rideDataJsonData = try encoder.encode(rideData)
+        formFields["rideData"] = String(data: rideDataJsonData, encoding: .utf8) ?? ""
+
+        // Encode newTrails as JSON string
+        let trailJsonData = try encoder.encode(newTrails)
+        formFields["trails"] = String(data: trailJsonData, encoding: .utf8) ?? ""
+
+        if let detectedTrailIds = detectedTrailIds, !detectedTrailIds.isEmpty {
+            if let detectedJsonData = try? encoder.encode(detectedTrailIds) {
+                formFields["detected_trail_ids"] = String(data: detectedJsonData, encoding: .utf8) ?? ""
+            }
+        }
+
+        print("📤 Uploading ride with \(newTrails.count) new trails")
+
+        // Convert image URIs to temporary files with JPEG data
+        var imageFileURLs: [URL] = []
+
+        for imageUri in imageUris {
+            if let imageData = try await convertImageToJPEG(from: imageUri) {
+                let tempURL = FileManager.default.temporaryDirectory
+                    .appendingPathComponent(UUID().uuidString)
+                    .appendingPathExtension("jpg")
+
+                try imageData.write(to: tempURL)
+                imageFileURLs.append(tempURL)
+            }
+        }
+
+        // Ensure file cleanup happens in all cases
+        defer {
+            for fileURL in imageFileURLs {
+                try? FileManager.default.removeItem(at: fileURL)
+            }
+        }
+
+        print("📷 Uploading \(imageFileURLs.count) image files with new trails")
+
+        let result = try await makeMultipartRequest(
+            endpoint: endpoint,
+            method: .POST,
+            formFields: formFields,
+            files: ["files": imageFileURLs],
+            responseType: Post.self
+        )
+
+        print("✅ Successfully uploaded ride with \(newTrails.count) new trails")
         return result
     }
     
@@ -600,14 +706,20 @@ class APIService: ObservableObject {
         )
     }
     
-    func submitTrailReview(trailId: String, rating: Int?, difficulty: String?, title: String?, description: String?, imageUris: [String]) async throws {
+    func submitTrailReview(trailId: String, rating: Int?, difficulty: Int?, flowiness :Int?, roughness :Int?, speedyness :Int?, crowdiness :Int?, hasJumps :Bool?, title: String?, description: String?, review :String?, imageUris: [String]) async throws {
         let endpoint = "/trails/\(trailId)/review"
         
         var formFields: [String: String] = [:]
         if let title = title { formFields["title"] = title }
-        if let desc = description { formFields["description"] = desc }
+        if let description = description { formFields["description"] = description }
         if let rating = rating { formFields["rating"] = "\(rating)" }
-        if let diff = difficulty { formFields["difficulty"] = diff }
+        if let difficulty = difficulty { formFields["difficulty"] = String(difficulty) }
+        if let flowiness = flowiness { formFields["flowiness"] = String(flowiness) }
+        if let roughness = roughness { formFields["roughness"] = String(roughness)}
+        if let speedyness = speedyness { formFields["speedyness"] = String(speedyness) }
+        if let crowdiness = crowdiness { formFields["crowdiness"] = String(crowdiness) }
+        if let hasJumps = hasJumps { formFields["has_jumps"] = String(hasJumps) }
+        if let review = review { formFields["review"] = review }
         
         var imageFileURLs: [URL] = []
         
@@ -828,7 +940,7 @@ enum APIError: Error, LocalizedError {
     case serverError
     case networkError(Error)
     case unknownError(Int)
-    case askUserToMakeNewTrail
+    case askUserToMakeNewTrail(response: UnmappedTrailsResponse?)
 
     var errorDescription: String? {
         switch self {
@@ -851,6 +963,20 @@ enum APIError: Error, LocalizedError {
         }
     }
 }
+
+// MARK: - Unmapped Trails Types
+struct UnmappedTrailsResponse: Codable {
+    let message: String
+    let unmapped_laps: [UnmappedLap]?
+    let detected_trail_ids: [String]?
+}
+
+struct UnmappedLap: Codable, Identifiable {
+    var id: UUID { UUID() }
+    let lap: Int
+    let coordinates: [[Double]]
+}
+
 
 struct EmptyResponse: Codable {}
 

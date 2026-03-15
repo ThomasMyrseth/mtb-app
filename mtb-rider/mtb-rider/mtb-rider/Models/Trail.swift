@@ -7,7 +7,6 @@ struct Trail: Codable, Identifiable {
     let createdAt: Date
     let createdBy: UUID
     let description: String
-    let difficulty: String
     let distanceFromStart: Double
     let name: String
     let style: String
@@ -16,7 +15,12 @@ struct Trail: Codable, Identifiable {
     let ridesAtTrail: [RideAtTrail]?
     let rideCount: Int
     var averageRating: Double?
-    var averageDifficulty: String?
+    var averageDifficulty: Double?
+    var averageFlowiness: Double?
+    var averageRoughness: Double?
+    var averageSpeedyness: Double?
+    var averageCrowdiness: Double?
+    var hasJumps: Bool?
     var imageUrls: [String]?
     let mapRect: MKMapRect
 
@@ -25,7 +29,6 @@ struct Trail: Codable, Identifiable {
         case createdAt = "created_at"
         case createdBy = "created_by"
         case description
-        case difficulty
         case distanceFromStart = "distance_from_start"
         case name
         case style
@@ -35,6 +38,11 @@ struct Trail: Codable, Identifiable {
         case rideCount = "ride_count"
         case averageRating = "average_rating"
         case averageDifficulty = "average_difficulty"
+        case averageFlowiness = "average_flowiness"
+        case averageRoughness = "average_roughness"
+        case averageSpeedyness = "average_speedyness"
+        case averageCrowdiness = "average_crowdiness"
+        case hasJumps = "has_jumps"
         case imageUrls = "image_urls"
     }
 
@@ -81,7 +89,6 @@ struct Trail: Codable, Identifiable {
         
         // Remaining properties
         self.description = try container.decode(String.self, forKey: .description)
-        self.difficulty = try container.decodeIfPresent(String.self, forKey: .difficulty) ?? "unknown"
         self.style = try container.decodeIfPresent(String.self, forKey: .style) ?? "unknown"
         self.distanceFromStart = try container.decodeIfPresent(Double.self, forKey: .distanceFromStart) ?? 0.0
         self.name = try container.decode(String.self, forKey: .name)
@@ -89,7 +96,12 @@ struct Trail: Codable, Identifiable {
         self.ridesAtTrail = try container.decodeIfPresent([RideAtTrail].self, forKey: .ridesAtTrail)
         self.rideCount = try container.decodeIfPresent(Int.self, forKey: .rideCount) ?? 0
         self.averageRating = try container.decodeIfPresent(Double.self, forKey: .averageRating)
-        self.averageDifficulty = try container.decodeIfPresent(String.self, forKey: .averageDifficulty)
+        self.averageDifficulty = try container.decodeIfPresent(Double.self, forKey: .averageDifficulty)
+        self.averageFlowiness = try container.decodeIfPresent(Double.self, forKey: .averageFlowiness)
+        self.averageRoughness = try container.decodeIfPresent(Double.self, forKey: .averageRoughness)
+        self.averageSpeedyness = try container.decodeIfPresent(Double.self, forKey: .averageSpeedyness)
+        self.averageCrowdiness = try container.decodeIfPresent(Double.self, forKey: .averageCrowdiness)
+        self.hasJumps = try container.decodeIfPresent(Bool.self, forKey: .hasJumps)
         self.imageUrls = try container.decodeIfPresent([String].self, forKey: .imageUrls)
         // Handle coordinates that can be either string or array
         if let coordinatesString = try? container.decode(String.self, forKey: .coordinates) {
@@ -118,7 +130,6 @@ struct Trail: Codable, Identifiable {
         createdAt: Date = Date(),
         createdBy: UUID = UUID(),
         description: String,
-        difficulty: String,
         distanceFromStart: Double,
         name: String,
         style: String,
@@ -127,14 +138,18 @@ struct Trail: Codable, Identifiable {
         ridesAtTrail: [RideAtTrail]? = nil,
         rideCount: Int = 0,
         averageRating: Double? = nil,
-        averageDifficulty: String? = nil,
+        averageDifficulty: Double? = nil,
+        averageFlowiness: Double? = nil,
+        averageRoughness: Double? = nil,
+        averageSpeedyness: Double? = nil,
+        averageCrowdiness: Double? = nil,
+        hasJumps: Bool? = nil,
         imageUrls: [String]? = nil
     ) {
         self.id = id
         self.createdAt = createdAt
         self.createdBy = createdBy
         self.description = description
-        self.difficulty = difficulty
         self.distanceFromStart = distanceFromStart
         self.name = name
         self.style = style
@@ -144,6 +159,11 @@ struct Trail: Codable, Identifiable {
         self.rideCount = rideCount
         self.averageRating = averageRating
         self.averageDifficulty = averageDifficulty
+        self.averageFlowiness = averageFlowiness
+        self.averageRoughness = averageRoughness
+        self.averageSpeedyness = averageSpeedyness
+        self.averageCrowdiness = averageCrowdiness
+        self.hasJumps = hasJumps
         self.imageUrls = imageUrls
         self.mapRect = Self.computeMapRect(from: coordinates)
     }
@@ -179,10 +199,25 @@ struct Trail: Codable, Identifiable {
 }
 
 extension Trail {
-    var difficultyLevel: TrailDifficulty {
-        TrailDifficulty(rawValue: difficulty.lowercased()) ?? .unknown
-    }
+    var displayValue: TrailDifficulty {
+        guard let value = averageDifficulty else { return .unknown }
 
+        switch value {
+        case 0..<3:
+            return .easy
+        case 3..<5:
+            return .intermediate
+        case 5..<8:
+            return .hard
+        case 8...10:
+            return .extreme
+        default:
+            return .unknown
+        }
+    }
+}
+
+extension Trail {
     var styleType: TrailStyle {
         TrailStyle(rawValue: style.lowercased()) ?? .unknown
     }
@@ -197,7 +232,6 @@ extension Trail {
     static let sample = Trail(
         createdBy: UUID(),
         description: "A scenic mountain bike trail with moderate climbs and fast descents through forest terrain.",
-        difficulty: "intermediate",
         distanceFromStart: 0.0,
         name: "Pine Ridge Trail",
         style: "trail",
@@ -227,33 +261,62 @@ extension Trail {
 }
 
 
+
 enum TrailDifficulty: String, CaseIterable {
-    case beginner = "beginner"
-    case intermediate = "intermediate"
-    case advanced = "advanced"
-    case expert = "expert"
-    case unknown = "unknown"
-
-    var displayName: String {
-        switch self {
-        case .beginner: return "Beginner"
-        case .intermediate: return "Intermediate"
-        case .advanced: return "Advanced"
-        case .expert: return "Expert"
-        case .unknown: return "Unknown"
-        }
-    }
-
+    case easy = "🟢 Easy"
+    case intermediate = "🟡 Intermediate"
+    case hard = "🔴 Hard"
+    case extreme = "⚫️ You're warned"
+    case unknown = "❓Unknown"
+    
     var color: String {
         switch self {
-        case .beginner: return "green"
+        case .easy: return "green"
         case .intermediate: return "blue"
-        case .advanced: return "red"
-        case .expert: return "black"
+        case .hard: return "red"
+        case .extreme: return "black"
         case .unknown: return "gray"
         }
     }
+    
+    var displayName: String {
+        switch self {
+        case .easy: return "Easy"
+        case .intermediate: return "Moderate"
+        case .hard: return "Hard"
+        case .extreme: return "Extreme"
+        case .unknown: return "Unknown"
+        }
+    }
+    
+    var intValue: Int {
+        switch self {
+        case .easy: return 1
+        case .intermediate: return 4
+        case .hard: return 6
+        case .extreme: return 9
+        case .unknown: return 0
+        }
+    }
 }
+
+extension TrailDifficulty {
+    static func from(_ rating: Int) -> TrailDifficulty {
+        switch rating {
+        case 0..<3:
+            return .easy
+        case 3..<5:
+            return .intermediate
+        case 5..<8:
+            return .hard
+        case 8..<11:
+            return .extreme
+        default:
+            return .unknown
+        }
+    }
+}
+
 
 enum TrailStyle: String, CaseIterable {
     case crossCountry = "cross_country"

@@ -28,19 +28,21 @@ class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDelegate {
             message.merge(payload) { (_, new) in new }
         }
         
-        guard WCSession.default.activationState == .activated else {
-            print("⌚️ Watch: WCSession not fully activated yet. Dropping action: \(action).")
-            return
-        }
+        // sendMessage requires an active session AND reachability.
+        // transferUserInfo only requires an active session, but it will queue messages if not activated.
+        // However, WCSession.default.activationState == .activated check in the original code was too strict
+        // for transferUserInfo, which can handle queuing.
         
-        if WCSession.default.isReachable {
-            print("⌚️ Watch: WCSession is reachable, sending message.")
+        if WCSession.default.activationState == .activated && WCSession.default.isReachable {
+            print("⌚️ Watch: WCSession is reachable, sending via sendMessage.")
             WCSession.default.sendMessage(message, replyHandler: nil) { error in
                 print("⌚️ Watch: WCSession sendMessage error: \(error.localizedDescription)")
+                // Fallback to transferUserInfo if sendMessage fails
+                WCSession.default.transferUserInfo(message)
             }
         } else {
-            print("⌚️ Watch: WCSession not reachable, using transferUserInfo instead.")
-            // Transfer user info ensures delivery
+            print("⌚️ Watch: WCSession not reachable or not activated, using transferUserInfo.")
+            // transferUserInfo ensures delivery once the session is active
             let transfer = WCSession.default.transferUserInfo(message)
             print("⌚️ Watch: transferUserInfo queued. isTransferring: \(transfer.isTransferring)")
         }

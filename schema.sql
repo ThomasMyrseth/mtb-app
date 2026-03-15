@@ -947,6 +947,139 @@ CREATE OR REPLACE FUNCTION public.get_all_trails_with_best_times() RETURNS jsonb
 $$;
 
 
+CREATE OR REPLACE FUNCTION public.get_ridden_trails(
+    p_ride_geom geometry,
+    p_min_coverage numeric DEFAULT 0.5,
+    p_match_tolerance_meters integer DEFAULT 20,
+    p_sample_step_meters integer DEFAULT 10
+)
+RETURNS TABLE (
+    id uuid,
+    name text,
+    description text,
+    difficulty text,
+    style text,
+    coordinates jsonb,
+    created_at timestamptz,
+    created_by uuid,
+    matched_points integer,
+    total_points integer,
+    coverage_ratio double precision
+)
+LANGUAGE sql
+AS $$
+WITH params AS (
+    SELECT
+        ST_SetSRID(p_ride_geom, 4326) AS ride_geom_4326
+),
+candidates AS (
+    SELECT
+        t.id,
+        t.name,
+        t.description,
+        t.difficulty,
+        t.style,
+        t.coordinates,
+        t.created_at,
+        t.created_by,
+        t.geom,
+        ST_Length(t.geom::geography) AS trail_length_m
+    FROM public.trails t
+    CROSS JOIN params p
+    WHERE p_ride_geom IS NOT NULL
+      AND t.geom IS NOT NULL
+      AND t.geom_geog IS NOT NULL
+      AND ST_DWithin(
+            t.geom_geog,
+            p.ride_geom_4326::geography,
+            p_match_tolerance_meters
+      )
+),
+sample_points AS (
+    SELECT
+        tl.id,
+        tl.name,
+        tl.description,
+        tl.difficulty,
+        tl.style,
+        tl.coordinates,
+        tl.created_at,
+        tl.created_by,
+        tl.trail_length_m,
+        gs.i,
+        LEAST(
+            1.0,
+            (gs.i * p_sample_step_meters)::double precision / NULLIF(tl.trail_length_m, 0)
+        ) AS frac,
+        ST_LineInterpolatePoint(
+            tl.geom,
+            LEAST(
+                1.0,
+                (gs.i * p_sample_step_meters)::double precision / NULLIF(tl.trail_length_m, 0)
+            )
+        ) AS sample_geom
+    FROM candidates tl
+    CROSS JOIN LATERAL generate_series(
+        0,
+        GREATEST(1, CEIL(tl.trail_length_m / p_sample_step_meters::double precision)::integer)
+    ) AS gs(i)
+    WHERE tl.trail_length_m > 0
+),
+point_matches AS (
+    SELECT
+        sp.id,
+        sp.name,
+        sp.description,
+        sp.difficulty,
+        sp.style,
+        sp.coordinates,
+        sp.created_at,
+        sp.created_by,
+        COUNT(*)::integer AS total_points,
+        COUNT(*) FILTER (
+            WHERE ST_DWithin(
+                sp.sample_geom::geography,
+                p.ride_geom_4326::geography,
+                p_match_tolerance_meters
+            )
+        )::integer AS matched_points
+    FROM sample_points sp
+    CROSS JOIN params p
+    GROUP BY
+        sp.id,
+        sp.name,
+        sp.description,
+        sp.difficulty,
+        sp.style,
+        sp.coordinates,
+        sp.created_at,
+        sp.created_by
+)
+SELECT
+    pm.id,
+    pm.name,
+    pm.description,
+    pm.difficulty,
+    pm.style,
+    pm.coordinates,
+    pm.created_at,
+    pm.created_by,
+    pm.matched_points,
+    pm.total_points,
+    CASE
+        WHEN pm.total_points > 0
+            THEN pm.matched_points::double precision / pm.total_points
+        ELSE 0
+    END AS coverage_ratio
+FROM point_matches pm
+WHERE CASE
+        WHEN pm.total_points > 0
+            THEN pm.matched_points::double precision / pm.total_points
+        ELSE 0
+      END >= p_min_coverage
+ORDER BY coverage_ratio DESC, pm.name;
+$$;
+
 --
 -- TOC entry 797 (class 1255 OID 420231)
 -- Name: get_friends_feed(text, integer, integer); Type: FUNCTION; Schema: public; Owner: -
@@ -2062,6 +2195,36 @@ BEGIN
 END;
 $$;
 
+
+CREATE OR REPLACE FUNCTION public.get_trails_within_coordinates(coordinates jsonb, buffer_distance integer DEFAULT 100) 
+RETURNS TABLE(id uuid, name text, description text, difficulty text, style text, coordinates jsonb, created_at timestamp with time zone, created_by text, distance_from_start double precision)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    RETURN QUERY
+    SELECT 
+        t.id,
+        t.name,
+        t.description,
+        t.difficulty,
+        t.style,
+        t.coordinates,
+        t.created_at,
+        t.created_by,
+        ST_Distance(
+            ST_SetSRID(ST_MakePoint(coordinates), 4326)::geography,
+            t.geom::geography
+        ) as distance_from_start
+    FROM trails t
+    WHERE t.geom IS NOT NULL
+      AND ST_DWithin(
+            ST_SetSRID(ST_MakePoint(coordinates), 4326)::geography,
+            t.geom::geography,
+            buffer_distance
+      )
+    ORDER BY distance_from_start ASC;
+END;
+$$;
 
 --
 -- TOC entry 637 (class 1255 OID 420258)

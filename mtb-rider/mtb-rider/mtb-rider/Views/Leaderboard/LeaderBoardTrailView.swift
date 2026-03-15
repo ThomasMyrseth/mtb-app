@@ -107,10 +107,10 @@ private struct LoadedLeaderBoardTrailView: View {
 
     private func difficultyColor(for difficulty: TrailDifficulty) -> Color {
         switch difficulty {
-        case .beginner: return .green
-        case .intermediate: return .blue
-        case .advanced: return .orange
-        case .expert: return .red
+        case .easy: return .green
+        case .intermediate: return .yellow
+        case .hard: return .red
+        case .extreme: return .black
         case .unknown: return .gray
         }
     }
@@ -143,16 +143,16 @@ private struct LoadedLeaderBoardTrailView: View {
                         // Difficulty Badge
                         HStack(spacing: 6) {
                             Circle()
-                                .fill(difficultyColor(for: trailInfo.trail.difficultyLevel))
+                                .fill(difficultyColor(for: trailInfo.trail.displayValue))
                                 .frame(width: 10, height: 10)
-                            Text(trailInfo.trail.difficultyLevel.displayName)
+                            Text(trailInfo.trail.displayValue.displayName)
                                 .font(.subheadline)
                                 .fontWeight(.medium)
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
-                        .background(difficultyColor(for: trailInfo.trail.difficultyLevel).opacity(0.15))
-                        .foregroundColor(difficultyColor(for: trailInfo.trail.difficultyLevel))
+                        .background(difficultyColor(for: trailInfo.trail.displayValue).opacity(0.15))
+                        .foregroundColor(difficultyColor(for: trailInfo.trail.displayValue))
                         .cornerRadius(20)
 
                         // Style Badge
@@ -193,6 +193,34 @@ private struct LoadedLeaderBoardTrailView: View {
                         )
                     }
                     .padding(.horizontal)
+                    
+                    //slider values
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Trail Metrics")
+                            .font(.headline)
+                            .padding(.bottom, 4)
+                        
+                        MetricSliderRow(title: "Flowiness", value: trailInfo.trail.averageFlowiness ?? 0.0, icon: "water.waves")
+                        MetricSliderRow(title: "Roughness", value: trailInfo.trail.averageRoughness ?? 0.0, icon: "mountain.2.fill")
+                        MetricSliderRow(title: "Speedyness", value: trailInfo.trail.averageSpeedyness ?? 0.0, icon: "bolt.fill")
+                        MetricSliderRow(title: "Crowdiness", value: trailInfo.trail.averageCrowdiness ?? 0.0, icon: "person.3.fill")
+                        
+                        if let hasJumps = trailInfo.trail.hasJumps, hasJumps {
+                            HStack {
+                                Image(systemName: "arrow.up.right.circle.fill")
+                                    .foregroundColor(.orange)
+                                Text("Features Jumps")
+                                    .font(.subheadline)
+                                    .fontWeight(.medium)
+                            }
+                            .padding(.top, 4)
+                        }
+                    }
+                    .padding()
+                    .background(Color(.systemGray6))
+                    .cornerRadius(12)
+                    .padding(.horizontal)
+
 
                     // Description
                     if !trailInfo.trail.description.isEmpty {
@@ -384,10 +412,10 @@ private struct BeTheFirstCard: View {
 
     private func difficultyColor(for difficulty: TrailDifficulty) -> Color {
         switch difficulty {
-        case .beginner: return .green
-        case .intermediate: return .blue
-        case .advanced: return .orange
-        case .expert: return .red
+        case .easy: return .green
+        case .intermediate: return .yellow
+        case .hard: return .red
+        case .extreme: return .black
         case .unknown: return .gray
         }
     }

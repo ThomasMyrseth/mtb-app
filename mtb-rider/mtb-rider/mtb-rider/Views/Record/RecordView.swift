@@ -123,7 +123,7 @@ struct ManageRideView: View {
                                 color: AppColors.iconDistance
                             )
                             
-                            if rideService.isBikeparkMode {
+                            if isBikeparkMode {
                                 CompactStatBox(
                                     label: "Laps",
                                     value: "\(rideService.lapCount)",

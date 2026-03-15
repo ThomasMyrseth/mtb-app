@@ -499,11 +499,11 @@ struct TrailBadge: View {
     }
 
     private var difficultyColor: Color {
-        switch trail.difficultyLevel {
-        case .beginner: return .green
-        case .intermediate: return .blue
-        case .advanced: return .red
-        case .expert: return .black
+        switch trail.displayValue {
+        case .easy: return .green
+        case .intermediate: return .yellow
+        case .hard: return .red
+        case .extreme: return .black
         case .unknown: return .gray
         }
     }

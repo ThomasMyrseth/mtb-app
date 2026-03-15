@@ -13,7 +13,7 @@ struct ContentView: View {
         VStack {
             if !workoutManager.hasCompletedAuthCheck {
                 ProgressView("Checking Permissions...")
-            } else if !workoutManager.isHealthKitAuthorized || !WatchLocationManager.shared.hasAlwaysPermission {
+            } else if !workoutManager.isHealthKitAuthorized || !WatchLocationManager.shared.hasWhenInUsePermission {
                 WatchPermissionView()
             } else if workoutManager.selectedWorkout == nil {
                 VStack(spacing: 16) {
@@ -29,11 +29,9 @@ struct ContentView: View {
                         workoutManager.selectedWorkout = .cycling
                     }) {
                         VStack {
-                            Image(systemName: "bicycle")
+                            Text("START")
                                 .font(.largeTitle)
-                                .padding(.bottom, 4)
-                            Text("Start Ride")
-                                .font(.headline)
+                                .fontWeight(.heavy)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Color.green.opacity(0.8))
@@ -42,6 +40,9 @@ struct ContentView: View {
                     .buttonStyle(PlainButtonStyle())
                     .padding(.horizontal)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            else {
                 SessionPagingView()
             }
         }
@@ -132,50 +133,27 @@ struct WatchPermissionView: View {
                     .buttonStyle(.borderedProminent)
                 }
                 
-                if !locationManager.hasAlwaysPermission {
-                    if !locationManager.hasWhenInUsePermission {
-                        VStack {
-                            Image(systemName: "location.slash")
-                                .font(.title)
-                                .foregroundColor(.orange)
-                            Text("Location Access Required")
-                                .font(.headline)
-                                .multilineTextAlignment(.center)
-                            Text("Please grant 'When in Use' location permission.")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                                .multilineTextAlignment(.center)
-                        }
-                        .padding()
-                        .background(Color.orange.opacity(0.2))
-                        .cornerRadius(12)
-                        
-                        Button("Request When In Use") {
-                            locationManager.requestWhenInUsePermission()
-                        }
-                        .buttonStyle(.borderedProminent)
-                    } else {
-                        VStack {
-                            Image(systemName: "location.fill")
-                                .font(.title)
-                                .foregroundColor(.yellow)
-                            Text("Always Priority Required")
-                                .font(.headline)
-                                .multilineTextAlignment(.center)
-                            Text("Please grant 'Always' location permission to track rides in background.")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                                .multilineTextAlignment(.center)
-                        }
-                        .padding()
-                        .background(Color.yellow.opacity(0.2))
-                        .cornerRadius(12)
-                        
-                        Button("Request Always") {
-                            locationManager.requestAlwaysPermission()
-                        }
-                        .buttonStyle(.borderedProminent)
+                if !locationManager.hasWhenInUsePermission {
+                    VStack {
+                        Image(systemName: "location.slash")
+                            .font(.title)
+                            .foregroundColor(.orange)
+                        Text("Location Access Required")
+                            .font(.headline)
+                            .multilineTextAlignment(.center)
+                        Text("Please grant 'When in Use' location permission.")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
                     }
+                    .padding()
+                    .background(Color.orange.opacity(0.2))
+                    .cornerRadius(12)
+                    
+                    Button("Request When In Use") {
+                        locationManager.requestWhenInUsePermission()
+                    }
+                    .buttonStyle(.borderedProminent)
                 }
             }
             .padding(.horizontal)
