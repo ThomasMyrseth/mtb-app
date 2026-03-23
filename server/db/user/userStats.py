@@ -23,11 +23,24 @@ def getUsersStats(user_ids: List[str]) -> Dict[str, Dict[str, Any]]:
         stats_map[uid] = {
             "streak": 0,
             "yearly_rides": 0,
+            "total_rides": 0,
             "badges": []
         }
 
     try:
-        # Fetch started_at dates for all rides associated with these users
+        # Step 1: Fetch ride counts from users table
+        users_res = supabase.table('users') \
+            .select('id, total_rides, yearly_rides') \
+            .in_('id', user_ids) \
+            .execute()
+        
+        for u_row in (users_res.data or []):
+            uid = u_row.get('id')
+            if uid and uid in stats_map:
+                stats_map[uid]["total_rides"] = u_row.get("total_rides", 0)
+                stats_map[uid]["yearly_rides"] = u_row.get("yearly_rides", 0)
+
+        # Step 2: Fetch started_at dates for streak and badges (still needed for streaks)
         # For simplicity, we only select started_at and user_id. We fetch all for streaks limit isn't used
         # Ordered by started_at descending so we can easily calculate streaks backwards from today
         res = supabase.table('ride') \
@@ -59,8 +72,8 @@ def getUsersStats(user_ids: List[str]) -> Dict[str, Dict[str, Any]]:
             if not dates:
                 continue
 
-            # 1. Calculate yearly rides
-            yearly_rides = sum(1 for d in dates if d.year == current_year)
+            # 1. Use the yearly_rides from table (already in stats_map[uid])
+            yearly_rides = stats_map[uid]["yearly_rides"]
             
             # 2. Calculate current streak
             # Sort unique dates descending
@@ -96,11 +109,10 @@ def getUsersStats(user_ids: List[str]) -> Dict[str, Dict[str, Any]]:
             if yearly_rides >= 100:
                 badges.append("🐐")
 
-            stats_map[uid] = {
+            stats_map[uid].update({
                 "streak": streak,
-                "yearly_rides": yearly_rides,
                 "badges": badges
-            }
+            })
 
     except Exception as e:
         logging.error(f"Error fetching stats for users {user_ids}: {e}")

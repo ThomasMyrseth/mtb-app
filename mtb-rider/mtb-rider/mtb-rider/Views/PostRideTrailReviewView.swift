@@ -21,12 +21,12 @@ struct PostRideTrailReviewView: View {
             initialReviews[trail.id] = TrailReviewDraft(
                 trail: trail,
                 rating: 0,
-                difficulty: trail.averageDifficulty.map { Int($0.rounded()) } ?? 0,
-                flowiness: 0,
-                roughness: 0,
-                speedyness: 0,
-                has_jumps: false,
-                crowdiness: 0,
+                difficulty: trail.averageDifficulty.map { Int($0.rounded()) } ?? 1,
+                flowiness: 1,
+                roughness: 1,
+                speedyness: 1,
+                has_jumps: trail.hasJumps ?? false,
+                crowdiness: 1,
                 review: "",
                 title: trail.name,
                 description: trail.description,
@@ -35,6 +35,30 @@ struct PostRideTrailReviewView: View {
             )
         }
         self._reviews = State(initialValue: initialReviews)
+    }
+
+    private func populateInitialReviews() {
+        guard reviews.isEmpty else { return }
+        
+        var initialReviews: [UUID: TrailReviewDraft] = [:]
+        for trail in trails {
+            initialReviews[trail.id] = TrailReviewDraft(
+                trail: trail,
+                rating: 0,
+                difficulty: trail.averageDifficulty.map { Int($0.rounded()) } ?? 1,
+                flowiness: 1,
+                roughness: 1,
+                speedyness: 1,
+                has_jumps: trail.hasJumps ?? false,
+                crowdiness: 1,
+                review: "",
+                title: trail.name,
+                description: trail.description,
+                selectedImages: [],
+                loadedImages: []
+            )
+        }
+        self.reviews = initialReviews
     }
 
     var body: some View {
@@ -68,7 +92,7 @@ struct PostRideTrailReviewView: View {
                                     .progressViewStyle(CircularProgressViewStyle(tint: .white))
                                     .scaleEffect(0.8)
                             } else {
-                                Text("Submit Reviews")
+                                Text("Submit Review")
                                     .fontWeight(.semibold)
                             }
                         }
@@ -92,6 +116,9 @@ struct PostRideTrailReviewView: View {
             .navigationTitle("Trail Review")
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden()
+            .onAppear {
+                populateInitialReviews()
+            }
         }
     }
     
@@ -101,8 +128,9 @@ struct PostRideTrailReviewView: View {
         Task {
             do {
                 for (trailId, draft) in reviews {
-                    // Only submit if they changed something or added rating/images
-                                  
+                    // Only submit if they provided a rating
+                    guard draft.rating > 0 else { continue }
+                        print("\n\n SUBMITTING REVIEW")
                         var imageUris: [String] = []
                         for image in draft.loadedImages {
                             if let jpegData = image.jpegData(compressionQuality: 0.8) {
@@ -123,9 +151,9 @@ struct PostRideTrailReviewView: View {
                             speedyness: draft.speedyness,
                             crowdiness: draft.crowdiness,
                             hasJumps: draft.has_jumps,
-                            title: draft.review,
-                            description: draft.title != draft.trail.name ? draft.title : nil,
-                            review: draft.description != draft.trail.description ? draft.description : nil,
+                            title: draft.title != draft.trail.name ? draft.title : nil,
+                            description: draft.description != (draft.trail.description ?? "") ? draft.description : nil,
+                            review: draft.review.isEmpty ? nil : draft.review,
                             imageUris: imageUris
                         )
                     }
@@ -174,13 +202,8 @@ struct TrailReviewCard: View {
                 .font(.headline)
             
             // Rating
-            VStack(alignment: .leading) {
-                HStack {
-                    Text("Rating:")
-                    Spacer()
-                    Text("\(draft.rating)")
-                }
-
+            HStack() {
+                Text("Overall rating:")
                 Slider(
                     value: Binding(
                         get: { Double(draft.rating) },
@@ -189,8 +212,8 @@ struct TrailReviewCard: View {
                     in: 1...10,
                     step: 1
                 )
+                Text("\(draft.rating)")
             }
-            .padding(.horizontal)
             
             // Difficulty Tracker
             HStack {
@@ -204,6 +227,7 @@ struct TrailReviewCard: View {
                     in: 1...10,
                     step: 1
                 )
+                Text("\(draft.difficulty)")
                 
             }
             
@@ -219,6 +243,7 @@ struct TrailReviewCard: View {
                     in: 1...10,
                     step: 1
                 )
+                Text("\(draft.flowiness)")
                 
             }
             
@@ -234,6 +259,7 @@ struct TrailReviewCard: View {
                     in: 1...10,
                     step: 1
                 )
+                Text("\(draft.roughness)")
                 
             }
             
@@ -249,6 +275,7 @@ struct TrailReviewCard: View {
                     in: 1...10,
                     step: 1
                 )
+                Text("\(draft.speedyness)")
                 
             }
             
@@ -264,19 +291,25 @@ struct TrailReviewCard: View {
                     in: 1...10,
                     step: 1
                 )
+                Text("\(draft.crowdiness)")
                 
             }
             
             // Difficulty Tracker
             HStack {
                 Text("Jumps?")
+                if (draft.has_jumps) {
+                    Text("Hell Yeah 🦅")
+                } else {
+                    Text("Nah 🫣")
+                }
                 Spacer()
                 Toggle("", isOn: $draft.has_jumps)
                         .labelsHidden()
                 
             }
             
-            HStack {
+            VStack{
                 Text("Any comments?")
                     .font(.caption)
                     .foregroundStyle(.secondary)

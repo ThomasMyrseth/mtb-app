@@ -106,7 +106,7 @@ struct UserProfileView: View {
 
                     // Stats
                     if !posts.isEmpty {
-                        ProfileStatsView(posts: $posts)
+                        ProfileStatsView(posts: $posts, user: currentUser!)
                             .padding(.horizontal, Spacing.lg)
                     }
 

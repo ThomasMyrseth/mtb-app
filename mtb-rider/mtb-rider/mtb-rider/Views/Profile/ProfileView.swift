@@ -85,9 +85,14 @@ struct ProfileView: View {
                         }) {
                             HStack {
                                 Image(systemName: "icloud.and.arrow.up")
-                                Text(isUploadingPending ? "Uploading..." : "You have \(pendingRides.count) pending ride\(pendingRides.count == 1 ? "" : "s"). Tap to upload.")
+                                
+                                Text(isUploadingPending
+                                     ? "Uploading..."
+                                     : "You have \(pendingRides.count) pending ride\(pendingRides.count == 1 ? "" : "s"). Tap to upload.")
                                     .fontWeight(.semibold)
+                                
                                 Spacer()
+                                
                                 if isUploadingPending {
                                     ProgressView()
                                         .tint(.white)
@@ -100,9 +105,10 @@ struct ProfileView: View {
                             .padding(.horizontal, Spacing.lg)
                             .padding(.top, Spacing.md)
                         }
+                        .buttonStyle(.plain) // allows custom styling but still gives tap feedback
                         .disabled(isUploadingPending)
                     }
-
+                    
                     // Profile Header
                     if let user = authService.currentUser {
                         ProfileHeaderView(user: user)
@@ -132,25 +138,28 @@ struct ProfileView: View {
                                 .cornerRadius(8)
                             }
                         }
-                    }
-                    
-                    
+                        
+                        // Stats Section
+                        ProfileStatsView(posts: $viewModel.posts, user: user)
+                            .padding(.horizontal, Spacing.lg)
+                            .padding(.top, Spacing.lg)
 
-                    // Stats Section
-                    ProfileStatsView(posts: $viewModel.posts)
-                        .padding(.horizontal, Spacing.lg)
-                        .padding(.top, Spacing.lg)
-
-                    // Recent Rides Section
-                    if let currentUser = authService.currentUser {
                         RecentRidesSection(
                             posts: $viewModel.posts,
-                            currentUser: currentUser,
+                            currentUser: user,
                             onUserTap: { _ in }
                         )
                         .padding(.horizontal, Spacing.lg)
                         .padding(.top, Spacing.lg)
                         .padding(.bottom, Spacing.lg)
+                    } else {
+                        VStack {
+                            Spacer()
+                            ProgressView("Loading Profile...")
+                                .padding()
+                            Spacer()
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 400)
                     }
                 }
             }
@@ -177,6 +186,12 @@ struct ProfileView: View {
                     pendingRides = try await rideService.getPendingRides()
                 } catch {
                     print("Error getting pending rides: \(error)")
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .invalidateAllCaches)) { _ in
+                Task {
+                    await viewModel.fetchRides(policy: .force)
+                    try? await APIService.shared.getCurrentUser(policy: .force)
                 }
             }
             .sheet(isPresented: $showingSettings) {
@@ -305,6 +320,7 @@ struct ProfileHeaderView: View {
 
 struct ProfileStatsView: View {
     @Binding var posts: [Post]
+    let user: User
 
     var body: some View {
         VStack(spacing: Spacing.md) {
@@ -315,7 +331,7 @@ struct ProfileStatsView: View {
                         .font(.system(size: 32))
                         .foregroundColor(AppColors.accentPrimary)
 
-                    Text("\(posts.count)")
+                    Text("\(user.totalRides ?? posts.count)")
                         .font(.system(size: 48, weight: .bold))
                         .foregroundColor(.primary)
 

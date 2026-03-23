@@ -27,7 +27,7 @@ struct Post: Codable, Identifiable {
         trails = try container.decodeIfPresent([Trail].self, forKey: .trails) ?? []
         totalLikes = try container.decode(Int.self, forKey: .totalLikes)
         user = try container.decode(User.self, forKey: .user)
-        comments = try container.decode([Comment].self, forKey: .comments)
+        comments = try container.decodeIfPresent([Comment].self, forKey: .comments) ?? []
     }
 
     init(id: String = UUID().uuidString,

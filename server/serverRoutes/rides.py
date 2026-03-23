@@ -74,7 +74,7 @@ def syncRidesRoute():
         ride_json_str = request.form.get("ride")
         ride_data_json_str = request.form.get("rideData")
         dont_ask_to_upload_new_trail = request.form.get("dontAskToUploadNewTrail", "false").lower() == "true"
-        print("dont ask to upload new trail:", dont_ask_to_upload_new_trail)
+        
 
         # Validate required fields
         if not ride_json_str:
@@ -95,11 +95,6 @@ def syncRidesRoute():
 
         # Extract files
         uploaded_files = request.files.getlist("files")  # list of FileStorage objects
-        print(f"📁 Received {len(uploaded_files)} files")
-
-
-        # Get the coordinates the user has been riding on
-        print(f"📊 Received ride data: {len(ride_data)} points")
       
         # Group coordinates by lap
         laps_coordinates = {}
@@ -115,19 +110,12 @@ def syncRidesRoute():
                     laps_coordinates[lap] = []
                 laps_coordinates[lap].append([lng, lat])
 
-        print(f"🗺️  Extracted {sum(len(coords) for coords in laps_coordinates.values())} valid coordinates across {len(laps_coordinates)} laps")
-
-        all_detected_trails = []
         unmapped_laps = []
-
-        is_bikepark_mode = ride.get("isBikeparkMode", False) or ride.get("is_bikepark_mode", False)
-
+        all_detected_trails = []
         for lap, coords in laps_coordinates.items():
             if len(coords) < 2:
                 continue
-            print("coords'")    
             trails = TrailDetectionService.detect_trails_for_ride(coords)
-            print("coords end")
             if len(trails) > 0:
                 all_detected_trails.extend(trails)
             else:
@@ -135,34 +123,16 @@ def syncRidesRoute():
                     "lap": lap,
                     "coordinates": coords
                 })
-
-        # Remove duplicate trails from all_detected_trails
-        unique_trails = {}
-        for trail_match in all_detected_trails:
-            trail_id = trail_match.get("id")
-            if trail_id and trail_id not in unique_trails:
-                unique_trails[trail_id] = trail_match
-
-        detected_trails_list = list(unique_trails.values())
-        detected_trail_ids = list(unique_trails.keys())
-
+        trail_ids = [trail["trail"]["id"] for trail in all_detected_trails]
+        
         if len(unmapped_laps) > 0 and not dont_ask_to_upload_new_trail:
-            # We found some unmapped descents. Instead of uploading the ride, we will return 300
-            # with the unmapped laps data
-            print(f"No trails detected for {len(unmapped_laps)} laps, asking user to specify new trails")
             return jsonify({
                 "message": "Some laps are in uncharted territory, please specify new trails",
                 "unmapped_laps": unmapped_laps,
-                "detected_trail_ids": detected_trail_ids
+                "detected_trail_ids": trail_ids
             }), 300
         
-        # If we reach here, either everything was mapped, OR dont_ask_to_upload_new_trail is true
-        # In either case, we upload the ride with whatever trails we found (which could be empty)
-        
-        print(f"🔍 Detected total {len(detected_trail_ids)} unique trails for ride")
-        
-        # Upload ride with the parsed data
-        result = uploadRide(userId, ride, ride_data, uploaded_files, detected_trail_ids)
+        result = uploadRide(userId, ride, ride_data, uploaded_files, trail_ids)
 
         try:
             user = getUser(userId)
@@ -170,17 +140,16 @@ def syncRidesRoute():
             logging.error(f"Failed to fetch user data for userId {userId}: {e}")
             return jsonify({"msg": "Ride uploaded but failed to fetch user data", "error": str(e)}), 500
         
-        # Fire-and-forget push notification
         from services.notificationService import notify_new_ride
         notify_new_ride(userId, ride.get("id") if isinstance(ride, dict) else None)
 
-        # Return a proper Post response
         return jsonify({
             "ride": ride,
             "ride_data": ride_data,
-            "trails": detected_trails_list,
+            "trails": [trail["trail"] for trail in all_detected_trails],
             "total_likes": 0,
-            "user": user 
+            "user": user,
+            "comments": []
         }), 200
             
     except Exception as e:

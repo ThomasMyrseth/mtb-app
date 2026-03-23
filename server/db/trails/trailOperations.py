@@ -210,7 +210,7 @@ class TrailOperations:
             return None
     
     @staticmethod
-    def create_trail(name: str, description: str, difficulty: str, style: str, 
+    def create_trail(name: str, description: str, style: str, 
                     coordinates: List[List[float]], created_by: str) -> Optional[Dict[str, Any]]:
         """
         Create a new trail
@@ -231,7 +231,6 @@ class TrailOperations:
             trail_data = {
                 'name': name,
                 'description': description,
-                'difficulty': difficulty,  # Note: using 'difficulty' to match table
                 'style': style,
                 'coordinates': coordinates,
                 'created_by': created_by
@@ -525,8 +524,8 @@ class TrailOperations:
     @staticmethod
     def get_ridden_trails(ride_coordinates: List[List[float]], 
                           min_coverage: float = 0.5, 
-                          match_tolerance_meters: int = 20, 
-                          sample_step_meters: int = 10) -> List[Dict[str, Any]]:
+                          match_tolerance_meters: int = 20
+                        ) -> List[Dict[str, Any]]:
         """
         Detect which trails a ride matches using the PostGIS SQL function.
         
@@ -542,26 +541,15 @@ class TrailOperations:
         supabase = get_supabase()
         try:
             # Convert coordinates to GeoJSON LineString format for PostGIS
-            # Example format: {"type": "LineString", "coordinates": [[lng1, lat1], [lng2, lat2], ...]}
-            ride_geom = {
-                "type": "LineString",
-                "coordinates": ride_coordinates
-            }
-
             line = LineString(ride_coordinates)
             wkt = line.wkt
-
-            
+   
             # Call the get_ridden_trails SQL function via RPC
             result = supabase.rpc('get_ridden_trails', {
                 'p_ride_geom': wkt,
                 'p_min_coverage': min_coverage,
                 'p_match_tolerance_meters': match_tolerance_meters,
-                'p_sample_step_meters': sample_step_meters
             }).execute()
-            
-            print(f"🔍 DEBUG: res.data type: {type(result.data)}")
-            print(f"🔍 DEBUG: res.data content (first 100 chars): {str(result.data)[:100]}")
             
             return result.data if result.data else []
             

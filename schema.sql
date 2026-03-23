@@ -950,43 +950,45 @@ $$;
 CREATE OR REPLACE FUNCTION public.get_ridden_trails(
     p_ride_geom geometry,
     p_min_coverage numeric DEFAULT 0.5,
-    p_match_tolerance_meters integer DEFAULT 20,
-    p_sample_step_meters integer DEFAULT 10
+    p_match_tolerance_meters integer DEFAULT 20
 )
 RETURNS TABLE (
     id uuid,
     name text,
     description text,
-    difficulty text,
     style text,
     coordinates jsonb,
     created_at timestamptz,
     created_by uuid,
-    matched_points integer,
-    total_points integer,
+    matched_length_m double precision,
+    total_length_m double precision,
     coverage_ratio double precision
 )
 LANGUAGE sql
 AS $$
 WITH params AS (
     SELECT
-        ST_SetSRID(p_ride_geom, 4326) AS ride_geom_4326
+        ST_SetSRID(p_ride_geom, 4326) AS ride_geom_4326,
+        ST_Buffer(
+            ST_SetSRID(p_ride_geom, 4326)::geography,
+            p_match_tolerance_meters
+        )::geometry AS ride_buffer_geom
 ),
 candidates AS (
     SELECT
         t.id,
         t.name,
         t.description,
-        t.difficulty,
         t.style,
         t.coordinates,
         t.created_at,
         t.created_by,
         t.geom,
-        ST_Length(t.geom::geography) AS trail_length_m
+        t.geom_geog,
+        ST_Length(t.geom_geog) AS total_length_m
     FROM public.trails t
     CROSS JOIN params p
-    WHERE p_ride_geom IS NOT NULL
+    WHERE p.ride_geom_4326 IS NOT NULL
       AND t.geom IS NOT NULL
       AND t.geom_geog IS NOT NULL
       AND ST_DWithin(
@@ -995,91 +997,48 @@ candidates AS (
             p_match_tolerance_meters
       )
 ),
-sample_points AS (
+measured AS (
     SELECT
-        tl.id,
-        tl.name,
-        tl.description,
-        tl.difficulty,
-        tl.style,
-        tl.coordinates,
-        tl.created_at,
-        tl.created_by,
-        tl.trail_length_m,
-        gs.i,
-        LEAST(
-            1.0,
-            (gs.i * p_sample_step_meters)::double precision / NULLIF(tl.trail_length_m, 0)
-        ) AS frac,
-        ST_LineInterpolatePoint(
-            tl.geom,
-            LEAST(
-                1.0,
-                (gs.i * p_sample_step_meters)::double precision / NULLIF(tl.trail_length_m, 0)
-            )
-        ) AS sample_geom
-    FROM candidates tl
-    CROSS JOIN LATERAL generate_series(
-        0,
-        GREATEST(1, CEIL(tl.trail_length_m / p_sample_step_meters::double precision)::integer)
-    ) AS gs(i)
-    WHERE tl.trail_length_m > 0
-),
-point_matches AS (
-    SELECT
-        sp.id,
-        sp.name,
-        sp.description,
-        sp.difficulty,
-        sp.style,
-        sp.coordinates,
-        sp.created_at,
-        sp.created_by,
-        COUNT(*)::integer AS total_points,
-        COUNT(*) FILTER (
-            WHERE ST_DWithin(
-                sp.sample_geom::geography,
-                p.ride_geom_4326::geography,
-                p_match_tolerance_meters
-            )
-        )::integer AS matched_points
-    FROM sample_points sp
+        c.id,
+        c.name,
+        c.description,
+        c.style,
+        c.coordinates,
+        c.created_at,
+        c.created_by,
+        c.total_length_m,
+        COALESCE(
+            ST_Length(
+                ST_Intersection(c.geom, p.ride_buffer_geom)::geography
+            ),
+            0
+        ) AS matched_length_m
+    FROM candidates c
     CROSS JOIN params p
-    GROUP BY
-        sp.id,
-        sp.name,
-        sp.description,
-        sp.difficulty,
-        sp.style,
-        sp.coordinates,
-        sp.created_at,
-        sp.created_by
 )
 SELECT
-    pm.id,
-    pm.name,
-    pm.description,
-    pm.difficulty,
-    pm.style,
-    pm.coordinates,
-    pm.created_at,
-    pm.created_by,
-    pm.matched_points,
-    pm.total_points,
+    m.id,
+    m.name,
+    m.description,
+    m.style,
+    m.coordinates,
+    m.created_at,
+    m.created_by,
+    m.matched_length_m,
+    m.total_length_m,
     CASE
-        WHEN pm.total_points > 0
-            THEN pm.matched_points::double precision / pm.total_points
+        WHEN m.total_length_m > 0
+            THEN m.matched_length_m / m.total_length_m
         ELSE 0
     END AS coverage_ratio
-FROM point_matches pm
+FROM measured m
 WHERE CASE
-        WHEN pm.total_points > 0
-            THEN pm.matched_points::double precision / pm.total_points
+        WHEN m.total_length_m > 0
+            THEN m.matched_length_m / m.total_length_m
         ELSE 0
       END >= p_min_coverage
-ORDER BY coverage_ratio DESC, pm.name;
+ORDER BY coverage_ratio DESC, m.name;
 $$;
-
 --
 -- TOC entry 797 (class 1255 OID 420231)
 -- Name: get_friends_feed(text, integer, integer); Type: FUNCTION; Schema: public; Owner: -
@@ -1140,7 +1099,6 @@ CREATE OR REPLACE FUNCTION public.get_friends_feed(input_user_id text, number_of
             'id', t.id,
             'name', t.name,
             'description', t.description,
-            'difficulty', t.difficulty,
             'style', t.style,
             'coordinates', t.coordinates
           )
@@ -1234,7 +1192,6 @@ FROM (
           'id', t.id,
           'name', t.name,
           'description', t.description,
-          'difficulty', t.difficulty,
           'style', t.style,
           'coordinates', t.coordinates
         )
@@ -1274,6 +1231,73 @@ $$;
 -- TOC entry 442 (class 1255 OID 420233)
 -- Name: get_leaderboard_view_for_user(text, uuid, integer); Type: FUNCTION; Schema: public; Owner: -
 --
+
+CREATE OR REPLACE FUNCTION public.recalculate_trail_review_averages()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_trail_id uuid;
+BEGIN
+  -- Handle INSERT / UPDATE / DELETE
+  v_trail_id := COALESCE(NEW.trail_id, OLD.trail_id);
+
+  UPDATE public.trails t
+  SET
+    average_rating = agg.average_rating,
+    average_difficulty = agg.average_difficulty,
+    average_flowiness = agg.average_flowiness,
+    average_roughness = agg.average_roughness,
+    average_speedyness = agg.average_speedyness,
+    average_crowdiness = agg.average_crowdiness
+  FROM (
+    SELECT
+      tr.trail_id,
+      AVG(tr.rating::double precision) AS average_rating,
+      AVG(
+        CASE
+          WHEN tr.difficulty ~ '^[0-9]+(\.[0-9]+)?$' THEN tr.difficulty::double precision
+          ELSE NULL
+        END
+      ) AS average_difficulty,
+      AVG(tr.flowiness::double precision) AS average_flowiness,
+      AVG(tr.roughness::double precision) AS average_roughness,
+      AVG(tr.speedyness::double precision) AS average_speedyness,
+      AVG(tr.crowdiness::double precision) AS average_crowdiness
+    FROM public.trail_reviews tr
+    WHERE tr.trail_id = v_trail_id
+    GROUP BY tr.trail_id
+  ) AS agg
+  WHERE t.id = agg.trail_id;
+
+  -- If the last review was deleted, clear the averages
+  UPDATE public.trails t
+  SET
+    average_rating = NULL,
+    average_difficulty = NULL,
+    average_flowiness = NULL,
+    average_roughness = NULL,
+    average_speedyness = NULL,
+    average_crowdiness = NULL
+  WHERE t.id = v_trail_id
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.trail_reviews tr
+      WHERE tr.trail_id = v_trail_id
+    );
+
+  RETURN COALESCE(NEW, OLD);
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_recalculate_trail_review_averages
+ON public.trail_reviews;
+
+CREATE TRIGGER trg_recalculate_trail_review_averages
+AFTER INSERT OR UPDATE OR DELETE
+ON public.trail_reviews
+FOR EACH ROW
+EXECUTE FUNCTION public.recalculate_trail_review_averages();
 
 CREATE OR REPLACE FUNCTION public.get_leaderboard_view_for_user(p_user_id text, p_trail_id uuid, max_limit integer DEFAULT 100) RETURNS json
     LANGUAGE sql
@@ -1415,6 +1439,7 @@ CREATE OR REPLACE FUNCTION public.get_leaderboard_view_for_user(p_user_id text, 
       FROM trails AS t
       WHERE t.id = p_trail_id
     ),
+    ''
     'rides', COALESCE(
       (SELECT json_agg(post_json ORDER BY global_rank ASC)
       FROM (
@@ -1511,52 +1536,6 @@ LIMIT 1;
 $$;
 
 
---
--- TOC entry 1167 (class 1255 OID 420245)
--- Name: get_my_posts(uuid); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE OR REPLACE FUNCTION public.get_my_posts(user_id uuid) RETURNS json
-    LANGUAGE sql
-    AS $$
-  SELECT json_agg(
-    post_data ORDER BY created_at DESC
-  )
-  FROM (
-    SELECT
-      json_build_object(
-        'imageUrls', '[]'::json,
-        'ride', to_json(r.*),
-        'user', to_json(u.*),
-        'ride_data', COALESCE(rd.ride_data_array, '[]'::json),
-        'total_likes', (SELECT COUNT(*) FROM likes AS l WHERE l.ride_id = r.id)
-      ) AS post_data,
-      r.created_at
-    FROM ride AS r
-    JOIN users AS u ON r.user_id = u.id
-    LEFT JOIN (
-      SELECT
-        ride_id,
-        json_agg(
-          json_build_object(
-            'id', id,
-            'created_at', created_at,
-            'ride_id', ride_id,
-            'timestamp', timestamp,
-            'latitude', latitude,
-            'longitude', longitude,
-            'altitude', altitude
-          ) ORDER BY timestamp ASC
-        ) AS ride_data_array
-      FROM ride_data
-      GROUP BY ride_id
-    ) AS rd ON r.id = rd.ride_id
-    WHERE r.user_id = get_my_posts.user_id
-      AND r.is_public = true
-    ORDER BY r.created_at DESC
-  ) AS posts;
-$$;
-
 
 --
 -- TOC entry 1042 (class 1255 OID 420232)
@@ -1616,7 +1595,6 @@ CREATE OR REPLACE FUNCTION public.get_my_posts(input_user_id text, number_of_pos
             'id', t.id,
             'name', t.name,
             'description', t.description,
-            'difficulty', t.difficulty,
             'style', t.style,
             'coordinates', t.coordinates
           )
@@ -2065,7 +2043,6 @@ BEGIN
   SELECT
     t.id,
     t.name,
-    t.difficulty,
     t.style,
     t.coordinates,
     -- Use appropriate simplified geometry based on zoom level
@@ -2175,7 +2152,6 @@ BEGIN
         t.id,
         t.name,
         t.description,
-        t.difficulty,
         t.style,
         t.coordinates,
         t.created_at,
@@ -2195,36 +2171,6 @@ BEGIN
 END;
 $$;
 
-
-CREATE OR REPLACE FUNCTION public.get_trails_within_coordinates(coordinates jsonb, buffer_distance integer DEFAULT 100) 
-RETURNS TABLE(id uuid, name text, description text, difficulty text, style text, coordinates jsonb, created_at timestamp with time zone, created_by text, distance_from_start double precision)
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    RETURN QUERY
-    SELECT 
-        t.id,
-        t.name,
-        t.description,
-        t.difficulty,
-        t.style,
-        t.coordinates,
-        t.created_at,
-        t.created_by,
-        ST_Distance(
-            ST_SetSRID(ST_MakePoint(coordinates), 4326)::geography,
-            t.geom::geography
-        ) as distance_from_start
-    FROM trails t
-    WHERE t.geom IS NOT NULL
-      AND ST_DWithin(
-            ST_SetSRID(ST_MakePoint(coordinates), 4326)::geography,
-            t.geom::geography,
-            buffer_distance
-      )
-    ORDER BY distance_from_start ASC;
-END;
-$$;
 
 --
 -- TOC entry 637 (class 1255 OID 420258)

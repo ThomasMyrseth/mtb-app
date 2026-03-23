@@ -580,10 +580,7 @@ struct TrailDetailSheet: View {
                     
                     // Trail Metrics
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Trail Metrics")
-                            .font(.headline)
-                            .padding(.bottom, 4)
-                        
+                        MetricSliderRow(title: "Difficulty", value: trail.averageDifficulty ?? 0.0, icon: "flag.fill")
                         MetricSliderRow(title: "Flowiness", value: trail.averageFlowiness ?? 0.0, icon: "water.waves")
                         MetricSliderRow(title: "Roughness", value: trail.averageRoughness ?? 0.0, icon: "mountain.2.fill")
                         MetricSliderRow(title: "Speedyness", value: trail.averageSpeedyness ?? 0.0, icon: "bolt.fill")
@@ -708,7 +705,7 @@ struct MetricSliderRow: View {
                     .fontWeight(.bold)
             }
             
-            Slider(value: .constant(value), in: 0...5)
+            Slider(value: .constant(value), in: 0...10)
                 .accentColor(valueColor(for: value))
                 .disabled(true)
                 .controlSize(.mini)

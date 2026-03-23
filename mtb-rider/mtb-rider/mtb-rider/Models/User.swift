@@ -14,6 +14,7 @@ struct User: Codable, Identifiable, Equatable, Hashable {
     let unitSystem: String?
     let streak: Int?
     let yearlyRides: Int?
+    let totalRides: Int?
     let badges: [String]?
 
     enum CodingKeys: String, CodingKey {
@@ -30,6 +31,7 @@ struct User: Codable, Identifiable, Equatable, Hashable {
         case unitSystem = "unit_system"
         case streak
         case yearlyRides = "yearly_rides"
+        case totalRides = "total_rides"
         case badges
     }
     
@@ -74,6 +76,7 @@ struct User: Codable, Identifiable, Equatable, Hashable {
         self.unitSystem = try container.decodeIfPresent(String.self, forKey: .unitSystem)
         self.streak = try container.decodeIfPresent(Int.self, forKey: .streak)
         self.yearlyRides = try container.decodeIfPresent(Int.self, forKey: .yearlyRides)
+        self.totalRides = try container.decodeIfPresent(Int.self, forKey: .totalRides)
         self.badges = try container.decodeIfPresent([String].self, forKey: .badges)
     }
 
@@ -90,6 +93,7 @@ struct User: Codable, Identifiable, Equatable, Hashable {
          unitSystem: String? = "metric",
          streak: Int? = nil,
          yearlyRides: Int? = nil,
+         totalRides: Int? = nil,
          badges: [String]? = nil) {
         self.id = id
         self.createdAt = createdAt
@@ -104,6 +108,7 @@ struct User: Codable, Identifiable, Equatable, Hashable {
         self.unitSystem = unitSystem
         self.streak = streak
         self.yearlyRides = yearlyRides
+        self.totalRides = totalRides
         self.badges = badges
     }
 

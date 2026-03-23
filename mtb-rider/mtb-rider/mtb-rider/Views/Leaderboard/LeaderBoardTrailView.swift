@@ -78,6 +78,7 @@ private struct LoadedLeaderBoardTrailView: View {
         forceRefresh: @escaping () async -> Void
     ) {
         self.trailInfo = trailInfo
+        print("trailinfo: \(trailInfo)")
         _fastestPost = State(
             initialValue: trailInfo.rides.first { $0.id == trailInfo.bestTimeRideId }
         )
@@ -196,10 +197,8 @@ private struct LoadedLeaderBoardTrailView: View {
                     
                     //slider values
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Trail Metrics")
-                            .font(.headline)
-                            .padding(.bottom, 4)
-                        
+                        MetricSliderRow(title: "Difficulty", value: trailInfo.trail.averageDifficulty ?? 0.0, icon: "flag.fill")
+
                         MetricSliderRow(title: "Flowiness", value: trailInfo.trail.averageFlowiness ?? 0.0, icon: "water.waves")
                         MetricSliderRow(title: "Roughness", value: trailInfo.trail.averageRoughness ?? 0.0, icon: "mountain.2.fill")
                         MetricSliderRow(title: "Speedyness", value: trailInfo.trail.averageSpeedyness ?? 0.0, icon: "bolt.fill")

@@ -91,7 +91,7 @@ export default function LandingPage() {
             transition={{ delay: 0.5, duration: 1 }}
             className="text-lg md:text-xl text-neutral-400 max-w-2xl mx-auto leading-relaxed"
           >
-            Precision mapping. Real-time analytics. Community driven.
+            User generated maps - no more fake trails. Real-time analytics. Community driven.
             Experience your trails like never before.
           </motion.p>
         </div>

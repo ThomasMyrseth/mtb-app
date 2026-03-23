@@ -92,16 +92,31 @@ class WorkoutManager: NSObject, ObservableObject {
             HKObjectType.activitySummaryType()
         ]
 
-        healthStore.requestAuthorization(toShare: typesToShare, read: typesToRead) { (success, error) in
+        healthStore.requestAuthorization(toShare: typesToShare, read: typesToRead) { success, error in
             DispatchQueue.main.async {
                 self.hasCompletedAuthCheck = true
-                if success {
-                    self.isHealthKitAuthorized = true
-                } else {
+
+                if let error = error {
                     self.isHealthKitAuthorized = false
-                    print("⌚️ WorkoutManager: Failed to request HealthKit auth: \(String(describing: error))")
+                    print("⌚️ WorkoutManager: Failed to request HealthKit auth: \(error.localizedDescription)")
+                    return
                 }
+
+                self.updateAuthorizationState()
             }
+        }
+    }
+    
+    func updateAuthorizationState() {
+        let workoutStatus = healthStore.authorizationStatus(for: HKObjectType.workoutType())
+        let distanceStatus = healthStore.authorizationStatus(
+            for: HKObjectType.quantityType(forIdentifier: .distanceCycling)!
+        )
+
+        DispatchQueue.main.async {
+            self.isHealthKitAuthorized =
+                (workoutStatus == .sharingAuthorized) &&
+                (distanceStatus == .sharingAuthorized)
         }
     }
 

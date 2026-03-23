@@ -51,10 +51,12 @@ export function WaitlistForm() {
       className="w-full max-w-md mx-auto p-8 rounded-[40px] bg-white/10 backdrop-blur-xl border border-white/20 shadow-2xl"
     >
       <h2 className="text-3xl font-bold text-center mb-6 text-white tracking-tight">
-        Join the Waitlist
+        Get access to the beta!
       </h2>
       <p className="text-center mb-6">
         We're still in beta, and need early adopters to test our app before the public launch. You're a pioneer shaping the future of mountain biking!
+        <br/>
+        After signing up, you'll get an email with a link to download the app.
       </p>
       <form onSubmit={handleSubmit} className="space-y-4">
         <Input

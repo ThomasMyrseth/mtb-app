@@ -126,6 +126,7 @@ Pillow==11.2.1
 gunicorn
 
 openai==2.24.0
+shapely==2.0.7
 
 # Parsing / Scraping / Text
 markdown==3.7.0

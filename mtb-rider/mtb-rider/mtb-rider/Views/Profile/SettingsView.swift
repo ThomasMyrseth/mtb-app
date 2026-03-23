@@ -89,6 +89,24 @@ struct SettingsView: View {
                             .foregroundColor(.red)
                     }
                 }
+
+                // Debug Section (for testing only)
+                #if DEBUG
+                Section("Debug") {
+                    Button(action: {
+                        Task {
+                            do {
+                                try await DataSeeder.shared.seedPendingRide()
+                                // Notification or alert to user
+                            } catch {
+                                print("❌ Failed to seed ride: \(error)")
+                            }
+                        }
+                    }) {
+                        Label("Seed Pending Ride", systemImage: "flask.fill")
+                    }
+                }
+                #endif
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.large)

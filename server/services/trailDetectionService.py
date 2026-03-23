@@ -116,19 +116,9 @@ class TrailDetectionService:
         
         min_lng, max_lng = min(lngs), max(lngs)
         min_lat, max_lat = min(lats), max(lats)
-        
-        # Add buffer (rough conversion: 1 degree ≈ 111km, buffer in degrees)
-        buffer_deg = buffer_meters / 111000
-        
-        sw_lng, sw_lat = min_lng - buffer_deg, min_lat - buffer_deg
-        ne_lng, ne_lat = max_lng + buffer_deg, max_lat + buffer_deg
-        
-        print(f"Detecting trails for ride bounds: SW[{sw_lng:.4f}, {sw_lat:.4f}] to NE[{ne_lng:.4f}, {ne_lat:.4f}]")
-        
+                
         # Use bounding box query to get candidate trails
-        candidate_trails = TrailOperations.get_ridden_trails(ride_coordinates=ride_coordinates, min_coverage=0.6, match_tolerance_meters=20, sample_step_meters=10)
-        
-        print(f"Found {len(candidate_trails)} candidate trails within bounds (instead of loading all trails)")
+        candidate_trails = TrailOperations.get_ridden_trails(ride_coordinates=ride_coordinates, min_coverage=0.6, match_tolerance_meters=20)
         
         matches = []
         
@@ -137,28 +127,21 @@ class TrailDetectionService:
             if not trail_coords or len(trail_coords) < 2:
                 continue
             
-            # # First check if trail endpoints are near the ride path
-            # if not cls._check_trail_endpoints(ride_coordinates, trail_coords):
-            #     continue
-            
             # # Calculate detailed match score
             match_result = cls._calculate_trail_match(ride_coordinates, trail_coords)
             
             if match_result['confidence'] > 0:
                 matches.append({
                     'trail': trail,
-                    'confidence': -1,
-                    'match_percentage': -1,
-                    'trail_coverage': -1,
-                    'path_similarity': -1,
-                    'matched_points': -1
+                    'confidence': 1,
+                    'match_percentage': 1,
+                    'trail_coverage': 1,
+                    'path_similarity': 1,
+                    'matched_points': 1
                 })
         
         # Sort by confidence score (highest first)
         matches.sort(key=lambda x: x['confidence'], reverse=True)
-        
-        print(f"Trail detection completed: {len(matches)} trails matched with confidence > 0")
-        
         return matches
     
     @classmethod

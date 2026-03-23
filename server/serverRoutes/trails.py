@@ -259,7 +259,6 @@ def create_trail():
         trail = TrailOperations.create_trail(
             name=data['name'],
             description=data.get('description', ''),
-            difficulty=data.get('difficulty', 'easy'),
             style=data.get('style', 'xc'),
             coordinates=coordinates,
             created_by=user_id
@@ -355,7 +354,6 @@ def create_trail_with_ride(user_id):
             trail = TrailOperations.create_trail(
                 name=trail_data['name'],
                 description=trail_data.get('description', ''),
-                difficulty=trail_data.get('difficulty', 'intermediate'),
                 style=trail_data.get('style', 'trail'),
                 coordinates=trail_data['coordinates'], #[[lng, lat], [lng, lat], ...]
                 created_by=user_id
@@ -472,13 +470,27 @@ def submit_trail_review(trail_id):
     try:
         title = request.form.get("title")
         description = request.form.get("description")
-        rating = request.form.get("rating")
-        difficulty = request.form.get("difficulty")
-        flowiness = request.form.get("flowiness")
-        roughness = request.form.get("roughness")
-        speedyness = request.form.get("speedyness")
-        has_jumps = request.form.get("has_jumps")
-        crowdiness = request.form.get("crowdiness")
+        def to_int(val):
+            if val is None or val == '':
+                return None
+            try:
+                i = int(float(val))
+                return i if i != 0 else None
+            except (ValueError, TypeError):
+                return None
+
+        def to_bool(val):
+            if val is None or val == '':
+                return None
+            return val.lower() == 'true'
+
+        rating = to_int(request.form.get("rating"))
+        difficulty = to_int(request.form.get("difficulty"))
+        flowiness = to_int(request.form.get("flowiness"))
+        roughness = to_int(request.form.get("roughness"))
+        speedyness = to_int(request.form.get("speedyness"))
+        has_jumps = to_bool(request.form.get("has_jumps"))
+        crowdiness = to_int(request.form.get("crowdiness"))
         review = request.form.get("review")
         uploaded_files = request.files.getlist("files")
                 
@@ -496,7 +508,7 @@ def submit_trail_review(trail_id):
         if any(v is not None for v in [rating, difficulty, flowiness, roughness, speedyness, has_jumps, crowdiness, review]):
             TrailReviewOperations.add_or_update_review(trail_id, user_id, rating, difficulty, flowiness, roughness, speedyness, has_jumps, crowdiness, review)
             # Recalculate averages
-            TrailReviewOperations.update_trail_averages(trail_id)
+            # TrailReviewOperations.update_trail_averages(trail_id)
             
         # 3. Upload images
         if uploaded_files:

@@ -11,11 +11,10 @@ class TrailReviewOperations:
         """
         Add or update a trail review (rating and/or difficulty)
         """
+        print("\n\n ADDING REVIEW \n\n")
         supabase = get_supabase()
         try:
             # Upsert into trail_reviews based on unique constraint (trail_id, user_id)
-            # Find if review exists
-            review_res = supabase.table('trail_reviews').select('id').eq('trail_id', trail_id).eq('user_id', user_id).execute()
             
             payload = {}
             if rating is not None:
@@ -38,15 +37,23 @@ class TrailReviewOperations:
             if not payload:
                 return True # Nothing to update
                 
+            # Find if review exists
+            review_res = supabase.table('trail_reviews').select('id').eq('trail_id', trail_id).eq('user_id', user_id).execute()
+            
             if review_res.data and len(review_res.data) > 0:
                 # Update
                 review_id = review_res.data[0]['id']
                 supabase.table('trail_reviews').update(payload).eq('id', review_id).execute()
+                print(f"updated review {review_id} with payload: ", payload)
             else:
                 # Insert
                 payload['trail_id'] = trail_id
                 payload['user_id'] = user_id
                 supabase.table('trail_reviews').insert(payload).execute()
+                print("added review with payload: ", payload)
+                
+            # Recalculate averages
+            TrailReviewOperations.update_trail_averages(trail_id)
                 
             return True
         except Exception as e:
