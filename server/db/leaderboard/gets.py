@@ -40,6 +40,11 @@ def getLeaderboardEntries(trailId: str, limit: int, user_id: str) -> Dict:
             }
 
     except Exception as e:
+        import logging
+        import traceback
+        logging.error(f"[gets.py] Error details: {e}", exc_info=True)
+        print(f"🔴 [gets.py] CRITICAL ERROR:")
+        traceback.print_exc()
         raise Exception(f"Error getting leaderboard for trail {trailId}: {e}")
 
 
@@ -92,5 +97,10 @@ def getLeaderboardViewForUser(userId: str, limit: int, trail_id: Optional[str] =
             }
 
     except Exception as e:
+        import logging
+        import traceback
+        logging.error(f"[gets.py] Error details: {e}", exc_info=True)
+        print(f"🔴 [gets.py] CRITICAL ERROR:")
+        traceback.print_exc()
         raise Exception(f"Error getting leaderboard view for user {userId} on trail {trail_id}: {e}")
 

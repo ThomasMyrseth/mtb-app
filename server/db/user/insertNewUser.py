@@ -62,6 +62,11 @@ def upload_profile_picture(user_id: str, image: FileStorage) -> str:
     try:
         supabase.storage.from_("profile-images").upload(path, file_bytes, content_type=mimetype)
     except Exception as e:
+        import logging
+        import traceback
+        logging.error(f"[insertNewUser.py] Error details: {e}", exc_info=True)
+        print(f"🔴 [insertNewUser.py] CRITICAL ERROR:")
+        traceback.print_exc()
         raise ValueError(f"Failed to upload image to storage: {e}")
 
     # Get the public URL

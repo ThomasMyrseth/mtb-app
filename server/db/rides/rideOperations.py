@@ -22,6 +22,11 @@ class RideOperations:
             supabase.rpc('build_ride_geometry', {'p_ride_id': ride_id}).execute()
             return True
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[rideOperations.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [rideOperations.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error building geometry for ride {ride_id}: {e}")
             return False
 
@@ -50,5 +55,10 @@ class RideOperations:
             return result.data if result.data else []
 
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[rideOperations.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [rideOperations.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error getting rides in tile z={z}, x={x}, y={y}: {e}")
             return []

@@ -12,4 +12,9 @@ def removeLikeFromPost(rideId :str, likedByUserId: str):
         }).execute()
         return True
     except Exception as e:
+        import logging
+        import traceback
+        logging.error(f"[removeLikes.py] Error details: {e}", exc_info=True)
+        print(f"🔴 [removeLikes.py] CRITICAL ERROR:")
+        traceback.print_exc()
         raise Exception(f"Error removing like from ride {rideId} by user {likedByUserId}: {e}")

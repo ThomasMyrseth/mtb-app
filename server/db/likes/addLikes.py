@@ -12,5 +12,10 @@ def addLikeToPost(rideId :str, likedByUserId: str): #rideId is the same as postI
 
         return True
     except Exception as e:
+        import logging
+        import traceback
+        logging.error(f"[addLikes.py] Error details: {e}", exc_info=True)
+        print(f"🔴 [addLikes.py] CRITICAL ERROR:")
+        traceback.print_exc()
         raise Exception(f"Error adding like to ride {rideId} by user {likedByUserId}: {e}")
 

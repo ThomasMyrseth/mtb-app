@@ -852,6 +852,11 @@ def parse_wkt_linestring(wkt: str):
                 coords.append((lng, lat))
         return coords
     except Exception as e:
+        import logging
+        import traceback
+        logging.error(f"[trails.py] Error details: {e}", exc_info=True)
+        print(f"🔴 [trails.py] CRITICAL ERROR:")
+        traceback.print_exc()
         print(f"Error parsing WKT: {e}")
         return []
 
@@ -1013,6 +1018,11 @@ def get_trail_at_point():
             trail['ride_count'] = total_rides
 
         except Exception as stats_error:
+            import logging
+            import traceback
+            logging.error(f"[trails.py] Error details: {stats_error}", exc_info=True)
+            print(f"🔴 [trails.py] CRITICAL ERROR:")
+            traceback.print_exc()
             logging.warning(f"Could not fetch ride stats for trail {trail_id}: {stats_error}")
             # Default to empty if stats fetch fails
             trail['ridden_by'] = []

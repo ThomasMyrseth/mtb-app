@@ -339,6 +339,11 @@ def parse_wkt_linestring(wkt: str):
                 coords.append((lng, lat))
         return coords
     except Exception as e:
+        import logging
+        import traceback
+        logging.error(f"[rides.py] Error details: {e}", exc_info=True)
+        print(f"🔴 [rides.py] CRITICAL ERROR:")
+        traceback.print_exc()
         print(f"Error parsing WKT: {e}")
         return []
 

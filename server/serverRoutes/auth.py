@@ -170,6 +170,11 @@ def refreshTokenRoute():
         error_msg = getattr(err, 'message', str(err))
         return jsonify({"msg": "Refresh failed", "error": error_msg}), 401
     except Exception as e:
+        import logging
+        import traceback
+        logging.error(f"[auth.py] Error details: {e}", exc_info=True)
+        print(f"🔴 [auth.py] CRITICAL ERROR:")
+        traceback.print_exc()
         return jsonify({"msg": "Token refresh failed", "error": str(e)}), 500
 
 

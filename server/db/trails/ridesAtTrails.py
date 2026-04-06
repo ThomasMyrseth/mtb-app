@@ -27,6 +27,11 @@ class RidesAtTrailsOperations:
             return len(result.data) > 0
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[ridesAtTrails.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [ridesAtTrails.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error adding ride {ride_id} to trail {trail_id}: {e}")
             return False
     
@@ -59,6 +64,11 @@ class RidesAtTrailsOperations:
             }
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[ridesAtTrails.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [ridesAtTrails.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error adding ride {ride_id} to trails {trail_ids}: {e}")
             return {
                 'success': False,
@@ -100,6 +110,11 @@ class RidesAtTrailsOperations:
             return trails
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[ridesAtTrails.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [ridesAtTrails.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error getting trails for ride {ride_id}: {e}")
             return []
     
@@ -141,6 +156,11 @@ class RidesAtTrailsOperations:
             return all_rides
 
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[ridesAtTrails.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [ridesAtTrails.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error getting rides for trails {trail_ids}: {e}")
             return []
     
@@ -167,6 +187,11 @@ class RidesAtTrailsOperations:
             return len(result.data) > 0
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[ridesAtTrails.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [ridesAtTrails.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error removing ride {ride_id} from trail {trail_id}: {e}")
             return False
     
@@ -191,6 +216,11 @@ class RidesAtTrailsOperations:
             return True  # Success even if no records were deleted
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[ridesAtTrails.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [ridesAtTrails.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error removing all trails for ride {ride_id}: {e}")
             return False
     
@@ -226,6 +256,11 @@ class RidesAtTrailsOperations:
             return True
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[ridesAtTrails.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [ridesAtTrails.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error updating trail associations for ride {ride_id}: {e}")
             return False
     
@@ -276,6 +311,11 @@ class RidesAtTrailsOperations:
             }
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[ridesAtTrails.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [ridesAtTrails.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error getting trail stats for ride {ride_id}: {e}")
             return {
                 'trail_count': 0,
@@ -296,4 +336,9 @@ class RidesAtTrailsOperations:
             return data
         
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[ridesAtTrails.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [ridesAtTrails.py] CRITICAL ERROR:")
+            traceback.print_exc()
             raise Exception(f"Error getting trails for user {userId}: {e}")

@@ -41,6 +41,11 @@ class TrailOperations:
             return data
 
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[trailOperations.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [trailOperations.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error getting trail names within distance: {e}")
             return []
 
@@ -118,6 +123,11 @@ class TrailOperations:
                     #         print(f"WARNING: Trail {inserted_trail['id']} not found in database immediately after insertion!")
 
                 except Exception as e:
+                    import logging
+                    import traceback
+                    logging.error(f"[trailOperations.py] Error details: {e}", exc_info=True)
+                    print(f"🔴 [trailOperations.py] CRITICAL ERROR:")
+                    traceback.print_exc()
                     error_msg = f"Error inserting batch {i//batch_size + 1}: {str(e)}"
                     errors.append(error_msg)
                     print("♦️", error_msg)
@@ -132,6 +142,11 @@ class TrailOperations:
             }
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[trailOperations.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [trailOperations.py] CRITICAL ERROR:")
+            traceback.print_exc()
             return {
                 'success': False,
                 'error': str(e),
@@ -172,6 +187,11 @@ class TrailOperations:
             return trails
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[trailOperations.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [trailOperations.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error fetching trails: {e}")
             return []
     
@@ -206,6 +226,11 @@ class TrailOperations:
             return None
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[trailOperations.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [trailOperations.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error fetching trail {trail_id}: {e}")
             return None
     
@@ -247,6 +272,11 @@ class TrailOperations:
             return None
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[trailOperations.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [trailOperations.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error creating trail: {e}")
             return None
     
@@ -285,6 +315,11 @@ class TrailOperations:
             return None
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[trailOperations.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [trailOperations.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error updating trail {trail_id}: {e}")
             return None
     
@@ -309,6 +344,11 @@ class TrailOperations:
             return len(result.data) > 0
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[trailOperations.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [trailOperations.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error deleting trail {trail_id}: {e}")
             return False
     
@@ -356,6 +396,11 @@ class TrailOperations:
             return trails
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[trailOperations.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [trailOperations.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error searching trails: {e}")
             return []
     
@@ -412,6 +457,11 @@ class TrailOperations:
             return trails
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[trailOperations.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [trailOperations.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error getting trails within distance: {e}")
             return []
     
@@ -471,6 +521,11 @@ class TrailOperations:
             return trails
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[trailOperations.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [trailOperations.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error getting trails in bounds: {e}")
             return []
     
@@ -516,6 +571,11 @@ class TrailOperations:
             return trails
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[trailOperations.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [trailOperations.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error getting trails for detection: {e}")
             # Fallback to old method if spatial query fails
             print("Falling back to non-spatial query...")
@@ -554,6 +614,11 @@ class TrailOperations:
             return result.data if result.data else []
             
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[trailOperations.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [trailOperations.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error calling get_ridden_trails: {e}")
             return []
 
@@ -576,6 +641,11 @@ class TrailOperations:
 
             return data
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[trailOperations.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [trailOperations.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error getting trail IDs and names: {e}")
             return []
 
@@ -604,6 +674,11 @@ class TrailOperations:
             return result.data if result.data else []
 
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[trailOperations.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [trailOperations.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error getting trails in tile z={z}, x={x}, y={y}: {e}")
             return []
 
@@ -643,5 +718,10 @@ class TrailOperations:
             return None
 
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[trailOperations.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [trailOperations.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Error getting trail at point lat={lat}, lng={lng}: {e}")
             return None

@@ -166,6 +166,11 @@ def get_questionnaire_results(questionnaire_id):
         answers_res = supabase.table("answers").select("*, questions!inner(questionnaire_id)").in_("question_id", question_ids).execute()
         answers = answers_res.data
     except Exception as e:
+        import logging
+        import traceback
+        logging.error(f"[admin_questionnaires.py] Error details: {e}", exc_info=True)
+        print(f"🔴 [admin_questionnaires.py] CRITICAL ERROR:")
+        traceback.print_exc()
         # Fallback if the join syntax fails
         answers_res = supabase.table("answers").select("*").in_("question_id", question_ids).execute()
         answers = answers_res.data
@@ -222,6 +227,11 @@ def get_questionnaire_results(questionnaire_id):
                         )
                         result_item["summary"] = summary_response.choices[0].message.content
                     except Exception as e:
+                        import logging
+                        import traceback
+                        logging.error(f"[admin_questionnaires.py] Error details: {e}", exc_info=True)
+                        print(f"🔴 [admin_questionnaires.py] CRITICAL ERROR:")
+                        traceback.print_exc()
                         print(f"Failed to generate summary: {e}")
                         result_item["summary"] = "Failed to generate AI summary."
                         
@@ -266,6 +276,11 @@ def send_questionnaire():
                         if insert_res.data:
                             selected_users.append(insert_res.data[0])
                     except Exception as e:
+                        import logging
+                        import traceback
+                        logging.error(f"[admin_questionnaires.py] Error details: {e}", exc_info=True)
+                        print(f"🔴 [admin_questionnaires.py] CRITICAL ERROR:")
+                        traceback.print_exc()
                         print(f"Failed to insert {email} into waitlist: {e}")
     elif target_audience == "unanswered":
         # Get all waitlist users
@@ -428,10 +443,20 @@ def send_questionnaire():
                     "waitlist_id": uid
                 }).execute()
             except Exception as e:
+                import logging
+                import traceback
+                logging.error(f"[admin_questionnaires.py] Error details: {e}", exc_info=True)
+                print(f"🔴 [admin_questionnaires.py] CRITICAL ERROR:")
+                traceback.print_exc()
                 # Might fail if already sent (unique constraint) or if table not created yet, just log and continue
                 print(f"Failed to record send for {email}: {e}")
                 
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[admin_questionnaires.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [admin_questionnaires.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Failed to send to {email}: {e}")
             
         # Optional: slight sleep to avoid rate limiting

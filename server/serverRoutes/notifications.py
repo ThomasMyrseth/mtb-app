@@ -29,6 +29,11 @@ def register_token():
         
         return jsonify({"message": "Token registered successfully"}), 200
     except Exception as e:
+        import logging
+        import traceback
+        logging.error(f"[notifications.py] Error details: {e}", exc_info=True)
+        print(f"🔴 [notifications.py] CRITICAL ERROR:")
+        traceback.print_exc()
         print("Error registering token:", e)
         return jsonify({"error": "Failed to register token"}), 500
 
@@ -59,6 +64,11 @@ def test_push():
             print(f"[TEST-PUSH] FAILED for user_id: {user_id} (check notificationService error prints)")
             return jsonify({"error": f"Failed to send push notification to {user_id} (check server logs)"}), 500
     except Exception as e:
+        import logging
+        import traceback
+        logging.error(f"[notifications.py] Error details: {e}", exc_info=True)
+        print(f"🔴 [notifications.py] CRITICAL ERROR:")
+        traceback.print_exc()
         import traceback
         print(f"[TEST-PUSH] EXCEPTION encountered while sending push notification:")
         traceback.print_exc()

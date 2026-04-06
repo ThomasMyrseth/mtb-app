@@ -119,6 +119,11 @@ def send_welcome_emails():
             
             emails_sent.append(email)
         except Exception as e:
+            import logging
+            import traceback
+            logging.error(f"[waitlist.py] Error details: {e}", exc_info=True)
+            print(f"🔴 [waitlist.py] CRITICAL ERROR:")
+            traceback.print_exc()
             print(f"Failed to send to {email}: {e}")
             failed_emails.append({"email": email, "error": str(e)})
         

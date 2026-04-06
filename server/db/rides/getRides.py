@@ -472,6 +472,11 @@ def get_public_rides_within_distance(lng: float, lat: float, distance: float) ->
         return posts
 
     except Exception as e:
+        import logging
+        import traceback
+        logging.error(f"[getRides.py] Error details: {e}", exc_info=True)
+        print(f"🔴 [getRides.py] CRITICAL ERROR:")
+        traceback.print_exc()
         print(f"Error getting rides within distance: {e}")
         return []
     

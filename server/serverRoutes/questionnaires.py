@@ -58,6 +58,11 @@ def submit_response(questionnaire_id):
             
         return jsonify({"success": True}), 201
     except Exception as e:
+        import logging
+        import traceback
+        logging.error(f"[questionnaires.py] Error details: {e}", exc_info=True)
+        print(f"🔴 [questionnaires.py] CRITICAL ERROR:")
+        traceback.print_exc()
         error_msg = str(e)
         if "duplicate key value violates unique constraint" in error_msg.lower():
             return jsonify({"error": "You have already completed this questionnaire."}), 400
