@@ -26,8 +26,29 @@ struct AppleSignInButton: View {
                         if let credential = authorization.credential as? ASAuthorizationAppleIDCredential {
                             
                             // Extract Apple-provided name (only sent on very first sign in)
+                            let userIdentifier = credential.user
+                            let fullName = credential.fullName
+                            let email = credential.email
+                            
+                            // Use the fullName to get the first and last names
+                            let givenName = fullName?.givenName
+                            let familyName = fullName?.familyName
+
+                            // You must store this information securely (e.g., in your backend database or user defaults)
+                            // because it will not be provided in subsequent logins.
+                            print("User Identifier: \(userIdentifier)")
+                            print("Given Name: \(givenName ?? "N/A")")
+                            print("Family Name: \(familyName ?? "N/A")")
+                            print("Email: \(email ?? "N/A")")
+                            
+                            
+                            
                             let extractedFirstName = credential.fullName?.givenName
                             let extractedLastName = credential.fullName?.familyName
+                            
+                            print("DEBUG APPLE SIGN IN: extractedFirstName = \(String(describing: extractedFirstName))")
+                            print("DEBUG APPLE SIGN IN: extractedLastName = \(String(describing: extractedLastName))")
+
                             
                             //send data to supabase and create user, then to backedn
                             guard let identityToken = credential.identityToken,

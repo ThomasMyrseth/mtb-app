@@ -7,15 +7,17 @@ export default function PrivacyPolicy() {
         <h1 className="text-4xl font-bold tracking-tight mb-8">Privacy Policy</h1>
         
         <p className="text-lg text-neutral-600 mb-8">
-          Last updated: {new Date().toLocaleDateString()}
+          Last updated: 06.april.2026
         </p>
 
         <section className="space-y-6">
           <p>
-            At Singletrack ("we," "us," or "our"), we are committed to protecting your privacy. 
-            This Privacy Policy explains how we collect, use, and share information about you when you 
-            use our mobile application ("App") and website ("Service").
+            At Singletrack ("we," "us," or "our"), we are committed to protecting your privacy. We are based in Norway, and this Privacy Policy explains how we collect, use, and share information about you when you use our mobile application ("App") and website ("Service"). We comply with the General Data Protection Regulation (GDPR) and the Norwegian Personal Data Act (Personopplysningsloven).
           </p>
+
+          <div className="bg-neutral-100 p-4 rounded-md font-medium text-neutral-800">
+            Core Principle: We do not sell, rent, or trade your personal or health data to third parties.
+          </div>
 
           <h2 className="text-2xl font-semibold mt-8 mb-4">1. Information We Collect</h2>
           
@@ -23,104 +25,86 @@ export default function PrivacyPolicy() {
           <ul className="list-disc pl-5 space-y-2 text-neutral-700">
             <li>
               <strong>Account Information:</strong> When you create an account, we may collect your name, email address, 
-              password, and profile photo.
+              profile photo, and authentication credentials (including Apple Sign-In data).
             </li>
             <li>
-              <strong>Waitlist Information:</strong> If you sign up for our waitlist, we collect your email address 
-              to notify you about our launch and updates.
+              <strong>Social Data:</strong> We collect social interactions such as ride comments, trail reviews, follows, and likes.
             </li>
             <li>
-              <strong>User Content:</strong> We collect content you create, such as ride titles, descriptions, 
-              photos, comments on rides, and other interactions within the community features.
-            </li>
-            <li>
-              <strong>Communications:</strong> If you contact us directly, we may receive additional information 
-              about you, such as the contents of your messages and any attachments you may send us.
+              <strong>Questionnaires:</strong> Any responses provided to questionnaires or surveys within the App.
             </li>
           </ul>
 
-          <h3 className="text-xl font-medium mt-4 mb-2">1.2 Information We Collect Automatically</h3>
+          <h3 className="text-xl font-medium mt-4 mb-2">1.2 Health and Location Data</h3>
+          <p className="text-neutral-700">As a ride tracking app, we rely on specific health data to provide our core services:</p>
           <ul className="list-disc pl-5 space-y-2 text-neutral-700">
             <li>
-              <strong>Location and Sensor Data:</strong> The core functionality of Singletrack requires collecting 
-              precise location data (GPS) and sensor data (accelerometer, gyroscope, barometer) from your device 
-              while you are recording a ride. This data is used to map your rides, calculate statistics (speed, 
-              elevation, airtime), and generate leaderboards. We collect this data only when you initiate a 
-              ride recording.
+              <strong>Location Data:</strong> Precise GPS coordinates (latitude, longitude, elevation) recorded during your mountain biking activities. This data is used to map your rides, calculate statistics, and generate leaderboards.
             </li>
             <li>
-              <strong>Device Information:</strong> We may collect information about the device you use to access 
-              the App, including the hardware model, operating system and version, and unique device identifiers.
+              <strong>Health & Fitness Data:</strong> Metrics such as speed, hearthrate, calorie consumption, distance, ride duration, and other movement data collected during your ride.
             </li>
+          </ul>
+
+          <h3 className="text-xl font-medium mt-4 mb-2">1.3 Information We Collect Automatically</h3>
+          <ul className="list-disc pl-5 space-y-2 text-neutral-700">
             <li>
-              <strong>Usage Information:</strong> We collect information about your interactions with our Service, 
-              such as the features you use and the time you spend on the App.
+              <strong>Device Information:</strong> Push tokens, device models, operating system versions, and unique device identifiers to deliver notifications and improve app performance.
             </li>
           </ul>
 
           <h2 className="text-2xl font-semibold mt-8 mb-4">2. How We Use Your Information</h2>
-          <p>We use the information we collect to:</p>
           <ul className="list-disc pl-5 space-y-2 text-neutral-700">
-            <li>Provide, maintain, and improve our Service;</li>
-            <li>Process and complete transactions, and send you related information;</li>
-            <li>Send you technical notices, updates, security alerts, and support and administrative messages;</li>
-            <li>Respond to your comments, questions, and requests and provide customer service;</li>
-            <li>Communicate with you about products, services, offers, promotions, rewards, and events offered by Singletrack;</li>
-            <li>Monitor and analyze trends, usage, and activities in connection with our Service;</li>
-            <li>Personalize and improve the Service and provide content or features that match user profiles or interests;</li>
-            <li>Facilitate contests, sweepstakes, and promotions and process and deliver entries and rewards; and</li>
-            <li>Detect, investigate, and prevent fraudulent transactions and other illegal activities and protect the rights and property of Singletrack and others.</li>
+            <li><strong>Core Service:</strong> Recording your rides, generating heatmaps, analyzing trails, and maintaining leaderboards.</li>
+            <li><strong>Social Features:</strong> Allowing you to interact with other riders and share your trail experiences. Public rides act as contributions to the community map.</li>
+            <li><strong>Communication:</strong> Sending important app updates, support messages, or push notifications (if enabled).</li>
+            <li><strong>App Improvement:</strong> Analyzing usage data to fix bugs, optimize performance, and detect fraudulent activities.</li>
           </ul>
 
-          <h2 className="text-2xl font-semibold mt-8 mb-4">3. Sharing of Information</h2>
-          <p>We may share information about you as follows or as otherwise described in this Privacy Policy:</p>
+          <h2 className="text-2xl font-semibold mt-8 mb-4">3. Data Storage and Processor</h2>
+          <p className="text-neutral-700 mb-2">We are based in Norway. To operate our application globally and reliably we use Supabase for our database and backend services.</p>
           <ul className="list-disc pl-5 space-y-2 text-neutral-700">
             <li>
-              <strong>With other users:</strong> Information about your rides (route, stats, photos) and your profile 
-              information will be visible to other users of the Service according to your privacy settings. 
-              Public rides act as contributions to the community map and leaderboards.
+              <strong>Server Locations:</strong> Your data is processed and stored securely on servers located in London (UK) and Finland (EU). The UK is recognized by the EU as having adequate data protection laws.
             </li>
             <li>
-              <strong>With vendors, consultants, and other service providers:</strong> We use third-party services 
-              such as Supabase (for database and authentication) who need access to such information to carry 
-              out work on our behalf.
-            </li>
-            <li>
-              <strong>In response to legal process:</strong> We may disclose information if we believe disclosure 
-              is in accordance with, or required by, any applicable law or legal process.
-            </li>
-            <li>
-              <strong>With your consent:</strong> We may share information about you with your consent or at your direction.
+              <strong>Data Security:</strong> We employ robust security measures provided by Supabase to protect your personal data from unauthorized access, alteration, or disclosure.
             </li>
           </ul>
 
-           <h2 className="text-2xl font-semibold mt-8 mb-4">4. Data Retention</h2>
-           <p>
-             We store the information we collect about you for as long as is necessary for the purpose(s) for which 
-             we originally collected it. We may retain certain information for legitimate business purposes or as 
-             required by law.
-           </p>
+          <h2 className="text-2xl font-semibold mt-8 mb-4">4. Third-Party Sharing</h2>
+          <p className="text-neutral-700 mb-2">We only share information with third parties when absolutely necessary to provide our service:</p>
+          <ul className="list-disc pl-5 space-y-2 text-neutral-700">
+            <li>
+              <strong>Service Providers:</strong> We share data with vendors, consultants, and service providers (such as Supabase for database and authentication) who carry out work on our behalf.
+            </li>
+            <li>
+              <strong>Apple:</strong> For users signing in or registering natively with Apple Sign-In.
+            </li>
+            <li>
+              <strong>Legal Process:</strong> We may disclose information if we believe disclosure is in accordance with, or required by, any applicable law or legal process.
+            </li>
+          </ul>
 
-          <h2 className="text-2xl font-semibold mt-8 mb-4">5. Your Choices</h2>
-          <h3 className="text-xl font-medium mt-4 mb-2">Account Information</h3>
-          <p>
-            You may update, correct, or delete information about you at any time by logging into your online 
-            account or by emailing us at <a href="mailto:thomas.myrsethb@outlook.com" className="text-blue-600 hover:underline">thomas.myrsethb@outlook.com</a>. 
-            If you wish to delete or deactivate your account, please email us, but note that we may retain certain 
-            information as required by law or for legitimate business purposes.
-          </p>
-          
-          <h3 className="text-xl font-medium mt-4 mb-2">Location Information</h3>
-          <p>
-            You can stop the collection of location information at any time by denying the App access to location 
-            services in your device settings. However, note that this will disable the core ride tracking 
-            functionality of the App.
+          <h2 className="text-2xl font-semibold mt-8 mb-4">5. Your GDPR Privacy Rights</h2>
+          <p className="text-neutral-700 mb-2">Under the GDPR, you possess the following rights regarding your personal data:</p>
+          <ul className="list-disc pl-5 space-y-2 text-neutral-700">
+            <li><strong>Right to Access:</strong> You can request a copy of the personal data we hold about you.</li>
+            <li><strong>Right to Rectification:</strong> You can request that we update or correct inaccurate data.</li>
+            <li><strong>Right to Erasure (Right to be Forgotten):</strong> You can request the deletion of your account and associated ride/health data.</li>
+            <li><strong>Right to Restrict Processing:</strong> You can ask us to pause processing your data.</li>
+            <li><strong>Right to Data Portability:</strong> You can request your data in a structured, commonly used format.</li>
+          </ul>
+
+          <h2 className="text-2xl font-semibold mt-8 mb-4">6. Data Retention</h2>
+          <p className="text-neutral-700 mb-2">
+            We retain your personal data and ride history as long as your account is active. If you choose to delete your account, your personal data, including tracked rides and health data, will be permanently deleted from our servers.
           </p>
 
-          <h2 className="text-2xl font-semibold mt-8 mb-4">6. Contact Us</h2>
-          <p>
-            If you have any questions about this Privacy Policy, please contact us at: 
-            <a href="mailto:thomas.myrsethb@outlook.com" className="text-blue-600 hover:underline ml-1">thomas.myrsethb@outlook.com</a>.
+          <h2 className="text-2xl font-semibold mt-8 mb-4">7. Contact Us</h2>
+          <p className="text-neutral-700">
+            For privacy-related inquiries, data deletion requests, or questions regarding this policy, please contact us at: 
+            <a href="mailto:thomas@singletrackmtb.app" className="text-blue-600 hover:underline ml-1">thomas.myrsethb@outlook.com</a>.
           </p>
         </section>
       </div>

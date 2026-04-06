@@ -370,7 +370,7 @@ struct LocationPermissionView: View {
                     .background(AppColors.danger)
                     .cornerRadius(Spacing.radiusMedium)
 
-                    Button("Request When In Use Permission") {
+                    Button("Continue") {
                         NewLocationManager.shared.requestWhenInUsePermission()
                     }
                     .buttonStyle(.borderedProminent)
@@ -388,7 +388,7 @@ struct LocationPermissionView: View {
 
                 // Always permission button (only show after when in use is granted)
                 if NewLocationManager.shared.hasWhenInUsePermission {
-                    Button("Request Always Permission") {
+                    Button("Continue") {
                         NewLocationManager.shared.requestAlwaysLocation()
                     }
                     .buttonStyle(.borderedProminent)

@@ -58,12 +58,14 @@ struct ContinueSignupWithAppleView: View {
                 .padding(Spacing.lg)
             } else {
                 Form {
-                    Section("Personal Information") {
-                        TextField("First Name", text: $firstname)
-                            .textContentType(.givenName)
-
-                        TextField("Last Name", text: $lastname)
-                            .textContentType(.familyName)
+                    if (firstname.isEmpty || lastname.isEmpty) {
+                        Section("Personal Information") {
+                            TextField("First Name", text: $firstname)
+                                .textContentType(.givenName)
+                            
+                            TextField("Last Name", text: $lastname)
+                                .textContentType(.familyName)
+                        }
                     }
 
                     Section("Profile") {
@@ -185,7 +187,7 @@ struct ContinueSignupWithAppleView: View {
                                 Spacer()
                             }
                         }
-                        .disabled(firstname.isEmpty || lastname.isEmpty || bio.isEmpty || nationality.isEmpty || location.isEmpty)
+                        .disabled(firstname.isEmpty || lastname.isEmpty)
                     }
                 }
                 .navigationTitle("Complete Your Profile")
@@ -243,24 +245,6 @@ struct ContinueSignupWithAppleView: View {
             return
         }
 
-        guard !bio.isEmpty else {
-            validationMessage = "Bio is required"
-            showValidationError = true
-            return
-        }
-
-        guard !nationality.isEmpty else {
-            validationMessage = "Nationality is required"
-            showValidationError = true
-            return
-        }
-
-        guard !location.isEmpty else {
-            validationMessage = "Home trail location is required"
-            showValidationError = true
-            return
-        }
-
         isLoading = true
 
         Task {
@@ -276,13 +260,11 @@ struct ContinueSignupWithAppleView: View {
                     coverImageURI: selectedCoverImageURL
                 )
 
-                // Fetch the complete user profile now
-                _ = try await APIService.shared.getCurrentUser()
+                // Now set authenticated with complete profile
+                await AuthService.shared.refreshUser()
 
                 await MainActor.run {
                     isLoading = false
-                    // Now set authenticated with complete profile
-                    AuthService.shared.isAuthenticated = true
                 }
             } catch {
                 await MainActor.run {

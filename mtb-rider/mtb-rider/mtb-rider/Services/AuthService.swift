@@ -44,14 +44,14 @@ class AuthService: ObservableObject {
         Task {
             // Check if Supabase has a valid session by checking for access token
             if await SupabaseManager.shared.session != nil {
-                await validateAndRestoreUser()
+                await refreshUser()
             } else {
                 print("ℹ️ No session found, user needs to authenticate")
             }
         }
     }
 
-    private func validateAndRestoreUser() async {
+    func refreshUser() async {
         isLoading = true
         defer { Task { @MainActor in self.isLoading = false } }
 

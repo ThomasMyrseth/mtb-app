@@ -320,7 +320,7 @@ class APIService: ObservableObject {
     // MARK: - Feed Methods
 
     struct FeedResponse: Codable {
-        let myLatestPost: Post
+        let myLatestPost: Post?
         let posts: [Post]
     }
     
@@ -365,11 +365,15 @@ class APIService: ObservableObject {
     }
     
     func getMyRides(policy: CachePolicy = .cached) async throws -> [Post] {
-        return try await makeRequest(
-            endpoint: "/feed/my-posts",
-            responseType: [Post].self,
-            cachePolicy: policy
-        )
+        do {
+            return try await makeRequest(
+                endpoint: "/feed/my-posts",
+                responseType: [Post].self,
+                cachePolicy: policy
+            )
+        } catch APIError.notFound {
+            return []
+        }
     }
 
     // MARK: - User Methods
@@ -816,7 +820,11 @@ class APIService: ObservableObject {
 
     func fetchUserRides(userId: String) async throws -> [Post] {
         let endpoint = "/user/\(userId)/rides"
-        return try await makeRequest(endpoint: endpoint, responseType: [Post].self)
+        do {
+            return try await makeRequest(endpoint: endpoint, responseType: [Post].self)
+        } catch APIError.notFound {
+            return []
+        }
     }
 
     func checkIfFollowing(userId: String) async throws -> Bool {

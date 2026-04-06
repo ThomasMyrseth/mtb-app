@@ -24,18 +24,22 @@ struct LoginView: View {
             return
         }
 
+        print("DEBUG LOGIN VIEW: onCompleteAppleSignin received firstName: \(String(describing: firstName)), lastName: \(String(describing: lastName))")
+
         if isNewUser {
             appleFirstName = firstName ?? ""
             appleLastName = lastName ?? ""
+            print("DEBUG LOGIN VIEW: Set state appleFirstName: '\(appleFirstName)', appleLastName: '\(appleLastName)'")
             showContinueSignup = true
         } else {
-            AuthService.shared.isAuthenticated = true
+            Task {
+                await AuthService.shared.refreshUser()
+            }
         }
     }
     
     var body: some View {
         ZStack {
-            // Gradient background matching OnboardingView
             LinearGradient(
                 gradient: Gradient(colors: [
                     AppColors.accentPrimary.opacity(0.8),
