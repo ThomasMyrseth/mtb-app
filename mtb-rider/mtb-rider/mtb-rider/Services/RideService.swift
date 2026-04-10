@@ -561,7 +561,12 @@ class RideService: ObservableObject {
             return 
         }
 
-        var rideDataPoint = RideData(rideId: UUID(uuidString: currentRide.id) ?? UUID(), location: location)
+        var rideDataPoint = RideData(
+            rideId: UUID(uuidString: currentRide.id) ?? UUID(),
+            location: location,
+            heading: locationManager.currentHeading,
+            acceleration: locationManager.currentAcceleration
+        )
         
         // Track laps if in Bikepark Mode
         if isBikeparkMode {

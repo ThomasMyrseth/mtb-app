@@ -12,6 +12,7 @@ struct ContinueSignupWithAppleView: View {
 
     @State var firstname: String
     @State var lastname: String
+    @State var email: String = ""
     @State private var nationality: String = ""
     @State private var location: String = ""
     @State private var bio: String = ""
@@ -58,14 +59,12 @@ struct ContinueSignupWithAppleView: View {
                 .padding(Spacing.lg)
             } else {
                 Form {
-                    if (firstname.isEmpty || lastname.isEmpty) {
-                        Section("Personal Information") {
-                            TextField("First Name", text: $firstname)
-                                .textContentType(.givenName)
-                            
-                            TextField("Last Name", text: $lastname)
-                                .textContentType(.familyName)
-                        }
+                    Section("Personal Information") {
+                        TextField("First Name (Optional)", text: $firstname)
+                            .textContentType(.givenName)
+                        
+                        TextField("Last Name (Optional)", text: $lastname)
+                            .textContentType(.familyName)
                     }
 
                     Section("Profile") {
@@ -187,7 +186,6 @@ struct ContinueSignupWithAppleView: View {
                                 Spacer()
                             }
                         }
-                        .disabled(firstname.isEmpty || lastname.isEmpty)
                     }
                 }
                 .navigationTitle("Complete Your Profile")
@@ -232,26 +230,17 @@ struct ContinueSignupWithAppleView: View {
     }
 
     private func completeSignup() {
-        // Validate all required fields
-        guard !firstname.isEmpty else {
-            validationMessage = "First name is required"
-            showValidationError = true
-            return
-        }
-
-        guard !lastname.isEmpty else {
-            validationMessage = "Last name is required"
-            showValidationError = true
-            return
-        }
-
         isLoading = true
+
+        let finalFirstname = firstname.isEmpty ? "MTB" : firstname
+        let finalLastname = lastname.isEmpty ? "Rider" : lastname
 
         Task {
             do {
                 try await APIService.shared.updateProfile(
-                    firstname: firstname,
-                    lastname: lastname,
+                    firstname: finalFirstname,
+                    lastname: finalLastname,
+                    email: email,
                     bio: bio,
                     nationality: nationality,
                     location: location,

@@ -49,26 +49,56 @@ class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDelegate {
     }
     
     // MARK: - File Transfer
-    
+
+    private var pendingRidesDirectory: URL {
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let dir = docs.appendingPathComponent("pending_rides", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: dir.path) {
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        return dir
+    }
+
+    private func retryPendingRides() {
+        guard WCSession.default.activationState == .activated,
+              WCSession.default.isReachable else { return }
+        guard let files = try? FileManager.default.contentsOfDirectory(
+                  at: pendingRidesDirectory,
+                  includingPropertiesForKeys: nil,
+                  options: .skipsHiddenFiles) else { return }
+        let jsonFiles = files.filter { $0.pathExtension == "json" }
+        guard !jsonFiles.isEmpty else { return }
+        print("⌚️ Watch: Retrying \(jsonFiles.count) pending ride(s).")
+        for fileURL in jsonFiles {
+            let alreadyQueued = WCSession.default.outstandingFileTransfers.contains {
+                $0.file.fileURL == fileURL
+            }
+            guard !alreadyQueued else { continue }
+            let transfer = WCSession.default.transferFile(fileURL, metadata: ["type": "telemetry"])
+            print("⌚️ Watch: Retrying \(fileURL.lastPathComponent). isTransferring: \(transfer.isTransferring)")
+        }
+    }
+
     func sendPayloadAsFile(_ payload: [String: Any]) {
         print("⌚️ Watch: sendPayloadAsFile | State: \(WCSession.default.activationState.rawValue)")
-        
+
         guard WCSession.default.activationState == .activated else {
             print("⌚️ Watch: WCSession not fully activated. Dropping file transfer.")
             return
         }
-        
+
         do {
             print("⌚️ Watch: Attempting to send payload as file. Keys: \(payload.keys)")
             let data = try JSONSerialization.data(withJSONObject: payload, options: [])
-            let tempDir = URL(fileURLWithPath: NSTemporaryDirectory())
-            let fileURL = tempDir.appendingPathComponent("telemetryPayload.json")
-            try data.write(to: fileURL)
-            
-            let transfer = WCSession.default.transferFile(fileURL, metadata: ["type": "telemetry"])
+            let filename = "ride_\(UUID().uuidString).json"
+            let persistentURL = pendingRidesDirectory.appendingPathComponent(filename)
+            try data.write(to: persistentURL, options: .atomic)
+            print("⌚️ Watch: Persisted ride payload to \(filename)")
+
+            let transfer = WCSession.default.transferFile(persistentURL, metadata: ["type": "telemetry"])
             print("⌚️ Watch: transferFile queued. isTransferring: \(transfer.isTransferring)")
         } catch {
-            print("⌚️ Watch: Failed to save payload to file for WCSession: \(error)")
+            print("⌚️ Watch: Failed to persist payload for WCSession: \(error)")
         }
     }
 
@@ -99,6 +129,26 @@ class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDelegate {
             print("⌚️ Watch: WCSession activation error: \(error.localizedDescription)")
         } else {
             print("⌚️ Watch: WCSession activated with state: \(activationState.rawValue)")
+            if activationState == .activated && session.isReachable {
+                retryPendingRides()
+            }
+        }
+    }
+
+    func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+        let url = fileTransfer.file.fileURL
+        if let error = error {
+            print("⌚️ Watch: Transfer FAILED for \(url.lastPathComponent): \(error.localizedDescription). Keeping for retry.")
+        } else {
+            print("⌚️ Watch: Transfer SUCCEEDED for \(url.lastPathComponent). Deleting.")
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    func sessionReachabilityDidChange(_ session: WCSession) {
+        print("⌚️ Watch: Reachability changed. isReachable: \(session.isReachable)")
+        if session.isReachable {
+            retryPendingRides()
         }
     }
     

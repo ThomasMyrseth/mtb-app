@@ -81,6 +81,7 @@ def updateUserRoute():
     # Use request.form for multipart data instead of request.json
     firstname = request.form.get("firstname")
     lastname = request.form.get("lastname")
+    email = request.form.get("email")
     bio = request.form.get("bio")
     nationality = request.form.get("nationality")
     location = request.form.get("location")
@@ -107,7 +108,7 @@ def updateUserRoute():
 
     try:
         # Update user information in the database
-        updateUser(userId, firstname=firstname, lastname=lastname, nationality=nationality, bio=bio, location=location, unit_system=unit_system, profileImage=profileImagePath, coverImage=coverImagePath)
+        updateUser(userId, firstname=firstname, lastname=lastname, email=email, nationality=nationality, bio=bio, location=location, unit_system=unit_system, profileImage=profileImagePath, coverImage=coverImagePath)
         return jsonify({"msg": "User updated successfully"}), 200
     except Exception as e:
         logging.error(f"Error updating user {userId}: {e}")

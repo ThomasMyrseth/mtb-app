@@ -13,7 +13,7 @@ struct AppleSignInButton: View {
     @Environment(\.colorScheme) var colorScheme
     @EnvironmentObject var authService: AuthService
 
-    var onComplete: (_ isNewUser: Bool?, _ error: Error?, _ firstName: String?, _ lastName: String?) -> Void
+    var onComplete: (_ isNewUser: Bool?, _ error: Error?, _ firstName: String?, _ lastName: String?, _ email: String?) -> Void
 
     var body: some View {
             SignInWithAppleButton(
@@ -79,12 +79,12 @@ struct AppleSignInButton: View {
                                                 let isNewUser = (response == nil)
 
                                                 await MainActor.run {
-                                                    onComplete(isNewUser, nil, extractedFirstName, extractedLastName)
+                                                    onComplete(isNewUser, nil, extractedFirstName, extractedLastName, email)
                                                 }
 
                                             } catch {
                                                 await MainActor.run {
-                                                    onComplete(false, error, nil, nil)
+                                                    onComplete(false, error, nil, nil, nil)
                                                 }
                                             }
                                         }
@@ -92,17 +92,17 @@ struct AppleSignInButton: View {
                                 } catch {
                                     print("Supabase sign-in failed:", error)
                                     await MainActor.run {
-                                        onComplete(nil, NSError(domain: "AppleAuth", code: 0, userInfo: [NSLocalizedDescriptionKey: "Supabase signIn failed with error: \(error)"]), nil, nil)
+                                        onComplete(nil, NSError(domain: "AppleAuth", code: 0, userInfo: [NSLocalizedDescriptionKey: "Supabase signIn failed with error: \(error)"]), nil, nil, nil)
                                     }
                                 }
                             }
                         } else {
-                            onComplete(nil, NSError(domain: "AppleAuth", code: 0, userInfo: [NSLocalizedDescriptionKey: "Unknown error while signing in with supabase"]), nil, nil)
+                            onComplete(nil, NSError(domain: "AppleAuth", code: 0, userInfo: [NSLocalizedDescriptionKey: "Unknown error while signing in with supabase"]), nil, nil, nil)
                         }
 
                     case .failure(let error):
                         print("Apple login failed:", error.localizedDescription)
-                        onComplete(nil, NSError(domain: "AppleAuth", code: 0, userInfo: [NSLocalizedDescriptionKey: "apple login failed with error: \(error.localizedDescription)"]), nil, nil)
+                        onComplete(nil, NSError(domain: "AppleAuth", code: 0, userInfo: [NSLocalizedDescriptionKey: "apple login failed with error: \(error.localizedDescription)"]), nil, nil, nil)
                     }
                 }
             )

@@ -396,7 +396,7 @@ class APIService: ObservableObject {
         }
     }
     
-    func updateProfile(firstname: String, lastname :String, bio: String, nationality: String, location: String, unitSystem: String?, profileImageURI :URL?, coverImageURI: URL?) async throws {
+    func updateProfile(firstname: String, lastname :String, email: String? = nil, bio: String, nationality: String, location: String, unitSystem: String?, profileImageURI :URL?, coverImageURI: URL?) async throws {
         let endpoint = "/user/"
         var form: [String: String] = [
             "firstname": firstname,
@@ -405,6 +405,10 @@ class APIService: ObservableObject {
             "nationality": nationality,
             "location": location
         ]
+        
+        if let email = email, !email.isEmpty {
+            form["email"] = email
+        }
         
         if let unitSystem = unitSystem {
             form["unit_system"] = unitSystem

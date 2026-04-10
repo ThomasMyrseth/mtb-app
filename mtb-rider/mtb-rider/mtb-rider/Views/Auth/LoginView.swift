@@ -11,8 +11,9 @@ struct LoginView: View {
     @State private var goToFeed :Bool = false
     @State private var appleFirstName: String = ""
     @State private var appleLastName: String = ""
+    @State private var appleEmail: String = ""
     
-    func onCompleteAppleSignin(isNewUser: Bool?, error: Error?, firstName: String?, lastName: String?) {
+    func onCompleteAppleSignin(isNewUser: Bool?, error: Error?, firstName: String?, lastName: String?, email: String?) {
         if let error = error {
             print("Apple sign-in failed:", error)
             // show alert / toast / error UI here
@@ -29,6 +30,7 @@ struct LoginView: View {
         if isNewUser {
             appleFirstName = firstName ?? ""
             appleLastName = lastName ?? ""
+            appleEmail = email ?? ""
             print("DEBUG LOGIN VIEW: Set state appleFirstName: '\(appleFirstName)', appleLastName: '\(appleLastName)'")
             showContinueSignup = true
         } else {
@@ -80,7 +82,8 @@ struct LoginView: View {
         .sheet(isPresented: $showContinueSignup) {
             ContinueSignupWithAppleView(
                 firstname: appleFirstName,
-                lastname: appleLastName
+                lastname: appleLastName,
+                email: appleEmail
             )
         }
         .alert("Error", isPresented: $showingAlert) {
