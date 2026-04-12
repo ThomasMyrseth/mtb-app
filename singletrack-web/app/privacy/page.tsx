@@ -104,7 +104,7 @@ export default function PrivacyPolicy() {
           <h2 className="text-2xl font-semibold mt-8 mb-4">7. Contact Us</h2>
           <p className="text-neutral-700">
             For privacy-related inquiries, data deletion requests, or questions regarding this policy, please contact us at: 
-            <a href="mailto:thomas@singletrackmtb.app" className="text-blue-600 hover:underline ml-1">thomas.myrsethb@outlook.com</a>.
+            <a href="mailto:thomas@singletrackmtb.app" className="text-blue-600 hover:underline ml-1">thomas@singletrackmtb.app</a>.
           </p>
         </section>
       </div>
