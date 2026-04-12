@@ -124,6 +124,7 @@ Pillow==11.2.1
 # Laucnhing on cloud platforms
 # ================================
 gunicorn
+Flask-Limiter==3.9.2
 
 openai==2.24.0
 shapely==2.0.7

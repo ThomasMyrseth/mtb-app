@@ -269,6 +269,75 @@ struct TileMapView: UIViewRepresentable {
                 self.parent.onRegionChange?(mapView.region)
                 self.isUserInteracting = false
             }
+            // Prefetch tiles at adjacent zoom levels so cross-zoom transitions are instant
+            prefetchAdjacentZoomLevels(for: mapView.region)
+        }
+
+        // MARK: - Tile Prefetching
+
+        /// Convert a lat/lng + zoom to OSM tile x/y coordinates
+        private func tileXY(lat: Double, lng: Double, zoom: Int) -> (x: Int, y: Int) {
+            let n = pow(2.0, Double(zoom))
+            let x = Int(floor((lng + 180.0) / 360.0 * n))
+            let latRad = lat * .pi / 180.0
+            let y = Int(floor((1.0 - log(tan(latRad) + 1.0 / cos(latRad)) / .pi) / 2.0 * n))
+            return (max(0, x), max(0, y))
+        }
+
+        /// Map a region's longitude delta to the nearest map zoom level
+        private func mapZoom(for region: MKCoordinateRegion) -> Int {
+            let zoom = Int(log2(360.0 / region.span.longitudeDelta))
+            return max(6, min(18, zoom))
+        }
+
+        /// Prefetch tiles for the viewport at the current zoom (with a 1-tile pan buffer)
+        /// and at z-1/z+1 so cross-zoom transitions are instant.
+        private func prefetchAdjacentZoomLevels(for region: MKCoordinateRegion) {
+            let baseURL = parent.tileServerURL
+            let showTrails = parent.showTrails
+            let showRides = parent.showRides
+            guard showTrails || showRides else { return }
+
+            let currentZ = mapZoom(for: region)
+            let halfLat = region.span.latitudeDelta / 2
+            let halfLng = region.span.longitudeDelta / 2
+            let neLat = min( 85.0, region.center.latitude  + halfLat)
+            let swLat = max(-85.0, region.center.latitude  - halfLat)
+            let wLng  = region.center.longitude - halfLng
+            let eLng  = region.center.longitude + halfLng
+
+            DispatchQueue.global(qos: .background).async { [weak self] in
+                guard let self = self else { return }
+
+                // 1. Current zoom + 1-tile pan buffer (so panning hits the cache)
+                let tl = self.tileXY(lat: neLat, lng: wLng, zoom: currentZ)
+                let br = self.tileXY(lat: swLat, lng: eLng, zoom: currentZ)
+                let xRange = (tl.x - 1)...(max(tl.x, br.x) + 1)
+                let yRange = (tl.y - 1)...(max(tl.y, br.y) + 1)
+                if xRange.count * yRange.count <= 64 {
+                    for x in xRange {
+                        for y in yRange {
+                            if showTrails { TrailTileOverlay.prefetchTile(baseURL: baseURL, z: currentZ, x: x, y: y) }
+                            if showRides  { RideTileOverlay.prefetchTile(baseURL: baseURL, z: currentZ, x: x, y: y) }
+                        }
+                    }
+                }
+
+                // 2. z-1 and z+1 — viewport only, no extra buffer (tile count grows fast)
+                for z in [currentZ - 1, currentZ + 1] where z >= 6 && z <= 18 {
+                    let ztl = self.tileXY(lat: neLat, lng: wLng, zoom: z)
+                    let zbr = self.tileXY(lat: swLat, lng: eLng, zoom: z)
+                    let zx = ztl.x...max(ztl.x, zbr.x)
+                    let zy = ztl.y...max(ztl.y, zbr.y)
+                    guard zx.count * zy.count <= 36 else { continue }
+                    for x in zx {
+                        for y in zy {
+                            if showTrails { TrailTileOverlay.prefetchTile(baseURL: baseURL, z: z, x: x, y: y) }
+                            if showRides  { RideTileOverlay.prefetchTile(baseURL: baseURL, z: z, x: x, y: y) }
+                        }
+                    }
+                }
+            }
         }
 
         func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {

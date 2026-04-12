@@ -20,8 +20,11 @@ from serverRoutes.admin_questionnaires import admin_questionnaires_bp
 from authlib.integrations.flask_client import OAuth
 from flask_cors import CORS
 
+from extensions import limiter
+
 app = Flask(__name__)
 CORS(app)
+limiter.init_app(app)
 
 #add url paths
 app.register_blueprint(authBP)

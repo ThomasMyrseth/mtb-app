@@ -178,6 +178,40 @@ extension Ride {
         return "\(Int(activeEnergyBurned)) kcal"
     }
 
+    var formattedMovingSpeed: String? {
+        guard let movingTime = movingTime, movingTime > 0 else { return nil }
+        let speed = totalDistance / movingTime
+        let systemStr = UserDefaults.standard.string(forKey: "unitSystem") ?? UnitSystem.metric.rawValue
+        let system = UnitSystem(rawValue: systemStr) ?? .metric
+        return UnitConverter.formatSpeed(speed, system: system)
+    }
+
+    var formattedAirtimePerKm: String? {
+        guard let totalAirtime = totalAirtime, totalAirtime > 0, totalDistance > 0 else { return nil }
+        let airtimePerKm = totalAirtime / (totalDistance / 1000)
+        return String(format: "%.1fs/km", airtimePerKm)
+    }
+
+    var formattedMaxHeartRate: String? {
+        guard let maxHeartRate = maxHeartRate, maxHeartRate > 0 else { return nil }
+        return "\(Int(maxHeartRate)) bpm"
+    }
+
+    /// HR zone 1–5 derived from avg HR as a % of max HR.
+    /// Uses recorded maxHR if available, otherwise estimates 190 bpm (conservative MTB rider).
+    var hrZone: (zone: Int, label: String)? {
+        guard let avgHR = averageHeartRate, avgHR > 0 else { return nil }
+        let maxHR = maxHeartRate ?? 190.0
+        let pct = avgHR / maxHR
+        switch pct {
+        case ..<0.60: return (1, "Recovery")
+        case 0.60..<0.70: return (2, "Endurance")
+        case 0.70..<0.80: return (3, "Aerobic")
+        case 0.80..<0.90: return (4, "Threshold")
+        default:          return (5, "Max Effort")
+        }
+    }
+
     var averageSpeed: Double {
         guard totalDuration > 0 else { return 0 }
         return totalDistance / totalDuration // m/s

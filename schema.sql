@@ -2,12 +2,12 @@
 -- PostgreSQL database dump
 --
 
-\restrict PTPYujc71Lr1HAJclkAhhM5HCYIfTPp9URP780jDXcYocrXhLSWetI6r2EaxoSn
+\restrict qJ5g6vwDQIer7O5WxxiYCx6tHyFXWKrb4fqfwdaOuvZdhArEemDc8E60m1laofK
 
 -- Dumped from database version 17.4
 -- Dumped by pg_dump version 17.8 (Homebrew)
 
--- Started on 2026-04-06 19:56:18 CEST
+-- Started on 2026-04-10 18:50:02 CEST
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -459,7 +459,7 @@ COMMENT ON FUNCTION auth.role() IS 'Deprecated. Use auth.jwt() -> ''role'' inste
 
 
 --
--- TOC entry 777 (class 1255 OID 17211)
+-- TOC entry 778 (class 1255 OID 17211)
 -- Name: uid(); Type: FUNCTION; Schema: auth; Owner: -
 --
 
@@ -476,7 +476,7 @@ $$;
 
 --
 -- TOC entry 5389 (class 0 OID 0)
--- Dependencies: 777
+-- Dependencies: 778
 -- Name: FUNCTION uid(); Type: COMMENT; Schema: auth; Owner: -
 --
 
@@ -694,7 +694,7 @@ END; $$;
 
 
 --
--- TOC entry 701 (class 1255 OID 17216)
+-- TOC entry 702 (class 1255 OID 17216)
 -- Name: pgrst_drop_watch(); Type: FUNCTION; Schema: extensions; Owner: -
 --
 
@@ -726,7 +726,7 @@ END; $$;
 
 
 --
--- TOC entry 858 (class 1255 OID 17217)
+-- TOC entry 859 (class 1255 OID 17217)
 -- Name: set_graphql_placeholder(); Type: FUNCTION; Schema: extensions; Owner: -
 --
 
@@ -785,7 +785,7 @@ $_$;
 
 --
 -- TOC entry 5393 (class 0 OID 0)
--- Dependencies: 858
+-- Dependencies: 859
 -- Name: FUNCTION set_graphql_placeholder(); Type: COMMENT; Schema: extensions; Owner: -
 --
 
@@ -793,7 +793,7 @@ COMMENT ON FUNCTION extensions.set_graphql_placeholder() IS 'Reintroduces placeh
 
 
 --
--- TOC entry 797 (class 1255 OID 17218)
+-- TOC entry 798 (class 1255 OID 17218)
 -- Name: get_auth(text); Type: FUNCTION; Schema: pgbouncer; Owner: -
 --
 
@@ -817,7 +817,7 @@ $_$;
 
 
 --
--- TOC entry 719 (class 1255 OID 420235)
+-- TOC entry 720 (class 1255 OID 420235)
 -- Name: add_like(text, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -866,7 +866,7 @@ $$;
 
 
 --
--- TOC entry 779 (class 1255 OID 70715)
+-- TOC entry 780 (class 1255 OID 70715)
 -- Name: coordinates_to_linestring(jsonb); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -951,7 +951,7 @@ $$;
 
 
 --
--- TOC entry 806 (class 1255 OID 420231)
+-- TOC entry 807 (class 1255 OID 420231)
 -- Name: get_friends_feed(text, integer, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1010,7 +1010,7 @@ CREATE FUNCTION public.get_friends_feed(input_user_id text, number_of_posts inte
             'id', t.id,
             'name', t.name,
             'description', t.description,
-            'difficulty', t.difficulty,
+            'difficulty', t.average_difficulty,
             'style', t.style,
             'coordinates', t.coordinates
           )
@@ -1104,7 +1104,7 @@ FROM (
           'id', t.id,
           'name', t.name,
           'description', t.description,
-          'difficulty', t.difficulty,
+          'difficulty', t.average_difficulty,
           'style', t.style,
           'coordinates', t.coordinates
         )
@@ -1310,7 +1310,7 @@ $$;
 
 
 --
--- TOC entry 817 (class 1255 OID 420244)
+-- TOC entry 818 (class 1255 OID 420244)
 -- Name: get_my_latest_post(uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1486,7 +1486,7 @@ CREATE FUNCTION public.get_my_posts(input_user_id text, number_of_posts integer 
             'id', t.id,
             'name', t.name,
             'description', t.description,
-            'difficulty', t.difficulty,
+            'difficulty', t.average_difficulty,
             'style', t.style,
             'coordinates', t.coordinates
           )
@@ -1757,7 +1757,7 @@ $$;
 
 
 --
--- TOC entry 772 (class 1255 OID 420240)
+-- TOC entry 773 (class 1255 OID 420240)
 -- Name: get_rides_within_distance(double precision, double precision, double precision); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1804,7 +1804,7 @@ END;$$;
 
 
 --
--- TOC entry 829 (class 1255 OID 389911)
+-- TOC entry 830 (class 1255 OID 389911)
 -- Name: get_trail_at_point(double precision, double precision, double precision); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2130,7 +2130,7 @@ END;$$;
 
 
 --
--- TOC entry 733 (class 1255 OID 420230)
+-- TOC entry 734 (class 1255 OID 420230)
 -- Name: get_trails_ridden_by_user(text, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2207,7 +2207,7 @@ $$;
 
 
 --
--- TOC entry 742 (class 1255 OID 70972)
+-- TOC entry 743 (class 1255 OID 70972)
 -- Name: get_trails_within_distance(double precision, double precision, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2379,7 +2379,7 @@ $$;
 
 
 --
--- TOC entry 831 (class 1255 OID 420238)
+-- TOC entry 832 (class 1255 OID 420238)
 -- Name: search_users(text, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2510,7 +2510,7 @@ $$;
 
 
 --
--- TOC entry 678 (class 1255 OID 399523)
+-- TOC entry 679 (class 1255 OID 399523)
 -- Name: trigger_build_ride_geometry(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -3058,70 +3058,79 @@ CREATE FUNCTION realtime.is_visible_through_filters(columns realtime.wal_column[
 
 
 --
--- TOC entry 877 (class 1255 OID 17226)
+-- TOC entry 672 (class 1255 OID 995846)
 -- Name: list_changes(name, name, integer, integer); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
-CREATE FUNCTION realtime.list_changes(publication name, slot_name name, max_changes integer, max_record_bytes integer) RETURNS SETOF realtime.wal_rls
+CREATE FUNCTION realtime.list_changes(publication name, slot_name name, max_changes integer, max_record_bytes integer) RETURNS TABLE(wal jsonb, is_rls_enabled boolean, subscription_ids uuid[], errors text[], slot_changes_count bigint)
     LANGUAGE sql
     SET log_min_messages TO 'fatal'
     AS $$
-      with pub as (
-        select
-          concat_ws(
-            ',',
-            case when bool_or(pubinsert) then 'insert' else null end,
-            case when bool_or(pubupdate) then 'update' else null end,
-            case when bool_or(pubdelete) then 'delete' else null end
-          ) as w2j_actions,
-          coalesce(
-            string_agg(
-              realtime.quote_wal2json(format('%I.%I', schemaname, tablename)::regclass),
-              ','
-            ) filter (where ppt.tablename is not null and ppt.tablename not like '% %'),
-            ''
-          ) w2j_add_tables
-        from
-          pg_publication pp
-          left join pg_publication_tables ppt
-            on pp.pubname = ppt.pubname
-        where
-          pp.pubname = publication
-        group by
-          pp.pubname
-        limit 1
-      ),
-      w2j as (
-        select
-          x.*, pub.w2j_add_tables
-        from
-          pub,
-          pg_logical_slot_get_changes(
-            slot_name, null, max_changes,
-            'include-pk', 'true',
-            'include-transaction', 'false',
-            'include-timestamp', 'true',
-            'include-type-oids', 'true',
-            'format-version', '2',
-            'actions', pub.w2j_actions,
-            'add-tables', pub.w2j_add_tables
-          ) x
-      )
-      select
-        xyz.wal,
-        xyz.is_rls_enabled,
-        xyz.subscription_ids,
-        xyz.errors
-      from
-        w2j,
-        realtime.apply_rls(
-          wal := w2j.data::jsonb,
-          max_record_bytes := max_record_bytes
-        ) xyz(wal, is_rls_enabled, subscription_ids, errors)
-      where
-        w2j.w2j_add_tables <> ''
-        and xyz.subscription_ids[1] is not null
-    $$;
+  WITH pub AS (
+    SELECT
+      concat_ws(
+        ',',
+        CASE WHEN bool_or(pubinsert) THEN 'insert' ELSE NULL END,
+        CASE WHEN bool_or(pubupdate) THEN 'update' ELSE NULL END,
+        CASE WHEN bool_or(pubdelete) THEN 'delete' ELSE NULL END
+      ) AS w2j_actions,
+      coalesce(
+        string_agg(
+          realtime.quote_wal2json(format('%I.%I', schemaname, tablename)::regclass),
+          ','
+        ) filter (WHERE ppt.tablename IS NOT NULL AND ppt.tablename NOT LIKE '% %'),
+        ''
+      ) AS w2j_add_tables
+    FROM pg_publication pp
+    LEFT JOIN pg_publication_tables ppt ON pp.pubname = ppt.pubname
+    WHERE pp.pubname = publication
+    GROUP BY pp.pubname
+    LIMIT 1
+  ),
+  -- MATERIALIZED ensures pg_logical_slot_get_changes is called exactly once
+  w2j AS MATERIALIZED (
+    SELECT x.*, pub.w2j_add_tables
+    FROM pub,
+         pg_logical_slot_get_changes(
+           slot_name, null, max_changes,
+           'include-pk', 'true',
+           'include-transaction', 'false',
+           'include-timestamp', 'true',
+           'include-type-oids', 'true',
+           'format-version', '2',
+           'actions', pub.w2j_actions,
+           'add-tables', pub.w2j_add_tables
+         ) x
+  ),
+  -- Count raw slot entries before apply_rls/subscription filter
+  slot_count AS (
+    SELECT count(*)::bigint AS cnt
+    FROM w2j
+    WHERE w2j.w2j_add_tables <> ''
+  ),
+  -- Apply RLS and filter as before
+  rls_filtered AS (
+    SELECT xyz.wal, xyz.is_rls_enabled, xyz.subscription_ids, xyz.errors
+    FROM w2j,
+         realtime.apply_rls(
+           wal := w2j.data::jsonb,
+           max_record_bytes := max_record_bytes
+         ) xyz(wal, is_rls_enabled, subscription_ids, errors)
+    WHERE w2j.w2j_add_tables <> ''
+      AND xyz.subscription_ids[1] IS NOT NULL
+  )
+  -- Real rows with slot count attached
+  SELECT rf.wal, rf.is_rls_enabled, rf.subscription_ids, rf.errors, sc.cnt
+  FROM rls_filtered rf, slot_count sc
+
+  UNION ALL
+
+  -- Sentinel row: always returned when no real rows exist so Elixir can
+  -- always read slot_changes_count. Identified by wal IS NULL.
+  SELECT null, null, null, null, sc.cnt
+  FROM slot_count sc
+  WHERE NOT EXISTS (SELECT 1 FROM rls_filtered)
+$$;
 
 
 --
@@ -3287,7 +3296,7 @@ CREATE FUNCTION realtime.to_regrole(role_name text) RETURNS regrole
 
 
 --
--- TOC entry 800 (class 1255 OID 17231)
+-- TOC entry 801 (class 1255 OID 17231)
 -- Name: topic(); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
@@ -3463,7 +3472,7 @@ $$;
 
 
 --
--- TOC entry 702 (class 1255 OID 17233)
+-- TOC entry 703 (class 1255 OID 17233)
 -- Name: extension(text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
@@ -3591,7 +3600,7 @@ $$;
 
 
 --
--- TOC entry 818 (class 1255 OID 62333)
+-- TOC entry 819 (class 1255 OID 62333)
 -- Name: get_size_by_bucket(); Type: FUNCTION; Schema: storage; Owner: -
 --
 
@@ -4160,7 +4169,7 @@ $_$;
 
 
 --
--- TOC entry 810 (class 1255 OID 402850)
+-- TOC entry 811 (class 1255 OID 402850)
 -- Name: search_by_timestamp(text, text, integer, integer, text, text, text, text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
@@ -4338,7 +4347,7 @@ $_$;
 
 
 --
--- TOC entry 795 (class 1255 OID 102269)
+-- TOC entry 796 (class 1255 OID 102269)
 -- Name: search_v2(text, text, integer, integer, text, text, text, text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
@@ -7975,11 +7984,11 @@ CREATE EVENT TRIGGER pgrst_drop_watch ON sql_drop
    EXECUTE FUNCTION extensions.pgrst_drop_watch();
 
 
--- Completed on 2026-04-06 19:56:49 CEST
+-- Completed on 2026-04-10 18:50:35 CEST
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict PTPYujc71Lr1HAJclkAhhM5HCYIfTPp9URP780jDXcYocrXhLSWetI6r2EaxoSn
+\unrestrict qJ5g6vwDQIer7O5WxxiYCx6tHyFXWKrb4fqfwdaOuvZdhArEemDc8E60m1laofK
 

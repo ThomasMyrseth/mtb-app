@@ -41,6 +41,12 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
             "started_at": start_time,
             "ended_at": end_time,
             "is_public": ride.get("is_public", True) or ride.get("isPublic", True),
+            "total_airtime": ride.get("total_airtime"),
+            "time_riding_down": ride.get("time_riding_down"),
+            "time_riding_up": ride.get("time_riding_up"),
+            "still_time": ride.get("still_time"),
+            "laps": ride.get("laps"),
+            "is_bikepark_mode": ride.get("is_bikepark_mode"),
         }).execute()
     except Exception as e:
         print(f"Error uploading ride: {e}")

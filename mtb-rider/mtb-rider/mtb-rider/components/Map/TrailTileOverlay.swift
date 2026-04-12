@@ -16,9 +16,9 @@ class TrailTileOverlay: MKTileOverlay {
     /// Shared URL session with caching enabled
     private static let cachedSession: URLSession = {
         let config = URLSessionConfiguration.default
-        // 50 MB memory cache, 200 MB disk cache
-        config.urlCache = URLCache(memoryCapacity: 50 * 1024 * 1024,
-                                   diskCapacity: 200 * 1024 * 1024,
+        // 100 MB memory cache, 500 MB disk cache
+        config.urlCache = URLCache(memoryCapacity: 100 * 1024 * 1024,
+                                   diskCapacity: 500 * 1024 * 1024,
                                    diskPath: "trailTiles")
         config.requestCachePolicy = .returnCacheDataElseLoad
         return URLSession(configuration: config)
@@ -63,6 +63,15 @@ class TrailTileOverlay: MKTileOverlay {
             }
             result(data, error)
         }.resume()
+    }
+
+    /// Prefetch a single tile into the cache (no-op if already cached)
+    static func prefetchTile(baseURL: String, z: Int, x: Int, y: Int) {
+        guard let url = URL(string: "\(baseURL)/trails/tiles/\(z)/\(x)/\(y).png") else { return }
+        var request = URLRequest(url: url)
+        request.cachePolicy = .returnCacheDataElseLoad
+        guard cachedSession.configuration.urlCache?.cachedResponse(for: request) == nil else { return }
+        cachedSession.dataTask(with: request) { _, _, _ in }.resume()
     }
 
     /// Clear all cached trail tiles (call after uploading a new trail)

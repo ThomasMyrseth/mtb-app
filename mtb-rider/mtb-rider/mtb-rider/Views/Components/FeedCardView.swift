@@ -322,25 +322,47 @@ struct RideStatsView: View {
                     StatView(icon: "location.fill", label: "Distance", value: ride.formattedDistance)
                     StatView(icon: "clock.fill", label: "Duration", value: ride.formattedDuration)
                 }
-                
+
                 HStack(spacing: 20) {
-                    StatView(icon: "speedometer", label: "Avg Speed", value: ride.formattedAverageSpeed)
+                    // Show moving avg speed when available (excludes stops), else fall back to overall avg
+                    if let movingSpeed = ride.formattedMovingSpeed {
+                        StatView(icon: "speedometer", label: "Moving Avg", value: movingSpeed)
+                    } else {
+                        StatView(icon: "speedometer", label: "Avg Speed", value: ride.formattedAverageSpeed)
+                    }
                     StatView(icon: "gauge.with.needle.fill", label: "Top Speed", value: ride.formattedTopSpeed)
                 }
             }
-            
-            // Extra Stats
-            if ride.formattedAirtime != nil || ride.formattedAverageHeartRate != nil || ride.formattedActiveEnergy != nil {
+
+            // Airtime row
+            HStack(spacing: 20) {
+                if let airtime = ride.formattedAirtime {
+                    StatView(icon: "airplane.departure", label: "Airtime", value: airtime)
+                }
+                if let airtimePerKm = ride.formattedAirtimePerKm {
+                    StatView(icon: "chart.line.uptrend.xyaxis", label: "Airtime/km", value: airtimePerKm)
+                }
+            }
+
+            // Heart rate row
+            if ride.formattedAverageHeartRate != nil || ride.formattedMaxHeartRate != nil {
                 HStack(spacing: 20) {
-                    if let airtime = ride.formattedAirtime {
-                        StatView(icon: "airplane.departure", label: "Airtime", value: airtime)
+                    if let avgHR = ride.formattedAverageHeartRate {
+                        StatView(icon: "heart.fill", label: "Avg HR", value: avgHR)
                     }
-                    if let hr = ride.formattedAverageHeartRate {
-                        StatView(icon: "heart.fill", label: "Avg HR", value: hr)
+                    if let maxHR = ride.formattedMaxHeartRate {
+                        StatView(icon: "heart.circle.fill", label: "Max HR", value: maxHR)
                     }
-                    if let energy = ride.formattedActiveEnergy {
-                        StatView(icon: "flame.fill", label: "Calories", value: energy)
+                    if let zone = ride.hrZone {
+                        HRZoneBadge(zone: zone.zone, label: zone.label)
                     }
+                }
+            }
+
+            // Calories
+            if let energy = ride.formattedActiveEnergy {
+                HStack(spacing: 20) {
+                    StatView(icon: "flame.fill", label: "Calories", value: energy)
                 }
             }
             
@@ -454,6 +476,37 @@ struct StatView: View {
         default:
             return AppColors.accentPrimary
         }
+    }
+}
+
+struct HRZoneBadge: View {
+    let zone: Int
+    let label: String
+
+    private var zoneColor: Color {
+        switch zone {
+        case 1: return .blue
+        case 2: return .green
+        case 3: return .yellow
+        case 4: return .orange
+        default: return .red
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text("Z\(zone)")
+                .font(.caption)
+                .fontWeight(.bold)
+                .foregroundColor(zoneColor)
+            Text(label)
+                .font(.system(size: 9))
+                .foregroundColor(.secondary)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(zoneColor.opacity(0.12))
+        .cornerRadius(6)
     }
 }
 

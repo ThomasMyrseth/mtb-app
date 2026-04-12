@@ -16,6 +16,8 @@ from services.createAppleSigninAudience import APPLE_SIGNIN_AUDIENCE, get_apple_
 
 authBP = Blueprint('auth', __name__, url_prefix='/auth')
 
+from extensions import limiter
+
 
 from db.user.insertNewUser import insertNewUser, upload_profile_picture
 from db.user.upsertUser import upsertNewUser
@@ -38,6 +40,7 @@ def create_requests_session_with_retry():
     return session
 
 @authBP.route('/register', methods=['POST'])
+@limiter.limit("5 per minute; 20 per hour")
 def registerNewUserRoute():
     print(f"---REGISTER NEW USER---")
     data = request.get_json()
@@ -123,6 +126,7 @@ def registerNewUserRoute():
 
 
 @authBP.route('/refresh', methods=['POST'])
+@limiter.limit("10 per minute; 60 per hour")
 def refreshTokenRoute():
     refresh_token = request.cookies.get('refresh_token') or request.headers.get('X-Refresh-Token')
     if not refresh_token:
@@ -179,6 +183,7 @@ def refreshTokenRoute():
 
 
 @authBP.route('/login', methods=['POST'])
+@limiter.limit("5 per minute; 20 per hour")
 def loginRoute():
     data = request.get_json()
     email = data.get("email")
