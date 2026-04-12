@@ -1,2 +1,2 @@
-- only work on the flask app in @server/ and the Swift app in @mtb-rider/mtb-rider/
-- only look in @server/ and @mtb-rider/
+- only work on the flask app in @server/, the Swift app in @mtb-rider/mtb-rider/, and the Next.js web app in @singletrack-web/
+- only look in @server/, @mtb-rider/, and @singletrack-web/

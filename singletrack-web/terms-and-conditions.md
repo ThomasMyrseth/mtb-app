@@ -16,7 +16,7 @@ mtb-rider is a free, mobile community platform for mountain biking enthusiasts. 
 ## 3. Assumption of Risk
 **Mountain biking is an inherently dangerous sport.** 
 - **Use at Your Own Risk:** The App provides trail information and ride tracking, but conditions change frequently due to weather, maintenance, and other factors. We do not guarantee the safety, accuracy, or ridability of any trail.
-- **Limitations of Liability:** mtb-rider and its developers shall not be held liable for any personal injury, property damage, or death resulting from your use of the App or reliance on its data. You agree that you alone are responsible for your safety on the trail.
+- **Limitations of Liability:** Enkel Læring AS (org.nr. 935 422 728) shall not be held liable for any personal injury, property damage, or death resulting from your use of the App or reliance on its data. You agree that you alone are responsible for your safety on the trail.
 
 ## 4. User-Generated Content (UGC)
 mtb-rider allows you to record rides, post comments, review trails, and share other content ("Content").
@@ -25,7 +25,7 @@ mtb-rider allows you to record rides, post comments, review trails, and share ot
 - **Moderation:** We have the right, but not the obligation, to monitor and review all Content and reserve the right to remove any Content that violates these Terms or is otherwise objectionable.
 
 ## 5. Intellectual Property
-The App and its original content (excluding User-Generated Content), features, and functionality are and will remain the exclusive property of mtb-rider and its licensors.
+The App and its original content (excluding User-Generated Content), features, and functionality are and will remain the exclusive property of Enkel Læring AS (org.nr. 935 422 728) and its licensors.
 
 ## 6. Prohibited Activities
 You agree not to engage in any of the following restricted activities:
@@ -43,4 +43,7 @@ These Terms shall be governed and construed in accordance with the laws of Norwa
 We reserve the right, at our sole discretion, to modify or replace these Terms at any time. We will try to provide at least 30 days' notice prior to any new terms taking effect.
 
 ## 10. Contact Us
-If you have any questions about these Terms, please contact us at [Your Contact Email].
+If you have any questions about these Terms, please contact us at:
+**Company:** Enkel Læring AS
+**Organisation Number:** 935 422 728
+**Email:** thomas@singletrackmtb.app

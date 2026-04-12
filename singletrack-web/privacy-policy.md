@@ -57,5 +57,7 @@ We may update our Privacy Policy periodically. We will notify you of any signifi
 
 ## 8. Contact Us
 For privacy-related inquiries, data deletion requests, or questions regarding this policy, please contact us at:
-**Email:** [Your Contact Email]
-**Address:** [Your Address/Business Name, Norway]
+**Company:** Enkel Læring AS
+**Organisation Number:** 935 422 728
+**Email:** thomas@singletrackmtb.app
+**Country:** Norway
