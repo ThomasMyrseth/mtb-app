@@ -43,7 +43,7 @@ export default function TermsAndConditions() {
               <strong>Use at Your Own Risk:</strong> The App provides trail information and ride tracking, but conditions change frequently due to weather, maintenance, and other factors. We do not guarantee the safety, accuracy, or ridability of any trail.
             </li>
             <li>
-              <strong>Limitations of Liability:</strong> Singletrack and its developers shall not be held liable for any personal injury, property damage, or death resulting from your use of the App or reliance on its data. You agree that you alone are responsible for your safety on the trail.
+              <strong>Limitations of Liability:</strong> Enkel Læring AS (org.nr. 935 422 728) shall not be held liable for any personal injury, property damage, or death resulting from your use of the App or reliance on its data. You agree that you alone are responsible for your safety on the trail.
             </li>
           </ul>
 
@@ -63,7 +63,7 @@ export default function TermsAndConditions() {
 
           <h2 className="text-2xl font-semibold mt-8 mb-4">5. Intellectual Property</h2>
           <p className="text-neutral-700">
-            The App and its original content (excluding User-Generated Content), features, and functionality are and will remain the exclusive property of Singletrack and its licensors.
+            The App and its original content (excluding User-Generated Content), features, and functionality are and will remain the exclusive property of Enkel Læring AS (org.nr. 935 422 728) and its licensors.
           </p>
 
           <h2 className="text-2xl font-semibold mt-8 mb-4">6. Prohibited Activities</h2>
@@ -91,9 +91,13 @@ export default function TermsAndConditions() {
 
           <h2 className="text-2xl font-semibold mt-8 mb-4">10. Contact Us</h2>
           <p className="text-neutral-700">
-            If you have any questions about these Terms, please contact us at: 
-            <a href="mailto:thomas.myrsethb@outlook.com" className="text-blue-600 hover:underline ml-1">thomas.myrsethb@outlook.com</a>.
+            If you have any questions about these Terms, please contact us at:
           </p>
+          <ul className="list-none pl-0 mt-2 space-y-1 text-neutral-700">
+            <li><strong>Company:</strong> Enkel Læring AS</li>
+            <li><strong>Organisation Number:</strong> 935 422 728</li>
+            <li><strong>Email:</strong> <a href="mailto:thomas@singletrackmtb.app" className="text-blue-600 hover:underline">thomas@singletrackmtb.app</a></li>
+          </ul>
         </section>
       </div>
     </main>

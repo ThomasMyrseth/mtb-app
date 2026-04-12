@@ -17,9 +17,9 @@ export default function SingletrackSupport() {
           app, feel free to reach out.
         </p>
         <p style={styles.text}>
-          📧 Email:{"thomas.myrsethb@outlook.com"}
-          <a href="mailto:thomas.myrsethb@outlook.com" style={styles.link}>
-            thomas.myrsethb@outlook.com
+          📧 Email:{" "}
+          <a href="mailto:thomas@singletrackmtb.app" style={styles.link}>
+            thomas@singletrackmtb.app
           </a>
         </p>
       </section>
@@ -35,7 +35,7 @@ export default function SingletrackSupport() {
 
       <footer style={styles.footer}>
         <p style={styles.footerText}>
-          © {new Date().getFullYear()} Thomas Myrseth
+          © {new Date().getFullYear()} Enkel Læring AS (org.nr. 935 422 728)
         </p>
       </footer>
     </main>
