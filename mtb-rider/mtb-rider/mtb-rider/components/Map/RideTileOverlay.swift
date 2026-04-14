@@ -13,7 +13,7 @@ class RideTileOverlay: MKTileOverlay {
 
     private let serverBaseURL: String
 
-    /// Shared URL session with caching enabled
+    /// Shared URL session with caching and connection throttling.
     private static let cachedSession: URLSession = {
         let config = URLSessionConfiguration.default
         // 100 MB memory cache, 500 MB disk cache
@@ -21,6 +21,7 @@ class RideTileOverlay: MKTileOverlay {
                                    diskCapacity: 500 * 1024 * 1024,
                                    diskPath: "rideTiles")
         config.requestCachePolicy = .returnCacheDataElseLoad
+        config.httpMaximumConnectionsPerHost = 3  // prevents 429 bursts
         return URLSession(configuration: config)
     }()
 
@@ -33,8 +34,8 @@ class RideTileOverlay: MKTileOverlay {
         super.init(urlTemplate: template)
 
         // Configure tile overlay properties
-        self.minimumZ = 6   // Don't show tiles below zoom 1
-        self.maximumZ = 18  // Don't show tiles above zoom 18
+        self.minimumZ = 10  // z6-9 tiles cover 1000s of km² and cause DB timeouts
+        self.maximumZ = 18  // full range; server cache handles repeat requests
         self.canReplaceMapContent = false  // Overlay on top of base map
         self.tileSize = CGSize(width: 256, height: 256)
     }

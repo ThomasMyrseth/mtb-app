@@ -2,12 +2,12 @@
 -- PostgreSQL database dump
 --
 
-\restrict qJ5g6vwDQIer7O5WxxiYCx6tHyFXWKrb4fqfwdaOuvZdhArEemDc8E60m1laofK
+\restrict c5321SUAA0Eo8cRKmMOb3ZZcnQ2kTeskP5bTB2wLr8beoPa9xd4o1OeCcg8Z5J3
 
 -- Dumped from database version 17.4
 -- Dumped by pg_dump version 17.8 (Homebrew)
 
--- Started on 2026-04-10 18:50:02 CEST
+-- Started on 2026-04-13 21:56:46 CEST
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -393,7 +393,7 @@ CREATE TYPE storage.buckettype AS ENUM (
 
 
 --
--- TOC entry 906 (class 1255 OID 17208)
+-- TOC entry 905 (class 1255 OID 17208)
 -- Name: email(); Type: FUNCTION; Schema: auth; Owner: -
 --
 
@@ -410,7 +410,7 @@ $$;
 
 --
 -- TOC entry 5387 (class 0 OID 0)
--- Dependencies: 906
+-- Dependencies: 905
 -- Name: FUNCTION email(); Type: COMMENT; Schema: auth; Owner: -
 --
 
@@ -418,7 +418,7 @@ COMMENT ON FUNCTION auth.email() IS 'Deprecated. Use auth.jwt() -> ''email'' ins
 
 
 --
--- TOC entry 909 (class 1255 OID 17209)
+-- TOC entry 908 (class 1255 OID 17209)
 -- Name: jwt(); Type: FUNCTION; Schema: auth; Owner: -
 --
 
@@ -434,7 +434,7 @@ $$;
 
 
 --
--- TOC entry 1099 (class 1255 OID 17210)
+-- TOC entry 1097 (class 1255 OID 17210)
 -- Name: role(); Type: FUNCTION; Schema: auth; Owner: -
 --
 
@@ -451,7 +451,7 @@ $$;
 
 --
 -- TOC entry 5388 (class 0 OID 0)
--- Dependencies: 1099
+-- Dependencies: 1097
 -- Name: FUNCTION role(); Type: COMMENT; Schema: auth; Owner: -
 --
 
@@ -531,7 +531,7 @@ COMMENT ON FUNCTION extensions.grant_pg_cron_access() IS 'Grants access to pg_cr
 
 
 --
--- TOC entry 1060 (class 1255 OID 17213)
+-- TOC entry 1058 (class 1255 OID 17213)
 -- Name: grant_pg_graphql_access(); Type: FUNCTION; Schema: extensions; Owner: -
 --
 
@@ -591,7 +591,7 @@ $_$;
 
 --
 -- TOC entry 5391 (class 0 OID 0)
--- Dependencies: 1060
+-- Dependencies: 1058
 -- Name: FUNCTION grant_pg_graphql_access(); Type: COMMENT; Schema: extensions; Owner: -
 --
 
@@ -726,7 +726,7 @@ END; $$;
 
 
 --
--- TOC entry 859 (class 1255 OID 17217)
+-- TOC entry 858 (class 1255 OID 17217)
 -- Name: set_graphql_placeholder(); Type: FUNCTION; Schema: extensions; Owner: -
 --
 
@@ -785,7 +785,7 @@ $_$;
 
 --
 -- TOC entry 5393 (class 0 OID 0)
--- Dependencies: 859
+-- Dependencies: 858
 -- Name: FUNCTION set_graphql_placeholder(); Type: COMMENT; Schema: extensions; Owner: -
 --
 
@@ -1047,7 +1047,7 @@ $$;
 
 
 --
--- TOC entry 1175 (class 1255 OID 420243)
+-- TOC entry 1173 (class 1255 OID 420243)
 -- Name: get_latest_posts(integer, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1382,7 +1382,7 @@ $$;
 
 
 --
--- TOC entry 1178 (class 1255 OID 420245)
+-- TOC entry 1176 (class 1255 OID 420245)
 -- Name: get_my_posts(uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1429,7 +1429,7 @@ $$;
 
 
 --
--- TOC entry 1051 (class 1255 OID 420232)
+-- TOC entry 1049 (class 1255 OID 420232)
 -- Name: get_my_posts(text, integer, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1524,7 +1524,7 @@ $$;
 
 
 --
--- TOC entry 1111 (class 1255 OID 977889)
+-- TOC entry 1109 (class 1255 OID 977889)
 -- Name: get_ridden_trails(public.geometry, numeric, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1607,11 +1607,11 @@ $$;
 
 
 --
--- TOC entry 646 (class 1255 OID 975626)
+-- TOC entry 1220 (class 1255 OID 995847)
 -- Name: get_ridden_trails_sampled(public.geometry, numeric, integer, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_ridden_trails_sampled(p_ride_geom public.geometry, p_min_coverage numeric DEFAULT 0.5, p_match_tolerance_meters integer DEFAULT 20, p_sample_step_meters integer DEFAULT 10) RETURNS TABLE(id uuid, name text, description text, difficulty text, style text, coordinates jsonb, created_at timestamp with time zone, created_by uuid, matched_points integer, total_points integer, coverage_ratio double precision)
+CREATE FUNCTION public.get_ridden_trails_sampled(p_ride_geom public.geometry, p_min_coverage numeric DEFAULT 0.5, p_match_tolerance_meters integer DEFAULT 20, p_sample_step_meters integer DEFAULT 10) RETURNS TABLE(id uuid, name text, description text, average_difficulty double precision, style text, coordinates jsonb, created_at timestamp with time zone, created_by uuid, matched_points integer, total_points integer, coverage_ratio double precision)
     LANGUAGE sql
     AS $$
 WITH params AS (
@@ -1623,7 +1623,7 @@ candidates AS (
         t.id,
         t.name,
         t.description,
-        t.difficulty,
+        t.average_difficulty,
         t.style,
         t.coordinates,
         t.created_at,
@@ -1646,7 +1646,7 @@ sample_points AS (
         tl.id,
         tl.name,
         tl.description,
-        tl.difficulty,
+        tl.average_difficulty,
         tl.style,
         tl.coordinates,
         tl.created_at,
@@ -1676,7 +1676,7 @@ point_matches AS (
         sp.id,
         sp.name,
         sp.description,
-        sp.difficulty,
+        sp.average_difficulty,
         sp.style,
         sp.coordinates,
         sp.created_at,
@@ -1695,7 +1695,7 @@ point_matches AS (
         sp.id,
         sp.name,
         sp.description,
-        sp.difficulty,
+        sp.average_difficulty,
         sp.style,
         sp.coordinates,
         sp.created_at,
@@ -1705,7 +1705,7 @@ SELECT
     pm.id,
     pm.name,
     pm.description,
-    pm.difficulty,
+    pm.average_difficulty,
     pm.style,
     pm.coordinates,
     pm.created_at,
@@ -1746,12 +1746,18 @@ CREATE FUNCTION public.get_rides_in_tile(tile_z integer, tile_x integer, tile_y 
     bbox := ST_MakeEnvelope(lon_min, lat_min, lon_max, lat_max, 4326);
     RETURN QUERY
     SELECT r.id::text, r.user_id::text, r.title, r.distance, r.started_at,
-      CASE WHEN tile_z <= 11 THEN ST_AsText(r.geom_z10) ELSE ST_AsText(r.geom_z14) END as
-  geom_wkt
+      CASE
+        WHEN tile_z <= 11 THEN ST_AsText(r.geom_z10)
+        WHEN tile_z <= 14 THEN ST_AsText(r.geom_z14)
+        ELSE ST_AsText(r.geom)
+      END as geom_wkt
     FROM ride r
     WHERE r.is_public = true AND r.geom IS NOT NULL
-      AND CASE WHEN tile_z <= 11 THEN ST_Intersects(r.geom_z10, bbox) ELSE
-  ST_Intersects(r.geom_z14, bbox) END;
+      AND CASE
+        WHEN tile_z <= 11 THEN r.geom_z10 IS NOT NULL AND ST_Intersects(r.geom_z10, bbox)
+        WHEN tile_z <= 14 THEN r.geom_z14 IS NOT NULL AND ST_Intersects(r.geom_z14, bbox)
+        ELSE ST_Intersects(r.geom, bbox)
+      END;
   END;
 $$;
 
@@ -1804,11 +1810,11 @@ END;$$;
 
 
 --
--- TOC entry 830 (class 1255 OID 389911)
+-- TOC entry 674 (class 1255 OID 995848)
 -- Name: get_trail_at_point(double precision, double precision, double precision); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_trail_at_point(p_lat double precision, p_lng double precision, p_tolerance_meters double precision DEFAULT 50.0) RETURNS TABLE(id uuid, name text, description text, difficulty text, style text, coordinates jsonb, distance_meters double precision)
+CREATE FUNCTION public.get_trail_at_point(p_lat double precision, p_lng double precision, p_tolerance_meters double precision DEFAULT 50.0) RETURNS TABLE(id uuid, name text, description text, average_difficulty double precision, style text, coordinates jsonb, distance_meters double precision)
     LANGUAGE plpgsql STABLE
     AS $$
 DECLARE
@@ -1820,7 +1826,7 @@ BEGIN
   SELECT *
   FROM (
     SELECT
-      t.id, t.name, t.description, t.difficulty, t.style, t.coordinates,
+      t.id, t.name, t.description, t.average_difficulty, t.style, t.coordinates,
       ST_Distance(t.geom_geog, search_point_geog) AS distance_meters
     FROM trails t
     WHERE t.geom_geog IS NOT NULL
@@ -1833,7 +1839,7 @@ $$;
 
 
 --
--- TOC entry 1050 (class 1255 OID 420234)
+-- TOC entry 1048 (class 1255 OID 420234)
 -- Name: get_trail_leaderboard(uuid, integer, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2061,11 +2067,11 @@ $$;
 
 
 --
--- TOC entry 1026 (class 1255 OID 420241)
+-- TOC entry 931 (class 1255 OID 995849)
 -- Name: get_trails_in_bounds(double precision, double precision, double precision, double precision); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_trails_in_bounds(sw_lng double precision, sw_lat double precision, ne_lng double precision, ne_lat double precision) RETURNS TABLE(id uuid, name text, description text, difficulty text, style text, coordinates jsonb, created_at timestamp with time zone, created_by text)
+CREATE FUNCTION public.get_trails_in_bounds(sw_lng double precision, sw_lat double precision, ne_lng double precision, ne_lat double precision) RETURNS TABLE(id uuid, name text, description text, average_difficulty double precision, style text, coordinates jsonb, created_at timestamp with time zone, created_by text)
     LANGUAGE plpgsql
     AS $$
 BEGIN
@@ -2074,7 +2080,7 @@ BEGIN
         t.id,
         t.name,
         t.description,
-        t.difficulty,
+        t.average_difficulty,
         t.style,
         t.coordinates,
         t.created_at,
@@ -2090,13 +2096,14 @@ $$;
 
 
 --
--- TOC entry 1017 (class 1255 OID 381716)
+-- TOC entry 1182 (class 1255 OID 995851)
 -- Name: get_trails_in_tile(integer, integer, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_trails_in_tile(tile_z integer, tile_x integer, tile_y integer) RETURNS TABLE(id uuid, name text, difficulty text, style text, coordinates jsonb, geom_wkt text)
+CREATE FUNCTION public.get_trails_in_tile(tile_z integer, tile_x integer, tile_y integer) RETURNS TABLE(id uuid, name text, style text, coordinates jsonb, geom_wkt text)
     LANGUAGE plpgsql
-    AS $$DECLARE
+    AS $$
+DECLARE
   bbox geometry;
   n FLOAT := (1 << tile_z);
   lon_min FLOAT := tile_x / n * 360.0 - 180.0;
@@ -2104,28 +2111,32 @@ CREATE FUNCTION public.get_trails_in_tile(tile_z integer, tile_x integer, tile_y
   lat_max FLOAT := DEGREES(ATAN(SINH(PI() * (1 - 2.0 * tile_y / n))));
   lat_min FLOAT := DEGREES(ATAN(SINH(PI() * (1 - 2.0 * (tile_y + 1) / n))));
 BEGIN
-  -- Create bounding box for the tile
   bbox := ST_MakeEnvelope(lon_min, lat_min, lon_max, lat_max, 4326);
 
-  RETURN QUERY
-  SELECT
-    t.id,
-    t.name,
-    t.difficulty,
-    t.style,
-    t.coordinates,
-    -- Use appropriate simplified geometry based on zoom level
-    CASE
-      WHEN tile_z <= 11 THEN ST_AsText(t.geom_z10)
-      ELSE ST_AsText(t.geom_z14)
-    END as geom_wkt
-  FROM trails t
-  WHERE
-    CASE
-      WHEN tile_z <= 11 THEN ST_Intersects(t.geom_z10, bbox)
-      ELSE ST_Intersects(t.geom_z14, bbox)
-    END
-    AND t.geom IS NOT NULL;
+  IF tile_z <= 11 THEN
+    RETURN QUERY
+    SELECT t.id, t.name, t.style, t.coordinates,
+           ST_AsText(t.geom_z10) AS geom_wkt
+    FROM trails t
+    WHERE t.geom_z10 IS NOT NULL
+      AND ST_Intersects(t.geom_z10, bbox);
+  ELSIF tile_z <= 14 THEN
+    RETURN QUERY
+    SELECT t.id, t.name, t.style, t.coordinates,
+           ST_AsText(t.geom_z14) AS geom_wkt
+    FROM trails t
+    WHERE t.geom_z14 IS NOT NULL
+      AND ST_Intersects(t.geom_z14, bbox);
+  ELSE
+    -- z15+: use full geometry; simplified geom_z14 has gaps too large
+    -- for the small tile areas at close zoom (~150-300m per tile)
+    RETURN QUERY
+    SELECT t.id, t.name, t.style, t.coordinates,
+           ST_AsText(t.geom) AS geom_wkt
+    FROM trails t
+    WHERE t.geom IS NOT NULL
+      AND ST_Intersects(t.geom, bbox);
+  END IF;
 END;$$;
 
 
@@ -2262,7 +2273,7 @@ $$;
 
 
 --
--- TOC entry 659 (class 1255 OID 420256)
+-- TOC entry 658 (class 1255 OID 420256)
 -- Name: increment_trail_stats_fn(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2359,7 +2370,7 @@ $_$;
 
 
 --
--- TOC entry 647 (class 1255 OID 420236)
+-- TOC entry 646 (class 1255 OID 420236)
 -- Name: remove_like(text, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2379,7 +2390,7 @@ $$;
 
 
 --
--- TOC entry 832 (class 1255 OID 420238)
+-- TOC entry 831 (class 1255 OID 420238)
 -- Name: search_users(text, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2548,7 +2559,7 @@ $$;
 
 
 --
--- TOC entry 1102 (class 1255 OID 966682)
+-- TOC entry 1100 (class 1255 OID 966682)
 -- Name: update_trail_geom_geog(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2563,7 +2574,7 @@ $$;
 
 
 --
--- TOC entry 1209 (class 1255 OID 979043)
+-- TOC entry 1208 (class 1255 OID 979043)
 -- Name: update_user_ride_counts(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2927,7 +2938,7 @@ $$;
 
 
 --
--- TOC entry 1103 (class 1255 OID 17222)
+-- TOC entry 1101 (class 1255 OID 17222)
 -- Name: build_prepared_statement_sql(text, regclass, realtime.wal_column[]); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
@@ -2981,7 +2992,7 @@ $$;
 
 
 --
--- TOC entry 1214 (class 1255 OID 17224)
+-- TOC entry 1213 (class 1255 OID 17224)
 -- Name: check_equality_op(realtime.equality_op, regtype, text, text); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
@@ -3058,7 +3069,7 @@ CREATE FUNCTION realtime.is_visible_through_filters(columns realtime.wal_column[
 
 
 --
--- TOC entry 672 (class 1255 OID 995846)
+-- TOC entry 671 (class 1255 OID 995846)
 -- Name: list_changes(name, name, integer, integer); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
@@ -3211,7 +3222,7 @@ $$;
 
 
 --
--- TOC entry 1036 (class 1255 OID 17229)
+-- TOC entry 1034 (class 1255 OID 17229)
 -- Name: subscription_check_filters(); Type: FUNCTION; Schema: realtime; Owner: -
 --
 
@@ -3491,7 +3502,7 @@ $$;
 
 
 --
--- TOC entry 1170 (class 1255 OID 17234)
+-- TOC entry 1168 (class 1255 OID 17234)
 -- Name: filename(text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
@@ -3555,7 +3566,7 @@ $$;
 
 
 --
--- TOC entry 1174 (class 1255 OID 62314)
+-- TOC entry 1172 (class 1255 OID 62314)
 -- Name: get_prefix(text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
@@ -3617,7 +3628,7 @@ $$;
 
 
 --
--- TOC entry 921 (class 1255 OID 17237)
+-- TOC entry 920 (class 1255 OID 17237)
 -- Name: list_multipart_uploads_with_delimiter(text, text, text, integer, text, text); Type: FUNCTION; Schema: storage; Owner: -
 --
 
@@ -4408,7 +4419,7 @@ $$;
 
 
 --
--- TOC entry 662 (class 1255 OID 17241)
+-- TOC entry 661 (class 1255 OID 17241)
 -- Name: update_updated_at_column(); Type: FUNCTION; Schema: storage; Owner: -
 --
 
@@ -7984,11 +7995,11 @@ CREATE EVENT TRIGGER pgrst_drop_watch ON sql_drop
    EXECUTE FUNCTION extensions.pgrst_drop_watch();
 
 
--- Completed on 2026-04-10 18:50:35 CEST
+-- Completed on 2026-04-13 21:57:24 CEST
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict qJ5g6vwDQIer7O5WxxiYCx6tHyFXWKrb4fqfwdaOuvZdhArEemDc8E60m1laofK
+\unrestrict c5321SUAA0Eo8cRKmMOb3ZZcnQ2kTeskP5bTB2wLr8beoPa9xd4o1OeCcg8Z5J3
 

@@ -2,6 +2,8 @@ from flask import request, jsonify, Blueprint, Response
 import logging
 import math
 import io
+import time
+from collections import OrderedDict
 from auth.requireSupabaseAuth import requireSupabaseAuth
 from serverRoutes import user
 from services.osmService import OSMService
@@ -22,6 +24,20 @@ except ImportError:
 import json
 
 trails = Blueprint('trails', __name__, url_prefix='/trails')
+
+# Server-side tile cache: avoids hitting the DB on every request.
+# Key: (z, x, y) → (png_bytes, timestamp)
+_TRAIL_TILE_CACHE: OrderedDict = OrderedDict()
+_TRAIL_TILE_CACHE_MAX = 2000
+_TRAIL_TILE_CACHE_TTL = 3600  # 1 hour
+
+def _cache_trail_tile(key: tuple, png_bytes: bytes):
+    if len(_TRAIL_TILE_CACHE) >= _TRAIL_TILE_CACHE_MAX:
+        _TRAIL_TILE_CACHE.popitem(last=False)
+    _TRAIL_TILE_CACHE[key] = (png_bytes, time.time())
+
+def invalidate_trail_tile_cache():
+    _TRAIL_TILE_CACHE.clear()
 
 @trails.route('/sync-bounds', methods=['GET', 'POST'])
 # @requireSupabaseAuth
@@ -269,6 +285,8 @@ def create_trail():
                 "success": False,
                 "message": "Failed to create trail"
             }), 500
+
+        invalidate_trail_tile_cache()  # new trail means tiles need re-rendering
 
         return jsonify({
             "success": True,
@@ -884,6 +902,18 @@ def get_trail_tile(z, x, y):
             "message": "Zoom level must be between 6 and 18"
         }), 400
 
+    # Serve from cache if available (avoids DB hit + re-render)
+    cache_key = (z, x, y)
+    cached = _TRAIL_TILE_CACHE.get(cache_key)
+    if cached:
+        png_bytes, ts = cached
+        if time.time() - ts < _TRAIL_TILE_CACHE_TTL:
+            _TRAIL_TILE_CACHE.move_to_end(cache_key)
+            resp = Response(png_bytes, mimetype='image/png')
+            resp.headers['Cache-Control'] = 'public, max-age=3600'
+            resp.headers['Access-Control-Allow-Origin'] = '*'
+            return resp
+
     try:
         # Get trails intersecting this tile
         trails_data = TrailOperations.get_trails_in_tile(z, x, y)
@@ -934,10 +964,21 @@ def get_trail_tile(z, x, y):
         # Save to bytes
         img_bytes = io.BytesIO()
         img.save(img_bytes, format='PNG', optimize=True)
-        img_bytes.seek(0)
+        png_bytes = img_bytes.getvalue()
+        _cache_trail_tile(cache_key, png_bytes)
+
+        # Debug: save z=14-18 tiles to disk so you can inspect them
+        if z >= 14:
+            import os
+            debug_dir = os.path.join(os.path.dirname(__file__), '..', 'debug_tiles')
+            os.makedirs(debug_dir, exist_ok=True)
+            debug_path = os.path.join(debug_dir, f'trail_z{z}_x{x}_y{y}_trails{len(trails_data)}.png')
+            with open(debug_path, 'wb') as f:
+                f.write(png_bytes)
+            print(f"🖼️  Saved debug tile: {debug_path} ({len(trails_data)} trails)")
 
         # Return with cache headers
-        response = Response(img_bytes.getvalue(), mimetype='image/png')
+        response = Response(png_bytes, mimetype='image/png')
         response.headers['Cache-Control'] = 'public, max-age=3600'  # 1 hour cache
         response.headers['Access-Control-Allow-Origin'] = '*'
         return response

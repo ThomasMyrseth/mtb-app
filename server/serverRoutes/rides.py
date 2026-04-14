@@ -2,12 +2,28 @@ from flask import request, jsonify, Blueprint, Response
 import logging
 import math
 import io
+import time
+from collections import OrderedDict
 from auth.requireSupabaseAuth import requireSupabaseAuth
 
 from db.rides.getRides import getMyRides
 from services.trailDetectionService import TrailDetectionService
 from db.rides.rideOperations import RideOperations
 from utils.cache import cache_control
+
+# Server-side tile cache: avoids hitting the DB on every request.
+# Key: (z, x, y) → (png_bytes, timestamp)
+_RIDE_TILE_CACHE: OrderedDict = OrderedDict()
+_RIDE_TILE_CACHE_MAX = 2000
+_RIDE_TILE_CACHE_TTL = 3600  # 1 hour
+
+def _cache_ride_tile(key: tuple, png_bytes: bytes):
+    if len(_RIDE_TILE_CACHE) >= _RIDE_TILE_CACHE_MAX:
+        _RIDE_TILE_CACHE.popitem(last=False)
+    _RIDE_TILE_CACHE[key] = (png_bytes, time.time())
+
+def invalidate_ride_tile_cache():
+    _RIDE_TILE_CACHE.clear()
 
 try:
     from PIL import Image, ImageDraw
@@ -133,6 +149,7 @@ def syncRidesRoute():
             }), 300
         
         result = uploadRide(userId, ride, ride_data, uploaded_files, trail_ids)
+        invalidate_ride_tile_cache()  # new ride means tiles need re-rendering
 
         try:
             user = getUser(userId)
@@ -523,9 +540,20 @@ def get_ride_tile(z, x, y):
     if z < 6 or z > 18:
         return jsonify({"success": False, "message": "Zoom level must be between 8 and 18"}), 400
 
+    # Serve from cache if available (avoids DB hit + re-render)
+    cache_key = (z, x, y)
+    cached = _RIDE_TILE_CACHE.get(cache_key)
+    if cached:
+        png_bytes, ts = cached
+        if time.time() - ts < _RIDE_TILE_CACHE_TTL:
+            _RIDE_TILE_CACHE.move_to_end(cache_key)
+            resp = Response(png_bytes, mimetype='image/png')
+            resp.headers['Cache-Control'] = 'public, max-age=3600'
+            resp.headers['Access-Control-Allow-Origin'] = '*'
+            return resp
+
     try:
         rides_data = RideOperations.get_rides_in_tile(z, x, y)
-        print("rides_data: ", rides_data)
 
         tile_size = 256
 
@@ -601,8 +629,9 @@ def get_ride_tile(z, x, y):
             img = Image.new('RGBA', (tile_size, tile_size), (0, 0, 0, 0))
             img_bytes = io.BytesIO()
             img.save(img_bytes, format='PNG', optimize=True)
-            img_bytes.seek(0)
-            response = Response(img_bytes.getvalue(), mimetype='image/png')
+            png_bytes = img_bytes.getvalue()
+            _cache_ride_tile(cache_key, png_bytes)
+            response = Response(png_bytes, mimetype='image/png')
             response.headers['Cache-Control'] = 'public, max-age=3600'
             response.headers['Access-Control-Allow-Origin'] = '*'
             return response
@@ -662,9 +691,10 @@ def get_ride_tile(z, x, y):
 
         img_bytes = io.BytesIO()
         rgba.save(img_bytes, format='PNG', optimize=True)
-        img_bytes.seek(0)
+        png_bytes = img_bytes.getvalue()
+        _cache_ride_tile(cache_key, png_bytes)
 
-        response = Response(img_bytes.getvalue(), mimetype='image/png')
+        response = Response(png_bytes, mimetype='image/png')
         response.headers['Cache-Control'] = 'public, max-age=3600'
         response.headers['Access-Control-Allow-Origin'] = '*'
         return response

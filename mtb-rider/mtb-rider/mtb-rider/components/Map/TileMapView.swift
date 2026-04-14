@@ -57,6 +57,15 @@ struct TileMapView: UIViewRepresentable {
         mapView.showsScale = true
         mapView.mapType = .standard
 
+        // Allow zooming in to street/trail level (~50m altitude).
+        // TrailTileOverlay has maximumZ=14; MapKit automatically upscales those
+        // tiles for deeper zoom levels so trails remain visible.
+        let zoomRange = MKMapView.CameraZoomRange(
+            minCenterCoordinateDistance: 20
+            //maxCenterCoordinateDistance: 500_000
+        )
+        mapView.setCameraZoomRange(zoomRange, animated: false)
+
         // Add tile overlays based on initial visibility
         if showTrails {
             let trailTileOverlay = TrailTileOverlay(baseURL: tileServerURL)
@@ -310,21 +319,24 @@ struct TileMapView: UIViewRepresentable {
                 guard let self = self else { return }
 
                 // 1. Current zoom + 1-tile pan buffer (so panning hits the cache)
-                let tl = self.tileXY(lat: neLat, lng: wLng, zoom: currentZ)
-                let br = self.tileXY(lat: swLat, lng: eLng, zoom: currentZ)
+                // Clamp to overlay minimumZ/maximumZ to avoid 429s and DB timeouts
+                let clampedZ = max(10, min(18, currentZ))
+                let tl = self.tileXY(lat: neLat, lng: wLng, zoom: clampedZ)
+                let br = self.tileXY(lat: swLat, lng: eLng, zoom: clampedZ)
                 let xRange = (tl.x - 1)...(max(tl.x, br.x) + 1)
                 let yRange = (tl.y - 1)...(max(tl.y, br.y) + 1)
                 if xRange.count * yRange.count <= 64 {
                     for x in xRange {
                         for y in yRange {
-                            if showTrails { TrailTileOverlay.prefetchTile(baseURL: baseURL, z: currentZ, x: x, y: y) }
-                            if showRides  { RideTileOverlay.prefetchTile(baseURL: baseURL, z: currentZ, x: x, y: y) }
+                            if showTrails { TrailTileOverlay.prefetchTile(baseURL: baseURL, z: clampedZ, x: x, y: y) }
+                            if showRides  { RideTileOverlay.prefetchTile(baseURL: baseURL, z: clampedZ, x: x, y: y) }
                         }
                     }
                 }
 
-                // 2. z-1 and z+1 — viewport only, no extra buffer (tile count grows fast)
-                for z in [currentZ - 1, currentZ + 1] where z >= 6 && z <= 18 {
+                // 2. z-1 only (not z+1) — prefetching z+1 doubles request count on
+                // every zoom-in and is the primary cause of 429 bursts on the server.
+                for z in [currentZ - 1] where z >= 10 && z <= 18 {
                     let ztl = self.tileXY(lat: neLat, lng: wLng, zoom: z)
                     let zbr = self.tileXY(lat: swLat, lng: eLng, zoom: z)
                     let zx = ztl.x...max(ztl.x, zbr.x)

@@ -10,10 +10,12 @@ import MapKit
 /// Custom tile overlay that fetches trail tiles from the server.
 /// Tiles are rendered server-side with trails colored by difficulty.
 class TrailTileOverlay: MKTileOverlay {
-    var tileVersion: String = "0"
+    var tileVersion: String = "2"  // bump to invalidate old empty-tile cache
     private let serverBaseURL: String
 
-    /// Shared URL session with caching enabled
+    /// Shared URL session with caching and connection throttling.
+    /// httpMaximumConnectionsPerHost caps simultaneous tile requests so the
+    /// server (Supabase-backed) never gets a burst that triggers 429s.
     private static let cachedSession: URLSession = {
         let config = URLSessionConfiguration.default
         // 100 MB memory cache, 500 MB disk cache
@@ -21,6 +23,7 @@ class TrailTileOverlay: MKTileOverlay {
                                    diskCapacity: 500 * 1024 * 1024,
                                    diskPath: "trailTiles")
         config.requestCachePolicy = .returnCacheDataElseLoad
+        config.httpMaximumConnectionsPerHost = 3  // prevents 429 bursts
         return URLSession(configuration: config)
     }()
 
@@ -33,8 +36,8 @@ class TrailTileOverlay: MKTileOverlay {
         super.init(urlTemplate: template)
 
         // Configure tile overlay properties
-        self.minimumZ = 6   // Don't show tiles below zoom 1
-        self.maximumZ = 18  // Don't show tiles above zoom 18
+        self.minimumZ = 10  // z6-9 tiles cover 1000s of km² and cause DB timeouts
+        self.maximumZ = 18  // z15-18 use full geom GiST index + server cache
         self.canReplaceMapContent = false  // Overlay on top of base map
         self.tileSize = CGSize(width: 256, height: 256)
     }
