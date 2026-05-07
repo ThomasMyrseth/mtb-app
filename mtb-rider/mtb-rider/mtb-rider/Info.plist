@@ -2,13 +2,34 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>location</string>
-	</array>
-	<key>NSHealthShareUsageDescription</key>
-	<string>We need access to Health to read your workout metrics.</string>
-	<key>NSHealthUpdateUsageDescription</key>
-	<string>We need access to Health to save your tracked rides.</string>
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>location</string>
+    </array>
+    <key>NSHealthShareUsageDescription</key>
+    <string>We need access to Health to read your workout metrics.</string>
+    <key>NSHealthUpdateUsageDescription</key>
+    <string>We need access to Health to save your tracked rides.</string>
+    <key>CFBundleURLTypes</key>
+    <array>
+      <dict>
+        <key>CFBundleURLSchemes</key>
+        <array>
+          <string>fb1398746692277647</string>
+        </array>
+      </dict>
+    </array>
+    <key>FacebookAppID</key>
+    <string>1398746692277647</string>
+    <key>FacebookClientToken</key>
+    <string>70ef475af9f790b3417f96afba05484c</string>
+    <key>FacebookDisplayName</key>
+    <string>Singletrack MTB</string>
+    <key>FacebookAutoLogAppEventsEnabled</key>
+    <true/>
+    <key>FacebookAdvertiserIDCollectionEnabled</key>
+    <true/>
+    <key>NSUserTrackingUsageDescription</key>
+    <string>We are keeping track of who downloads our apps so that we can improve our advertising</string>
 </dict>
 </plist>

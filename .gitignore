@@ -26,12 +26,10 @@ mtb-rider/.build/
 */Norway_OSM.pbf
 server/scripts/Norway_OSM.pbf
 *Norway_OSM.pbf*
-
-ios
-android
-
 # macOS
 .DS_Store
 
 # Temporary files created by Metro to check the health of the file watcher
 .metro-health-check*
+
+.env*

@@ -477,27 +477,18 @@ class APIService: ObservableObject {
         formFields["dontAskToUploadNewTrail"] = String(dontAskToUploadNewTrail)
 
 
-        // Convert image URIs to temporary files with JPEG data
-        var imageFileURLs: [URL] = []
-
-        for imageUri in imageUris {
-            if let imageData = try await convertImageToJPEG(from: imageUri) {
-                // Create a temporary file for this image
-                let tempURL = FileManager.default.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString)
-                    .appendingPathExtension("jpg")
-
-                try imageData.write(to: tempURL)
-                imageFileURLs.append(tempURL)
+        // Resolve image URI strings to file URLs
+        // (images are already saved as JPEG temp files by EndRideView)
+        let imageFileURLs: [URL] = imageUris.compactMap { uri in
+            let url = uri.hasPrefix("file://") ? URL(string: uri) : URL(fileURLWithPath: uri)
+            guard let url, FileManager.default.fileExists(atPath: url.path) else {
+                print("⚠️ Image file not found: \(uri)")
+                return nil
             }
+            return url
         }
 
-        // Ensure file cleanup happens in all cases
-        defer {
-            for fileURL in imageFileURLs {
-                try? FileManager.default.removeItem(at: fileURL)
-            }
-        }
+
 
         print("📷 Uploading \(imageFileURLs.count) image files")
         
@@ -554,26 +545,17 @@ class APIService: ObservableObject {
 
         print("📤 Uploading ride with new trail: \(newTrail.name)")
 
-        // Convert image URIs to temporary files with JPEG data
-        var imageFileURLs: [URL] = []
-
-        for imageUri in imageUris {
-            if let imageData = try await convertImageToJPEG(from: imageUri) {
-                let tempURL = FileManager.default.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString)
-                    .appendingPathExtension("jpg")
-
-                try imageData.write(to: tempURL)
-                imageFileURLs.append(tempURL)
+        // Resolve image URI strings to file URLs
+        let imageFileURLs: [URL] = imageUris.compactMap { uri in
+            let url = uri.hasPrefix("file://") ? URL(string: uri) : URL(fileURLWithPath: uri)
+            guard let url, FileManager.default.fileExists(atPath: url.path) else {
+                print("⚠️ Image file not found: \(uri)")
+                return nil
             }
+            return url
         }
 
-        // Ensure file cleanup happens in all cases
-        defer {
-            for fileURL in imageFileURLs {
-                try? FileManager.default.removeItem(at: fileURL)
-            }
-        }
+
 
         print("📷 Uploading \(imageFileURLs.count) image files with new trail")
 
@@ -625,26 +607,17 @@ class APIService: ObservableObject {
 
         print("📤 Uploading ride with \(newTrails.count) new trails")
 
-        // Convert image URIs to temporary files with JPEG data
-        var imageFileURLs: [URL] = []
-
-        for imageUri in imageUris {
-            if let imageData = try await convertImageToJPEG(from: imageUri) {
-                let tempURL = FileManager.default.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString)
-                    .appendingPathExtension("jpg")
-
-                try imageData.write(to: tempURL)
-                imageFileURLs.append(tempURL)
+        // Resolve image URI strings to file URLs
+        let imageFileURLs: [URL] = imageUris.compactMap { uri in
+            let url = uri.hasPrefix("file://") ? URL(string: uri) : URL(fileURLWithPath: uri)
+            guard let url, FileManager.default.fileExists(atPath: url.path) else {
+                print("⚠️ Image file not found: \(uri)")
+                return nil
             }
+            return url
         }
 
-        // Ensure file cleanup happens in all cases
-        defer {
-            for fileURL in imageFileURLs {
-                try? FileManager.default.removeItem(at: fileURL)
-            }
-        }
+
 
         print("📷 Uploading \(imageFileURLs.count) image files with new trails")
 
@@ -984,7 +957,7 @@ struct UnmappedTrailsResponse: Codable {
 }
 
 struct UnmappedLap: Codable, Identifiable {
-    var id: UUID { UUID() }
+    let id: UUID = UUID()
     let lap: Int
     let coordinates: [[Double]]
 }

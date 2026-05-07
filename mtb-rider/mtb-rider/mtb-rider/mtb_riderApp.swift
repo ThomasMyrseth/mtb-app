@@ -8,9 +8,36 @@
 import SwiftUI
 import BackgroundTasks
 import UserNotifications
+import FBSDKCoreKit
+import AppTrackingTransparency
+
+extension ATTrackingManager.AuthorizationStatus {
+    var debugDescription: String {
+        switch self {
+        case .notDetermined: return "notDetermined"
+        case .restricted:    return "restricted"
+        case .denied:        return "denied"
+        case .authorized:    return "authorized"
+        @unknown default:    return "unknown(\(rawValue))"
+        }
+    }
+}
 
 // MARK: - AppDelegate for Push Notifications
 class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        print("📱 AppDelegate: didFinishLaunchingWithOptions")
+        ApplicationDelegate.shared.application(
+            application,
+            didFinishLaunchingWithOptions: launchOptions
+        )
+        print("📘 FB SDK initialized — App ID: \(Settings.shared.appID ?? "nil")")
+        return true
+    }
+
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         PushNotificationManager.shared.handleDeviceToken(deviceToken)
     }
@@ -29,43 +56,57 @@ struct mtb_riderApp: App {
     @StateObject private var databaseService = DatabaseService.shared
     @StateObject private var networkMonitor = NetworkMonitor.shared
     @AppStorage("hasSeenOnboarding") var hasSeenOnboarding :Bool = false
+    @State private var didInitializeApp = false
 
     var body: some Scene {
         WindowGroup {
-            if (hasSeenOnboarding) {
-                ContentView()
-                    .environmentObject(authService)
-                    .environmentObject(newLocationManager)
-                    .environmentObject(rideService)
-                    .environmentObject(databaseService)
-                    .environmentObject(networkMonitor)
-                    .task {
-                        await initializeApp()
-                        if networkMonitor.isConnected {
-                            try? await rideService.uploadPendingRides()
-                        }
-                    }
-                    .onChange(of: networkMonitor.isConnected) { _, isConnected in
-                        if isConnected {
-                            Task {
-                                try? await rideService.uploadPendingRides()
+            Group {
+                if hasSeenOnboarding {
+                    ContentView()
+                        .environmentObject(authService)
+                        .environmentObject(newLocationManager)
+                        .environmentObject(rideService)
+                        .environmentObject(databaseService)
+                        .environmentObject(networkMonitor)
+                        .onChange(of: networkMonitor.isConnected) { _, isConnected in
+                            if isConnected {
+                                Task {
+                                    try? await rideService.uploadPendingRides()
+                                }
                             }
                         }
-                    }
+                } else {
+                    OnboardingWrapperView()
+                        .environmentObject(authService)
+                        .environmentObject(newLocationManager)
+                        .environmentObject(rideService)
+                        .environmentObject(databaseService)
+                        .environmentObject(networkMonitor)
+                }
             }
-            else {
-                OnboardingWrapperView()
-                    .environmentObject(authService)
-                    .environmentObject(newLocationManager)
-                    .environmentObject(rideService)
-                    .environmentObject(databaseService)
-                    .environmentObject(networkMonitor)
+            .task {
+                guard !didInitializeApp else { return }
+                didInitializeApp = true
+
+                await initializeApp()
+
+                if networkMonitor.isConnected {
+                    try? await rideService.uploadPendingRides()
+                }
+            }
+            .onOpenURL { url in
+                ApplicationDelegate.shared.application(
+                    UIApplication.shared,
+                    open: url,
+                    sourceApplication: nil,
+                    annotation: nil
+                )
             }
         }
     }
+    
 
     private func initializeApp() async {
-        // Initialize database
         do {
             try await databaseService.initialize()
             print("✅ App initialized successfully")
@@ -73,19 +114,36 @@ struct mtb_riderApp: App {
             print("❌ App initialization failed: \(error)")
         }
 
-        // Register background tasks
         registerBackgroundTasks()
-
-        // Request push notification permission & register for remote notifications
         PushNotificationManager.shared.requestPermission()
-        
-        // Prewarm API cache
+        await requestTrackingPermissionIfNeeded()
         APIService.shared.prewarmCache()
+    }
+    
+    @MainActor
+    private func requestTrackingPermissionIfNeeded() async {
+        guard #available(iOS 14, *) else { return }
+
+        let status = ATTrackingManager.trackingAuthorizationStatus
+        print("🔍 ATT initial status: \(status.debugDescription)")
+        let resolvedStatus: ATTrackingManager.AuthorizationStatus
+        if status == .notDetermined {
+            print("🔔 ATT: prompting user...")
+            resolvedStatus = await ATTrackingManager.requestTrackingAuthorization()
+            print("🔔 ATT: user responded — \(resolvedStatus.debugDescription)")
+        } else {
+            resolvedStatus = status
+        }
+        print("📘 ATT resolved — FB SDK will read tracking status automatically: \(resolvedStatus.debugDescription)")
     }
 
     private func registerBackgroundTasks() {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: "com.thomasmyrseth.mtb-rider.location-sync", using: nil) { task in
-            handleLocationSyncTask(task: task as! BGAppRefreshTask)
+            guard let refreshTask = task as? BGAppRefreshTask else {
+                task.setTaskCompleted(success: false)
+                return
+            }
+            handleLocationSyncTask(task: refreshTask)
         }
     }
 
@@ -101,4 +159,3 @@ struct mtb_riderApp: App {
         }
     }
 }
-

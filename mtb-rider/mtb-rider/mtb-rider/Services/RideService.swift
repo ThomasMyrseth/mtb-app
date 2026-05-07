@@ -39,6 +39,7 @@ class RideService: ObservableObject {
     @Published var isBikeparkMode: Bool = false
     @Published var lapCount: Int = 0
     private var currentLap: Int = 1
+    private var wasGoingUp: Bool = false
     
     private var timer: Timer?
     private var pausedTime: TimeInterval = 0
@@ -75,13 +76,12 @@ class RideService: ObservableObject {
 
         try await databaseService.insertRide(ride)
 
+        resetStats()
         currentRide = ride
         isRecording = true
         self.isBikeparkMode = isBikeparkMode
         self.lapCount = isBikeparkMode ? 1 : 0
         self.currentLap = 1
-        rideData.removeAll()
-        resetStats()
 
         // Save current ride ID to UserDefaults
         userDefaults.set(ride.id, forKey: currentRideKey)
@@ -589,30 +589,25 @@ class RideService: ObservableObject {
     @MainActor
     private func updateRideStatistics(with location: CLLocation) {
         // Track laps based on altitude changes if in Bikepark Mode
-        if isBikeparkMode, let lastLocation = currentLocation, location.altitude != -1, lastLocation.altitude != -1 {
-            // Very simple heuristic: if we go down more than 15 meters after a previous point,
-            // we'll assume we are still riding. 
-            // If we go UP more than e.g., 20 meters over time, then start going down again, that's a new lap.
-            // For real-time, we'll keep it simple: compare current altitude with a "last high point" or similar.
-            // A more robust real-time algorithm might store state. For now, let's look at the compute logic
-            // and try to keep it simple real-time, or just rely on computeExtensiveStats for final value.
-            // As a basic real-time proxy: if we are moving fast (>3m/s) downwards and we prev moved upwards slowly, lap++
-            // Instead, we will defer robust lap counting to `computeExtensiveStats` for accuracy, and
-            // use a basic placeholder here if we need real-time, but user didn't ask for complex real-time algo yet.
-            // Let's implement a small state machine for live view if needed later, but for now we tag all data with currentLap.
-            // Actually, to tag the RideData with lap correctly, we need the logic here.
-            
-            // Simple heuristic for live lap tagging: 
-            // If we are moving very slowly (lift speed) and gaining altitude, we are "going up"
-            // If we transition to "going down" (losing altitude), we increment lap.
-            
-            let isGoingDown = location.altitude < lastLocation.altitude
-            let isGoingUp = location.altitude > lastLocation.altitude + 0.5
-            
-            // We need persistent state. Let's add simple state tracking variables to RideService if we want perfection.
-            // For now, let's just use `computeExtensiveStats` to figure out laps at the end, 
-            // and tag everything with `currentLap = 1` for the basic requirement unless we add more state.
-            // Actually, let's add the state.
+        if isBikeparkMode, location.altitude != -1 {
+            let pastPoint = rideData.last(where: { location.timestamp.timeIntervalSince($0.timestamp) >= 60 }) ?? rideData.first
+            if let pastAltitude = pastPoint?.location.altitude, pastAltitude != -1 {
+                let altDiff = location.altitude - pastAltitude
+                let speed = location.speed
+                
+                // If we've gained at least 10 meters over the last minute, we're going up
+                if altDiff > 10 {
+                    wasGoingUp = true
+                } 
+                // If we drop more than 10 meters over a minute, and move somewhat fast
+                else if altDiff < -10 && speed > 1.0 {
+                    if wasGoingUp {
+                        lapCount += 1
+                        currentLap = lapCount
+                        wasGoingUp = false
+                    }
+                }
+            }
         }
 
         // Update current speed
@@ -671,6 +666,7 @@ class RideService: ObservableObject {
         isBikeparkMode = false
         lapCount = 0
         currentLap = 1
+        wasGoingUp = false
         rideData.removeAll()
     }
 
@@ -783,13 +779,8 @@ class RideService: ObservableObject {
                     let altDiff = curr.altitude - prev.altitude
                     if altDiff > 0.5 { // going up
                         timeUp += timeDiff
-                        wasGoingUp = true
                     } else if altDiff < -0.5 { // going down
                         timeDown += timeDiff
-                        if wasGoingUp {
-                            laps += 1
-                            wasGoingUp = false
-                        }
                     }
                 }
             } else {
@@ -798,13 +789,26 @@ class RideService: ObservableObject {
                     let altDiff = curr.altitude - prev.altitude
                     if altDiff > 0.5 {
                         timeUp += timeDiff
-                        wasGoingUp = true
                     }
                 }
             }
             
-            // Airtime (accelerationZ <= -0.8G roughly, since 1G is ~1.0)
-            if prev.accelerationZ <= -0.8 {
+            // Separation of lap counting logic (looking ~1 minute back)
+            let pastPoint = data[0...i].last(where: { curr.timestamp.timeIntervalSince($0.timestamp) >= 60 }) ?? data.first
+            if curr.altitude != -1, let pastPoint = pastPoint, pastPoint.altitude != -1 {
+                let altDiff1Min = curr.altitude - pastPoint.altitude
+                if altDiff1Min > 10 {
+                    wasGoingUp = true
+                } else if altDiff1Min < -10 && curr.speed > 1.0 {
+                    if wasGoingUp {
+                        laps += 1
+                        wasGoingUp = false
+                    }
+                }
+            }
+            
+            // In freefall z-axis reads ~0g; sentinel for missing data is -1, exclude it
+            if prev.accelerationZ != -1 && abs(prev.accelerationZ) < 0.3 {
                 airtime += timeDiff
             }
         }

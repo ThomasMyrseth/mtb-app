@@ -7,7 +7,8 @@ from db.createClient import get_supabase
 from time import time
 from werkzeug.datastructures import FileStorage
 
-def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]], uploaded_files: List[FileStorage], trailIds :List[str]) -> None:
+def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]], uploaded_files: List[FileStorage], trailIds :List[str]) -> List[str]:
+    """Upload a ride and return the list of uploaded image URLs."""
     supabase = get_supabase()
 
     try:
@@ -57,6 +58,7 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
     image_urls = []
     try:
         for file in uploaded_files:
+            print(f"Uploading file: {file}")
             # Get file details from FileStorage object
             file_name = file.filename or f"image_{int(time())}"
             storage_path = f"{userId}/{ride.get('id')}/{file_name}"
@@ -75,6 +77,7 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
             )
 
             if not response:
+                print(f"Error uploading {file_name}")
                 raise Exception(f"Error uploading {file_name}")
             
             # Generate the public URL for the uploaded image
@@ -191,3 +194,5 @@ def uploadRide(userId: str, ride :Dict[str, Any], rideData: List[Dict[str, Any]]
     # Note: Ride geometry is now built automatically via database trigger
     # (trigger_build_ride_geometry) which fires AFTER ride_data insert
     print(f"Ride {ride.get('id')} uploaded - geometry will be built by database trigger")
+
+    return image_urls

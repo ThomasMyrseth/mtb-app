@@ -391,7 +391,7 @@ def create_trail_with_ride(user_id):
 
         # Upload the ride with the new trail(s)
         print(f"📊 Uploading ride with {len(ride_data)} data points and {len(all_trail_ids)} trails")
-        result = uploadRide(user_id, ride, ride_data, uploaded_files, all_trail_ids)
+        image_urls = uploadRide(user_id, ride, ride_data, uploaded_files, all_trail_ids)
 
         # Get user data
         try:
@@ -399,6 +399,9 @@ def create_trail_with_ride(user_id):
         except Exception as e:
             logging.error(f"Failed to fetch user data for user {user_id}: {e}")
             return jsonify({"msg": "Trails and ride created but failed to fetch user data", "error": str(e)}), 500
+
+        # Add uploaded image URLs to the ride dict using the key the Swift client expects
+        ride["imageUrls"] = image_urls
 
         # Return Post response
         return jsonify({
@@ -966,16 +969,6 @@ def get_trail_tile(z, x, y):
         img.save(img_bytes, format='PNG', optimize=True)
         png_bytes = img_bytes.getvalue()
         _cache_trail_tile(cache_key, png_bytes)
-
-        # Debug: save z=14-18 tiles to disk so you can inspect them
-        if z >= 14:
-            import os
-            debug_dir = os.path.join(os.path.dirname(__file__), '..', 'debug_tiles')
-            os.makedirs(debug_dir, exist_ok=True)
-            debug_path = os.path.join(debug_dir, f'trail_z{z}_x{x}_y{y}_trails{len(trails_data)}.png')
-            with open(debug_path, 'wb') as f:
-                f.write(png_bytes)
-            print(f"🖼️  Saved debug tile: {debug_path} ({len(trails_data)} trails)")
 
         # Return with cache headers
         response = Response(png_bytes, mimetype='image/png')

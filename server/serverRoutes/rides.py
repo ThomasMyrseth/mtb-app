@@ -75,10 +75,9 @@ from datetime import datetime
 from db.user.getUser import getUser
 import json
 @ride.route('/sync', methods=['POST'])
-# @requireSupabaseAuth
+@requireSupabaseAuth
 def syncRidesRoute():
-    # userId = request.uid
-    userId = "7976e5ca-c404-4b8c-af81-c9b2d30f9d03"
+    userId = request.uid
     print(f"---SYNC RIDES FOR USER {userId}---")
 
     if not userId:
@@ -111,6 +110,7 @@ def syncRidesRoute():
 
         # Extract files
         uploaded_files = request.files.getlist("files")  # list of FileStorage objects
+        print(f"Uploaded files: {uploaded_files}")
       
         # Group coordinates by lap
         laps_coordinates = {}
@@ -148,7 +148,7 @@ def syncRidesRoute():
                 "detected_trail_ids": trail_ids
             }), 300
         
-        result = uploadRide(userId, ride, ride_data, uploaded_files, trail_ids)
+        image_urls = uploadRide(userId, ride, ride_data, uploaded_files, trail_ids)
         invalidate_ride_tile_cache()  # new ride means tiles need re-rendering
 
         try:
@@ -159,6 +159,9 @@ def syncRidesRoute():
         
         from services.notificationService import notify_new_ride
         notify_new_ride(userId, ride.get("id") if isinstance(ride, dict) else None)
+
+        # Add uploaded image URLs to the ride dict using the key the Swift client expects
+        ride["imageUrls"] = image_urls
 
         return jsonify({
             "ride": ride,
@@ -556,24 +559,6 @@ def get_ride_tile(z, x, y):
         rides_data = RideOperations.get_rides_in_tile(z, x, y)
 
         tile_size = 256
-
-        # ===== DEBUG MODE: Use simple black lines =====
-        DEBUG_MODE = False  # Set to True to debug with black lines
-        if DEBUG_MODE:
-            print(f"DEBUG: Rendering tile z={z}/x={x}/y={y} with {len(rides_data)} rides")
-            # Print tile bounds for debugging
-            lat_min, lon_min, lat_max, lon_max = tile_to_lat_lng(z, x, y)
-            print(f"DEBUG tile bounds: lat=[{lat_min:.6f}, {lat_max:.6f}], lon=[{lon_min:.6f}, {lon_max:.6f}]")
-            
-            img = render_debug_black_lines(rides_data, z, x, y, tile_size)
-            img_bytes = io.BytesIO()
-            img.save(img_bytes, format='PNG', optimize=True)
-            img_bytes.seek(0)
-            response = Response(img_bytes.getvalue(), mimetype='image/png')
-            response.headers['Cache-Control'] = 'no-cache'  # Don't cache debug tiles
-            response.headers['Access-Control-Allow-Origin'] = '*'
-            return response
-        # ===== END DEBUG MODE =====
 
         # --- Snap Map-style glow rendering ---
         # We'll create two layers: 

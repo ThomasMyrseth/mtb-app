@@ -432,7 +432,7 @@ def get_public_rides_within_distance(lng: float, lat: float, distance: float) ->
                 "started_at": raw_ride.get("started_at"),
                 "ended_at": raw_ride.get("ended_at"),
                 "created_at": raw_ride.get("created_at"),
-                "images": raw_ride.get("images") or []
+                "imageUrls": raw_ride.get("images") or []
             }
 
             # Get user info
