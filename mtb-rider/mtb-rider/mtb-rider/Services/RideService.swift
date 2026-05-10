@@ -2,6 +2,7 @@ import Foundation
 import CoreLocation
 import Combine
 import WidgetKit
+internal import CoreMotion
 
 enum RideServiceError: Error {
     case noTrailsDetected(RideUploadContext)
@@ -16,10 +17,11 @@ struct RideUploadContext {
     let imageUris: [String]
     let ride: Ride
     let rideData: [RideData]
-    let totalDistance: Double
-    let topSpeed: Double
     let unmappedLaps: [UnmappedLap]
     let detectedTrailIds: [String]
+    let totalAirtime: Double
+    let totalDistance: Double
+    let topSpeed: Double
 }
 
 class RideService: ObservableObject {
@@ -31,6 +33,7 @@ class RideService: ObservableObject {
     @Published var isRecording = false
     @Published var rideData: [RideData] = []
     @Published var totalDistance: Double = 0
+    @Published var totalAirtime: Double = 0
     @Published var currentSpeed: Double = 0
     @Published var averageSpeed: Double = 0
     @Published var maxSpeed: Double = 0
@@ -81,79 +84,48 @@ class RideService: ObservableObject {
         isRecording = true
         self.isBikeparkMode = isBikeparkMode
         self.lapCount = isBikeparkMode ? 1 : 0
-        self.currentLap = 1
-
-        // Save current ride ID to UserDefaults
+        self.currentLap = isBikeparkMode ? 1:0
         userDefaults.set(ride.id, forKey: currentRideKey)
-
-        // Start location tracking
         locationManager.startRideTracking()
-
-        // Start timer for elapsed time updates
         startTimer()
-
-        // Sync state to Watch
         WatchConnectivityManager.shared.sendAction("start", payload: ["isBikeparkMode": isBikeparkMode])
-
-        print("✅ New ride started: \(ride.id) (Bikepark Mode: \(isBikeparkMode))")
     }
 
     @MainActor
     func pauseRide() async throws {
         guard var ride = currentRide else { return }
-
         ride.status = .paused
         isRecording = false
-        
-        // Record when we paused
         pauseStartTime = Date()
-
         try await databaseService.updateRide(ride)
         currentRide = ride
-
         locationManager.stopRideTracking()
         stopTimer()
-
-        // Sync state to Watch
         WatchConnectivityManager.shared.sendAction("pause")
-
-        print("✅ Ride paused: \(ride.id)")
     }
 
     @MainActor
     func resumeRide() async throws {
         guard var ride = currentRide else { return }
-
         ride.status = .active
         isRecording = true
-        
-        // Add the paused duration to our total paused time
         if let pauseStart = pauseStartTime {
             pausedTime += Date().timeIntervalSince(pauseStart)
             pauseStartTime = nil
         }
-
         try await databaseService.updateRide(ride)
         currentRide = ride
-
         locationManager.startRideTracking()
         startTimer()
-
-        // Sync state to Watch
         WatchConnectivityManager.shared.sendAction("resume")
-
-        print("✅ Ride resumed: \(ride.id)")
     }
 
     @MainActor
     func endRide() async throws {
-
         guard var ride = self.currentRide else {
             throw DatabaseError.notFound("No current ride to end found")
         }
-
         let stats = computeExtensiveStats(from: self.rideData)
-        ride.totalAirtime = stats.airtime
         ride.timeRidingDown = stats.timeDown
         ride.timeRidingUp = stats.timeUp
         ride.movingTime = stats.movingTime
@@ -164,45 +136,30 @@ class RideService: ObservableObject {
             ride.laps = stats.laps
             ride.isBikeparkMode = true
         }
-
         ride.endTime = Date()
         ride.status = .completed
         ride.totalDistance = totalDistance
         ride.topSpeed = maxSpeed
-
         try await databaseService.updateRide(ride) //title and description is updated later in the EndRideModal
-
         isRecording = false
-
-        // Store ride with stats BEFORE resetting
         self.currentRide = ride
-
-        // Now reset the UI stats (but currentRide still has the values)
         resetStats()
-
         locationManager.stopRideTracking()
         stopTimer()
-
-        // Remove from UserDefaults
         userDefaults.removeObject(forKey: currentRideKey)
-        
-        // Sync state to Watch
         WatchConnectivityManager.shared.sendAction("end")
     }
     
     @MainActor
     func saveAndPublishRide(rideToPublish: Ride? = nil, title: String, description: String, isPublic: Bool, imageUris: [String]) async throws -> [Trail] {
-
         let isPending = rideToPublish != nil
         guard var ride = rideToPublish ?? self.currentRide else {
             throw RideServiceError.noCurrentRide
         }
-
         ride.title = title
         ride.description = description
         ride.isPublic = isPublic
         ride.images = imageUris
-        
         if !NetworkMonitor.shared.isConnected {
             ride.synced = false
             try await databaseService.updateRide(ride)
@@ -210,17 +167,11 @@ class RideService: ObservableObject {
             if !isPending {
                 self.currentRide = nil
             }
-
             CacheManager.invalidateAllCaches()
             await self.updateWidgetData()
             return [] // Exit successfully, no trails fetched offline
         }
-
-        // Use values stored in currentRide (not self.maxSpeed/totalDistance which are reset to 0)
         let rideData = try await DatabaseService.shared.getRideData(rideId: ride.id)
-        let totalDist = round(ride.totalDistance)
-        let topSpd = ride.topSpeed ?? -1
-
         do {
             let result = try await APIService.shared.uploadRide(
                 title: title,
@@ -229,8 +180,6 @@ class RideService: ObservableObject {
                 imageUris: imageUris,
                 ride: ride,
                 rideData: rideData,
-                totalDistance: totalDist,
-                topSpeed: topSpd
             )
 
             switch result {
@@ -261,10 +210,11 @@ class RideService: ObservableObject {
                     imageUris: imageUris,
                     ride: ride,
                     rideData: rideData,
-                    totalDistance: totalDist,
-                    topSpeed: topSpd,
                     unmappedLaps: response?.unmapped_laps ?? [],
-                    detectedTrailIds: response?.detected_trail_ids ?? []
+                    detectedTrailIds: response?.detected_trail_ids ?? [],
+                    totalAirtime: ride.totalAirtime ?? 0,
+                    totalDistance: ride.totalDistance ?? 0,
+                    topSpeed: ride.topSpeed ?? 0
                 )
                 throw RideServiceError.noTrailsDetected(context)
             }
@@ -302,9 +252,6 @@ class RideService: ObservableObject {
         
         for var ride in pending {
             let rideData = try await databaseService.getRideData(rideId: ride.id)
-            let totalDist = round(ride.totalDistance)
-            let topSpd = ride.topSpeed ?? -1
-            
             do {
                 let result = try await APIService.shared.uploadRide(
                     title: ride.title,
@@ -313,8 +260,6 @@ class RideService: ObservableObject {
                     imageUris: ride.images,
                     ride: ride,
                     rideData: rideData,
-                    totalDistance: totalDist,
-                    topSpeed: topSpd,
                     dontAskToUploadNewTrail: true
                 )
                 
@@ -576,9 +521,6 @@ class RideService: ObservableObject {
         do {
             try await databaseService.insertRideData(rideDataPoint)
             rideData.append(rideDataPoint)
-
-            // Update ride statistics (this will will also update currentLocation)
-            print("updating topspeed and distance")
             updateRideStatistics(with: location)
 
         } catch {
@@ -624,11 +566,17 @@ class RideService: ObservableObject {
                 totalDistance += distance
             }
         }
-
-        // Update current location after distance calculation
         currentLocation = location
-
-        // Calculate average speed
+        let acceleration = NewLocationManager.shared.currentAcceleration
+        if let lastLocation = currentLocation,
+           location.speed > 3,
+           abs(acceleration?.x ?? -1) < 0.1,
+           abs(acceleration?.y ?? -1) < 0.1,
+           abs(acceleration?.z ?? -1) < 0.1 {
+            let delta = location.timestamp.timeIntervalSince(lastLocation.timestamp)
+            totalAirtime += delta
+        }
+        
         if elapsedTime > 0 {
             averageSpeed = (totalDistance / elapsedTime) // m/s
         }
@@ -656,6 +604,7 @@ class RideService: ObservableObject {
 
     private func resetStats() {
         totalDistance = 0
+        totalAirtime = 0
         currentSpeed = 0
         averageSpeed = 0
         maxSpeed = 0
@@ -738,12 +687,10 @@ class RideService: ObservableObject {
         }
     }
 
-    private func computeExtensiveStats(from data: [RideData]) -> (airtime: Double, timeDown: Double, timeUp: Double, movingTime: Double, stillTime: Double, avgHR: Double?, maxHR: Double?, laps: Int) {
+    private func computeExtensiveStats(from data: [RideData]) -> (timeDown: Double, timeUp: Double, movingTime: Double, stillTime: Double, avgHR: Double?, maxHR: Double?, laps: Int) {
         guard data.count > 1 else {
-            return (0, 0, 0, 0, 0, nil, nil, 0)
+            return (0, 0, 0, 0, nil, nil, 0)
         }
-        
-        var airtime: Double = 0
         var timeDown: Double = 0
         var timeUp: Double = 0
         var movingTime: Double = 0
@@ -806,11 +753,6 @@ class RideService: ObservableObject {
                     }
                 }
             }
-            
-            // In freefall z-axis reads ~0g; sentinel for missing data is -1, exclude it
-            if prev.accelerationZ != -1 && abs(prev.accelerationZ) < 0.3 {
-                airtime += timeDiff
-            }
         }
         
         let avgHR = hrCount > 0 ? (hrSum / Double(hrCount)) : nil
@@ -823,7 +765,7 @@ class RideService: ObservableObject {
             laps = 1
         }
         
-        return (airtime, timeDown, timeUp, movingTime, stillTime, avgHR, finalMaxHR, laps)
+        return (timeDown, timeUp, movingTime, stillTime, avgHR, finalMaxHR, laps)
     }
 
     // MARK: - Utility Methods

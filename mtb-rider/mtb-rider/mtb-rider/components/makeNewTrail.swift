@@ -5,6 +5,8 @@
 //  Created by Thomas Myrseth on 28/10/2025.
 //
 import SwiftUI
+import MapKit
+import CoreLocation
 
 struct MakeNewTrailView: View {
     let context: RideUploadContext
@@ -204,8 +206,6 @@ struct MakeNewTrailPublicView: View {
                 ride: context.ride,
                 rideData: context.rideData,
                 newTrails: newTrails,
-                totalDistance: context.totalDistance,
-                topSpeed: context.topSpeed,
                 detectedTrailIds: context.detectedTrailIds
             )
             
@@ -252,6 +252,19 @@ struct LapDetailsFormView: View {
                 .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)
                 .padding(.top)
+
+            let mapCoords = details.hasLapData
+                ? details.coordinates
+                : context.rideData.map { [$0.longitude, $0.latitude] }
+
+            if !mapCoords.isEmpty {
+                CoordinateMapView(coordinates: mapCoords)
+                    .frame(height: 180)
+                    .cornerRadius(12)
+                    .clipped()
+                    .padding(.horizontal)
+                    .padding(.top, 8)
+            }
 
             if totalLaps > 1 {
                 Toggle("Skip this lap", isOn: $details.skip)
@@ -304,6 +317,58 @@ struct LapDetailsFormView: View {
     }
 }
 
+// MARK: - Shared Map
+
+struct CoordinateMapView: View {
+    let coordinates: [[Double]]  // [lon, lat] pairs
+
+    private var clCoordinates: [CLLocationCoordinate2D] {
+        coordinates.compactMap { c in
+            guard c.count >= 2 else { return nil }
+            return CLLocationCoordinate2D(latitude: c[1], longitude: c[0])
+        }
+    }
+
+    private var region: MKCoordinateRegion {
+        let coords = clCoordinates
+        guard !coords.isEmpty else { return MKCoordinateRegion() }
+        var minLat = coords[0].latitude, maxLat = coords[0].latitude
+        var minLon = coords[0].longitude, maxLon = coords[0].longitude
+        for c in coords {
+            minLat = min(minLat, c.latitude); maxLat = max(maxLat, c.latitude)
+            minLon = min(minLon, c.longitude); maxLon = max(maxLon, c.longitude)
+        }
+        return MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2),
+            span: MKCoordinateSpan(
+                latitudeDelta: max((maxLat - minLat) * 1.4, 0.002),
+                longitudeDelta: max((maxLon - minLon) * 1.4, 0.002)
+            )
+        )
+    }
+
+    var body: some View {
+        Map(initialPosition: .region(region)) {
+            MapPolyline(coordinates: clCoordinates)
+                .stroke(AppColors.accentPrimary, lineWidth: 3)
+            if let start = clCoordinates.first {
+                Annotation("", coordinate: start) {
+                    Circle().fill(.green).frame(width: 10, height: 10)
+                        .overlay(Circle().stroke(.white, lineWidth: 2))
+                }
+            }
+            if let end = clCoordinates.last {
+                Annotation("", coordinate: end) {
+                    Circle().fill(AppColors.danger).frame(width: 10, height: 10)
+                        .overlay(Circle().stroke(.white, lineWidth: 2))
+                }
+            }
+        }
+        .mapStyle(.standard(elevation: .realistic))
+        .disabled(true)
+    }
+}
+
 // MARK: - Upload Functions
 
 func uploadRideWithoutTrail(context: RideUploadContext) async {
@@ -315,8 +380,6 @@ func uploadRideWithoutTrail(context: RideUploadContext) async {
             imageUris: context.imageUris,
             ride: context.ride,
             rideData: context.rideData,
-            totalDistance: context.totalDistance,
-            topSpeed: context.topSpeed,
             dontAskToUploadNewTrail: true
         )
         

@@ -38,6 +38,7 @@ def _cache_trail_tile(key: tuple, png_bytes: bytes):
 
 def invalidate_trail_tile_cache():
     _TRAIL_TILE_CACHE.clear()
+    _TRAIL_MVT_CACHE.clear()
 
 @trails.route('/sync-bounds', methods=['GET', 'POST'])
 # @requireSupabaseAuth
@@ -218,43 +219,12 @@ def get_nearby_trail_names():
 @trails.route('/', methods=['POST'])
 @requireSupabaseAuth
 def create_trail():
-    """
-    Create a new trail, optionally with associated ride data
-
-    Supports two formats:
-    1. JSON body (original format):
-    {
-        "name": "Trail Name",
-        "description": "Trail description",
-        "difficulty": "easy|moderate|hard",
-        "style": "xc|enduro|dh|hiking",
-        "coordinates": [[lng, lat], [lng, lat], ...]
-    }
-
-    2. Multipart form data (with ride):
-    - trail: JSON string with trail data
-    - ride: JSON string with ride data
-    - rideData: JSON string with array of ride data points
-    - files: image files (optional)
-    """
     user_id = request.uid
-
     try:
-        # Check if this is a multipart request with ride data
         if request.content_type and 'multipart/form-data' in request.content_type:
-            print("🏔️ Creating new trail with associated ride from multipart form data")
             return create_trail_with_ride(user_id)
-
-        
-        # Original JSON format
         data = request.get_json()
-
-        print("🏔️ Creating new trail from JSON data")
-        print("recived:", data)
-
-        # Validate required fields
-        required_fields = ['name', 'coordinates']
-        for field in required_fields:
+        for field in ['name', 'coordinates']:
             if not data.get(field):
                 print(f"❌ Missing required field: {field}")
                 return jsonify({
@@ -262,7 +232,6 @@ def create_trail():
                     "message": f"Missing required field: {field}"
                 }), 400
 
-        # Validate coordinates
         coordinates = data['coordinates']
         if not isinstance(coordinates, list) or len(coordinates) < 2:
             print("❌ Invalid coordinates, must be at least two points")
@@ -271,23 +240,19 @@ def create_trail():
                 "message": "Coordinates must be an array of at least 2 points"
             }), 400
 
-        # Create trail
         trail = TrailOperations.create_trail(
             name=data['name'],
             description=data.get('description', ''),
-            style=data.get('style', 'xc'),
+            style=data.get('style', 'unknown'),
             coordinates=coordinates,
             created_by=user_id
         )
-
         if not trail:
             return jsonify({
                 "success": False,
                 "message": "Failed to create trail"
             }), 500
-
-        invalidate_trail_tile_cache()  # new trail means tiles need re-rendering
-
+        invalidate_trail_tile_cache()
         return jsonify({
             "success": True,
             "trail": trail,
@@ -302,73 +267,49 @@ def create_trail():
             "error": str(e)
         }), 500
 
-
+from db.rides.uploadRides import uploadRide
+from db.user.getUser import getUser
+import json
 def create_trail_with_ride(user_id):
     """
     Handle multipart form data with trail(s), ride, rideData, and images
     """
-    from db.rides.uploadRides import uploadRide
-    from db.user.getUser import getUser
-    import json
-
     try:
-        # Extract form fields
-        trail_json_str = request.form.get("trail")
-        trails_json_str = request.form.get("trails")
-        ride_json_str = request.form.get("ride")
-        ride_data_json_str = request.form.get("rideData")
-        detected_trail_ids_str = request.form.get("detected_trail_ids")
+        trails_json_str = request.form.get("trails", "[]")
+        ride_json_str = request.form.get("ride", "{}")
+        ride_data_json_str = request.form.get("rideData", "[]")
+        detected_trail_ids_str = request.form.get("detected_trail_ids", "[]")
 
-        # Validate required fields
-        if not trail_json_str and not trails_json_str:
+        if not trails_json_str:
             print("❌ Missing trail data")
             return jsonify({"msg": "Missing trail data"}), 400
-
         if not ride_json_str:
             print("❌ Missing ride data")
             return jsonify({"msg": "Missing ride data"}), 400
-
         if not ride_data_json_str:
             print("❌ Missing ride data points")
             return jsonify({"msg": "Missing ride data points"}), 400
 
-        # Parse JSON strings
         try:
-            if trails_json_str:
-                trails_data = json.loads(trails_json_str)
-            else:
-                trails_data = [json.loads(trail_json_str)]
-                
+            trails_data = json.loads(trails_json_str)    
             ride = json.loads(ride_json_str)
             ride_data = json.loads(ride_data_json_str)
-            
             detected_trail_ids = []
-            if detected_trail_ids_str:
-                detected_trail_ids = json.loads(detected_trail_ids_str)
+            detected_trail_ids = json.loads(detected_trail_ids_str)
         except json.JSONDecodeError as e:
             print(f"❌ JSON parsing error: {e}")
             return jsonify({"msg": "Invalid JSON data", "error": str(e)}), 400
 
-        # Extract files
         uploaded_files = request.files.getlist("files")
-        print(f"📁 Received {len(uploaded_files)} files")
-
         created_trails = []
         created_trail_ids = []
-
         for trail_data in trails_data:
-            # Validate trail data
             if not trail_data.get('name'):
                 print("❌ Missing trail name, skipping")
                 continue
-
             if not trail_data.get('coordinates') or len(trail_data['coordinates']) < 2:
                 print("❌ Trail coordinates must have at least 2 points, skipping")
                 continue
-
-            print(f"🏔️ Creating new trail: {trail_data.get('name')}")
-
-            # Create the trail
             trail = TrailOperations.create_trail(
                 name=trail_data['name'],
                 description=trail_data.get('description', ''),
@@ -376,41 +317,29 @@ def create_trail_with_ride(user_id):
                 coordinates=trail_data['coordinates'], #[[lng, lat], [lng, lat], ...]
                 created_by=user_id
             )
-
             if trail:
                 created_trails.append(trail)
                 created_trail_ids.append(trail.get('id'))
-                print(f"✅ Trail created with ID: {trail.get('id')}")
-
         if not created_trails:
             return jsonify({"msg": "Failed to create any valid trails"}), 500
 
-        # Combine newly created trails with previously detected ones
         all_trail_ids = created_trail_ids + detected_trail_ids
-        print(f"🔗 Linking ride to {len(all_trail_ids)} total trails ({len(created_trail_ids)} new, {len(detected_trail_ids)} existing)")
-
-        # Upload the ride with the new trail(s)
-        print(f"📊 Uploading ride with {len(ride_data)} data points and {len(all_trail_ids)} trails")
         image_urls = uploadRide(user_id, ride, ride_data, uploaded_files, all_trail_ids)
 
-        # Get user data
         try:
             user = getUser(user_id)
         except Exception as e:
             logging.error(f"Failed to fetch user data for user {user_id}: {e}")
             return jsonify({"msg": "Trails and ride created but failed to fetch user data", "error": str(e)}), 500
 
-        # Add uploaded image URLs to the ride dict using the key the Swift client expects
         ride["imageUrls"] = image_urls
-
-        # Return Post response
         return jsonify({
             "ride": ride,
             "ride_data": ride_data,
             "trails": created_trails,
             "total_likes": 0,
             "user": user,
-            "comments": [] #no comments for the post yet
+            "comments": []
         }), 201
 
     except Exception as e:
@@ -812,8 +741,11 @@ def get_all_trail_names():
     Returns a list of {id, name} objects
     """
 
+    lon = float(request.args.get('lon'))
+    lat = float(request.args.get('lat'))
+
     try:
-        trail_names = TrailOperations.getAllTrailIdsAndNames()
+        trail_names = TrailOperations.getAllTrailIdsAndNames(lon, lat)
         print(f"✅ Returning {len(trail_names)} trail names")
         return jsonify(trail_names), 200
     except Exception as e:
@@ -937,6 +869,8 @@ def get_trail_tile(z, x, y):
             line_width = 5
 
         # Draw each trail
+        if (len(trails_data) > 0):
+            print("\n\n\ntile with trails: " + str((z, x, y)) + " has " + str(len(trails_data)) + " trails")
         for trail in trails_data:
             geom_wkt = trail.get('geom_wkt')
             if not geom_wkt:
@@ -984,6 +918,86 @@ def get_trail_tile(z, x, y):
         img.save(img_bytes, format='PNG')
         img_bytes.seek(0)
         return Response(img_bytes.getvalue(), mimetype='image/png')
+
+
+# ============================================================================
+# MVT (VECTOR TILE) ENDPOINTS
+# ============================================================================
+
+from db.mvt_db import query_mvt
+
+_TRAIL_MVT_CACHE: OrderedDict = OrderedDict()
+_TRAIL_MVT_CACHE_MAX = 2000
+_TRAIL_MVT_CACHE_TTL = 3600
+
+def _cache_trail_mvt(key: tuple, pbf_bytes: bytes):
+    if len(_TRAIL_MVT_CACHE) >= _TRAIL_MVT_CACHE_MAX:
+        _TRAIL_MVT_CACHE.popitem(last=False)
+    _TRAIL_MVT_CACHE[key] = (pbf_bytes, time.time())
+
+
+def invalidate_trail_mvt_cache():
+    _TRAIL_MVT_CACHE.clear()
+
+
+_TRAIL_MVT_SQL = """
+SELECT ST_AsMVT(q, 'trails', 4096, 'geom_mvt')
+FROM (
+  SELECT
+    id::text,
+    name,
+    style,
+    CASE
+      WHEN average_difficulty IS NULL THEN 'unknown'
+      WHEN average_difficulty < 2.5   THEN 'easy'
+      WHEN average_difficulty < 5.0   THEN 'moderate'
+      WHEN average_difficulty < 7.5   THEN 'hard'
+      ELSE                                 'expert'
+    END AS difficulty,
+    ST_AsMVTGeom(
+      ST_Transform(
+        CASE WHEN %s <= 11 THEN geom_z10 WHEN %s <= 14 THEN geom_z14 ELSE geom END,
+        3857
+      ),
+      ST_TileEnvelope(%s, %s, %s),
+      4096, 64, true
+    ) AS geom_mvt
+  FROM trails
+  WHERE geom IS NOT NULL
+    AND ST_Intersects(geom, ST_Transform(ST_TileEnvelope(%s, %s, %s), 4326))
+) q
+WHERE geom_mvt IS NOT NULL
+"""
+
+_EMPTY_PBF = b''
+
+@trails.route('/tiles/<int:z>/<int:x>/<int:y>.pbf', methods=['GET'])
+def get_trail_tile_mvt(z, x, y):
+    if z < 6 or z > 18:
+        return Response(_EMPTY_PBF, mimetype='application/x-protobuf')
+
+    cache_key = ('mvt', z, x, y)
+    cached = _TRAIL_MVT_CACHE.get(cache_key)
+    if cached:
+        pbf_bytes, ts = cached
+        if time.time() - ts < _TRAIL_MVT_CACHE_TTL:
+            _TRAIL_MVT_CACHE.move_to_end(cache_key)
+            resp = Response(pbf_bytes, mimetype='application/x-protobuf')
+            resp.headers['Cache-Control'] = 'public, max-age=3600'
+            resp.headers['Access-Control-Allow-Origin'] = '*'
+            return resp
+
+    try:
+        params = (z, z, z, x, y, z, x, y)
+        pbf_bytes = query_mvt(_TRAIL_MVT_SQL, params) or _EMPTY_PBF
+        _cache_trail_mvt(cache_key, pbf_bytes)
+        resp = Response(pbf_bytes, mimetype='application/x-protobuf')
+        resp.headers['Cache-Control'] = 'public, max-age=3600'
+        resp.headers['Access-Control-Allow-Origin'] = '*'
+        return resp
+    except Exception as e:
+        logging.error(f"Error generating trail MVT tile z={z}, x={x}, y={y}: {e}")
+        return Response(_EMPTY_PBF, mimetype='application/x-protobuf')
 
 
 @trails.route('/at-point', methods=['GET'])

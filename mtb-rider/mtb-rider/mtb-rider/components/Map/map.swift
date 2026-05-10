@@ -9,6 +9,7 @@ import SwiftUI
 import MapKit
 import CoreLocation
 import Combine
+import MapLibre
 
 
 // MARK: - Zoom Level Enum
@@ -104,7 +105,7 @@ final class MapViewModel: ObservableObject {
     @Published var showRides: Bool = true
     
     /// Current tracking mode
-    @Published var userTrackingMode: MKUserTrackingMode = .none
+    @Published var userTrackingMode: MLNUserTrackingMode = .none
 
     /// Whether tiles (rides/trails) are currently loading
     @Published var isTilesLoading: Bool = false
@@ -146,7 +147,7 @@ final class MapViewModel: ObservableObject {
                  self.mapRegionUpdateId = UUID()
                  
                  // Also set tracking mode to follow initially
-                 self.userTrackingMode = .follow
+                 self.userTrackingMode = MLNUserTrackingMode.follow
                  print("Initial location received, centered map on user and set tracking mode to .follow")
              }
              .store(in: &cancellables)
@@ -312,18 +313,18 @@ struct MapView: View {
                         // Location Tracking Button
                         Button {
                             withAnimation {
-                                if viewModel.userTrackingMode == .none {
-                                    viewModel.userTrackingMode = .follow
-                                } else if viewModel.userTrackingMode == .follow {
-                                    viewModel.userTrackingMode = .followWithHeading
+                                if viewModel.userTrackingMode == MLNUserTrackingMode.none {
+                                    viewModel.userTrackingMode = MLNUserTrackingMode.follow
+                                } else if viewModel.userTrackingMode == MLNUserTrackingMode.follow {
+                                    viewModel.userTrackingMode = MLNUserTrackingMode.followWithHeading
                                 } else {
-                                    viewModel.userTrackingMode = .none
+                                    viewModel.userTrackingMode = MLNUserTrackingMode.none
                                 }
                             }
                         } label: {
-                            Image(systemName: viewModel.userTrackingMode == .followWithHeading ? "location.north.line.fill" : (viewModel.userTrackingMode == .follow ? "location.fill" : "location"))
+                            Image(systemName: viewModel.userTrackingMode == MLNUserTrackingMode.followWithHeading ? "location.north.line.fill" : (viewModel.userTrackingMode == MLNUserTrackingMode.follow ? "location.fill" : "location"))
                                 .font(.system(size: 18, weight: .semibold))
-                                .foregroundColor(viewModel.userTrackingMode != .none ? .blue : .primary)
+                                .foregroundColor(viewModel.userTrackingMode != MLNUserTrackingMode.none ? .blue : .primary)
                                 .frame(width: 44, height: 44)
                                 .background(.ultraThinMaterial)
                                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

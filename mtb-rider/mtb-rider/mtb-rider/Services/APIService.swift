@@ -49,17 +49,19 @@ class APIService: ObservableObject {
             // Wait a tiny bit to avoid competing with critical startup tasks
             try? await Task.sleep(nanoseconds: 500_000_000) // 0.5s
             
+            //let current_location = NewLocationManager.shared.currentLocation
+            
             print("🚀 Prewarming API cache...")
             
             // Since AuthService already handles fetching the current user,
             // we focus on high-traffic content like the feed and trail names.
             async let feed = try? fetchFeed(type: .global, policy: .force)
-            async let trailNames = try? fetchAllTrailsNames(policy: .force)
+           // async let trailNames = try? fetchAllTrailsNames(location: current_location, policy: .force)
             async let myRides = try? getMyRides(policy: .force)
             //async let trailIHvaRidden = try? fetchTrailsIHaveRidden(policy: .force)
             //async let nearbyTrails = try? fetchNearbyTrailsNames(policy: .force)
             
-            _ = await (feed, trailNames, myRides)
+            _ = await (feed, myRides)
             print("✅ API Cache prewarmed")
         }
     }
@@ -451,7 +453,7 @@ class APIService: ObservableObject {
         case noTrailsDetected(response: UnmappedTrailsResponse?)
     }
 
-    func uploadRide(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrail: Trail? = nil, totalDistance : Double, topSpeed :Double, dontAskToUploadNewTrail :Bool = false) async throws -> UploadRideResult {
+    func uploadRide(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrail: Trail? = nil, dontAskToUploadNewTrail :Bool = false) async throws -> UploadRideResult {
         let endpoint = "/ride/sync"
 
         // Create the payload structure that matches what the server expects
@@ -463,22 +465,14 @@ class APIService: ObservableObject {
         ride.title = title
         ride.description = description
         ride.isPublic = isPublic
-        ride.totalDistance = totalDistance
-        ride.topSpeed = topSpeed
-        // Encode ride as JSON string
         let rideJsonData = try encoder.encode(ride)
         var formFields: [String: String] = [:]
         formFields["ride"] = String(data: rideJsonData, encoding: .utf8) ?? ""
-
-        // Encode rideData as JSON string
-        let rideDataJsonData = try encoder.encode(rideData)
+        let sampledRideData = GPSDownsampler.downsample(rideData)
+        print("📍 Downsampled ride data: \(rideData.count) → \(sampledRideData.count) points")
+        let rideDataJsonData = try encoder.encode(sampledRideData)
         formFields["rideData"] = String(data: rideDataJsonData, encoding: .utf8) ?? ""
-        
         formFields["dontAskToUploadNewTrail"] = String(dontAskToUploadNewTrail)
-
-
-        // Resolve image URI strings to file URLs
-        // (images are already saved as JPEG temp files by EndRideView)
         let imageFileURLs: [URL] = imageUris.compactMap { uri in
             let url = uri.hasPrefix("file://") ? URL(string: uri) : URL(fileURLWithPath: uri)
             guard let url, FileManager.default.fileExists(atPath: url.path) else {
@@ -487,11 +481,6 @@ class APIService: ObservableObject {
             }
             return url
         }
-
-
-
-        print("📷 Uploading \(imageFileURLs.count) image files")
-        
         do {
             let result = try await makeMultipartRequest(
                 endpoint: endpoint,
@@ -500,114 +489,35 @@ class APIService: ObservableObject {
                 files: ["files": imageFileURLs],
                 responseType: Post.self
             )
-
             return .success(result)
-
         } catch APIError.askUserToMakeNewTrail(let response) {
             print("⚠️ No trails detected for this ride")
             return .noTrailsDetected(response: response)
         }
     }
 
-    func uploadRideWithNewTrail(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrail: Trail, totalDistance: Double, topSpeed: Double, detectedTrailIds: [String]? = nil) async throws -> Post {
-        let endpoint = "/trails/"
-
-        // Create the payload structure
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-
-        // Add descriptive data to Ride
-        var ride = ride
-        ride.title = title
-        ride.description = description
-        ride.isPublic = isPublic
-        ride.totalDistance = totalDistance
-        ride.topSpeed = topSpeed
-
-        // Encode ride as JSON string
-        let rideJsonData = try encoder.encode(ride)
-        var formFields: [String: String] = [:]
-        formFields["ride"] = String(data: rideJsonData, encoding: .utf8) ?? ""
-
-        // Encode rideData as JSON string
-        let rideDataJsonData = try encoder.encode(rideData)
-        formFields["rideData"] = String(data: rideDataJsonData, encoding: .utf8) ?? ""
-
-        // Encode newTrail as JSON string
-        let trailJsonData = try encoder.encode(newTrail)
-        formFields["trail"] = String(data: trailJsonData, encoding: .utf8) ?? ""
-
-        if let detectedTrailIds = detectedTrailIds, !detectedTrailIds.isEmpty {
-            if let detectedJsonData = try? encoder.encode(detectedTrailIds) {
-                formFields["detected_trail_ids"] = String(data: detectedJsonData, encoding: .utf8) ?? ""
-            }
-        }
-
-        print("📤 Uploading ride with new trail: \(newTrail.name)")
-
-        // Resolve image URI strings to file URLs
-        let imageFileURLs: [URL] = imageUris.compactMap { uri in
-            let url = uri.hasPrefix("file://") ? URL(string: uri) : URL(fileURLWithPath: uri)
-            guard let url, FileManager.default.fileExists(atPath: url.path) else {
-                print("⚠️ Image file not found: \(uri)")
-                return nil
-            }
-            return url
-        }
-
-
-
-        print("📷 Uploading \(imageFileURLs.count) image files with new trail")
-
-        let result = try await makeMultipartRequest(
-            endpoint: endpoint,
-            method: .POST,
-            formFields: formFields,
-            files: ["files": imageFileURLs],
-            responseType: Post.self
-        )
-
-        print("✅ Successfully uploaded ride with new trail")
-        return result
-    }
     
-    func uploadRideWithNewTrails(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrails: [Trail], totalDistance: Double, topSpeed: Double, detectedTrailIds: [String]? = nil) async throws -> Post {
-        let endpoint = "/trails/"
-
-        // Create the payload structure
+    func uploadRideWithNewTrails(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrails: [Trail], detectedTrailIds: [String]? = nil) async throws -> Post {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-
-        // Add descriptive data to Ride
         var ride = ride
         ride.title = title
         ride.description = description
         ride.isPublic = isPublic
-        ride.totalDistance = totalDistance
-        ride.topSpeed = topSpeed
-
-        // Encode ride as JSON string
         let rideJsonData = try encoder.encode(ride)
         var formFields: [String: String] = [:]
         formFields["ride"] = String(data: rideJsonData, encoding: .utf8) ?? ""
-
-        // Encode rideData as JSON string
-        let rideDataJsonData = try encoder.encode(rideData)
+        let sampledRideData = GPSDownsampler.downsample(rideData)
+        print("📍 Downsampled ride data: \(rideData.count) → \(sampledRideData.count) points")
+        let rideDataJsonData = try encoder.encode(sampledRideData)
         formFields["rideData"] = String(data: rideDataJsonData, encoding: .utf8) ?? ""
-
-        // Encode newTrails as JSON string
         let trailJsonData = try encoder.encode(newTrails)
         formFields["trails"] = String(data: trailJsonData, encoding: .utf8) ?? ""
-
         if let detectedTrailIds = detectedTrailIds, !detectedTrailIds.isEmpty {
             if let detectedJsonData = try? encoder.encode(detectedTrailIds) {
                 formFields["detected_trail_ids"] = String(data: detectedJsonData, encoding: .utf8) ?? ""
             }
         }
-
-        print("📤 Uploading ride with \(newTrails.count) new trails")
-
-        // Resolve image URI strings to file URLs
         let imageFileURLs: [URL] = imageUris.compactMap { uri in
             let url = uri.hasPrefix("file://") ? URL(string: uri) : URL(fileURLWithPath: uri)
             guard let url, FileManager.default.fileExists(atPath: url.path) else {
@@ -616,20 +526,13 @@ class APIService: ObservableObject {
             }
             return url
         }
-
-
-
-        print("📷 Uploading \(imageFileURLs.count) image files with new trails")
-
         let result = try await makeMultipartRequest(
-            endpoint: endpoint,
+            endpoint: "/trails/",
             method: .POST,
             formFields: formFields,
             files: ["files": imageFileURLs],
             responseType: Post.self
         )
-
-        print("✅ Successfully uploaded ride with \(newTrails.count) new trails")
         return result
     }
     
@@ -678,8 +581,11 @@ class APIService: ObservableObject {
         )
     }
 
-    func fetchAllTrailsNames(policy: CachePolicy = .cached) async throws -> [LeaderboardTrail] {
-        let endpoint = "/trails/get-all-trail-names"
+    func fetchAllTrailsNames(location: CLLocation?, policy: CachePolicy = .cached) async throws -> [LeaderboardTrail] {
+        let lat = location?.coordinate.latitude ?? 0
+        let lon = location?.coordinate.longitude ?? 0
+        print("lat ", lat, " long ", lon)
+        let endpoint = "/trails/get-all-trail-names?lat=\(lat)&lon=\(lon)"
         return try await makeRequest(
             endpoint: endpoint,
             responseType: [LeaderboardTrail].self,
@@ -887,6 +793,12 @@ class APIService: ObservableObject {
             return "image/heic"
         case "webp":
             return "image/webp"
+        case "mov", "qt":
+            return "video/quicktime"
+        case "mp4":
+            return "video/mp4"
+        case "m4v":
+            return "video/x-m4v"
         default:
             return "application/octet-stream"
         }

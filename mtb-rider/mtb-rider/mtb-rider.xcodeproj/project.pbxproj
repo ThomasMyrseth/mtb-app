@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A64272852E82CCC30005C775 /* SQLite in Frameworks */ = {isa = PBXBuildFile; productRef = A64271CB2E82C9FD0005C775 /* SQLite */; };
+		A684944C2FB0ADD80093DFDC /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = A684944B2FB0ADD80093DFDC /* MapLibre */; };
 		A69E31882F95032C006401F4 /* FacebookCore in Frameworks */ = {isa = PBXBuildFile; productRef = A69E31872F95032C006401F4 /* FacebookCore */; };
 		A6C66C9A2F3EC7CF0025B0DE /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A6C66C992F3EC7CF0025B0DE /* WidgetKit.framework */; };
 		A6C66C9C2F3EC7CF0025B0DE /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A6C66C9B2F3EC7CF0025B0DE /* SwiftUI.framework */; };
@@ -169,6 +170,7 @@
 				A6F545C62F07ADD000A2389F /* Auth in Frameworks */,
 				A6F545CC2F07ADD000A2389F /* Realtime in Frameworks */,
 				A64272852E82CCC30005C775 /* SQLite in Frameworks */,
+				A684944C2FB0ADD80093DFDC /* MapLibre in Frameworks */,
 				A69E31882F95032C006401F4 /* FacebookCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -274,6 +276,7 @@
 				A6F545CD2F07ADD000A2389F /* Storage */,
 				A6F545D42F07AF8C00A2389F /* Supabase */,
 				A69E31872F95032C006401F4 /* FacebookCore */,
+				A684944B2FB0ADD80093DFDC /* MapLibre */,
 			);
 			productName = "mtb-rider";
 			productReference = A642712C2E82BD4B0005C775 /* mtb-rider.app */;
@@ -411,6 +414,8 @@
 				A64271CA2E82C9FD0005C775 /* XCRemoteSwiftPackageReference "SQLite" */,
 				A6F545C42F07ADD000A2389F /* XCRemoteSwiftPackageReference "supabase-swift" */,
 				A69E31862F95032C006401F4 /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */,
+				A684944A2FB0ADD80093DFDC /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
+				A684944D2FB0C7C90093DFDC /* XCRemoteSwiftPackageReference "LineSimplifier" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A642712D2E82BD4B0005C775 /* Products */;
@@ -670,7 +675,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.thomasmyrseth.mtb-rider";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -712,7 +717,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.thomasmyrseth.mtb-rider";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -1029,6 +1034,22 @@
 				minimumVersion = 0.15.4;
 			};
 		};
+		A684944A2FB0ADD80093DFDC /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 6.26.0;
+			};
+		};
+		A684944D2FB0C7C90093DFDC /* XCRemoteSwiftPackageReference "LineSimplifier" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/andre0707/LineSimplifier.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.0.1;
+			};
+		};
 		A69E31862F95032C006401F4 /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/facebook/facebook-ios-sdk";
@@ -1052,6 +1073,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A64271CA2E82C9FD0005C775 /* XCRemoteSwiftPackageReference "SQLite" */;
 			productName = SQLite;
+		};
+		A684944B2FB0ADD80093DFDC /* MapLibre */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A684944A2FB0ADD80093DFDC /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
+			productName = MapLibre;
 		};
 		A69E31872F95032C006401F4 /* FacebookCore */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -1,5 +1,6 @@
 import SwiftUI
 import PhotosUI
+import MapKit
 
 struct PostRideTrailReviewView: View {
     let trails: [Trail]
@@ -39,6 +40,7 @@ struct PostRideTrailReviewView: View {
 
     private func populateInitialReviews() {
         guard reviews.isEmpty else { return }
+        print("trail", trails)
         
         var initialReviews: [UUID: TrailReviewDraft] = [:]
         for trail in trails {
@@ -198,6 +200,13 @@ struct TrailReviewCard: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
+            if !draft.trail.locationCoordinates.isEmpty {
+                TrailMapView(trail: draft.trail)
+                    .frame(height: 160)
+                    .cornerRadius(Spacing.radiusSmall)
+                    .clipped()
+            }
+
             Text(draft.trail.name)
                 .font(.headline)
             

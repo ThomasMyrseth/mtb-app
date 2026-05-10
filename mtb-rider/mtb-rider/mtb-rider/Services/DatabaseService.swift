@@ -33,6 +33,8 @@ class DatabaseService: ObservableObject {
     private let rideAverageHeartRate = Expression<Double?>("average_heart_rate")
     private let rideActiveEnergyBurned = Expression<Double?>("active_energy_burned")
     private let rideMaxHeartRate = Expression<Double?>("max_heart_rate")
+    private let rideIsBikeparkMode = Expression<Bool?>("is_bikepark_mode")
+    private let rideLaps = Expression<Int?>("laps")
 
     // Ride data table columns
     private let dataId = Expression<String>("id")
@@ -53,6 +55,7 @@ class DatabaseService: ObservableObject {
     private let dataHorizontalAccuracy = Expression<Double?>("horizontal_accuracy")
     private let dataVerticalAccuracy = Expression<Double?>("vertical_accuracy")
     private let dataHeartRate = Expression<Double?>("heart_rate")
+    private let dataLap = Expression<Int?>("lap")
 
     private init() {}
 
@@ -101,6 +104,8 @@ class DatabaseService: ObservableObject {
             table.column(rideAverageHeartRate)
             table.column(rideActiveEnergyBurned)
             table.column(rideMaxHeartRate)
+            table.column(rideIsBikeparkMode)
+            table.column(rideLaps)
         })
 
         // Create ride_data table
@@ -124,6 +129,7 @@ class DatabaseService: ObservableObject {
             table.column(dataHorizontalAccuracy)
             table.column(dataVerticalAccuracy)
             table.column(dataHeartRate)
+            table.column(dataLap)
             table.foreignKey(dataRideId, references: rides, rideId, delete: .cascade)
         })
 
@@ -158,7 +164,9 @@ class DatabaseService: ObservableObject {
             rideStillTime <- ride.stillTime,
             rideAverageHeartRate <- ride.averageHeartRate,
             rideActiveEnergyBurned <- ride.activeEnergyBurned,
-            rideMaxHeartRate <- ride.maxHeartRate
+            rideMaxHeartRate <- ride.maxHeartRate,
+            rideIsBikeparkMode <- ride.isBikeparkMode,
+            rideLaps <- ride.laps
         )
 
         try db.run(insert)
@@ -190,7 +198,9 @@ class DatabaseService: ObservableObject {
             rideStillTime <- ride.stillTime,
             rideAverageHeartRate <- ride.averageHeartRate,
             rideActiveEnergyBurned <- ride.activeEnergyBurned,
-            rideMaxHeartRate <- ride.maxHeartRate
+            rideMaxHeartRate <- ride.maxHeartRate,
+            rideIsBikeparkMode <- ride.isBikeparkMode,
+            rideLaps <- ride.laps
         )
 
         try db.run(update)
@@ -224,7 +234,9 @@ class DatabaseService: ObservableObject {
                 stillTime: row[rideStillTime],
                 averageHeartRate: row[rideAverageHeartRate],
                 activeEnergyBurned: row[rideActiveEnergyBurned],
-                maxHeartRate: row[rideMaxHeartRate]
+                maxHeartRate: row[rideMaxHeartRate],
+                isBikeparkMode: row[rideIsBikeparkMode],
+                laps: row[rideLaps]
             )
             result.append(ride)
         }
@@ -259,7 +271,9 @@ class DatabaseService: ObservableObject {
                 stillTime: row[rideStillTime],
                 averageHeartRate: row[rideAverageHeartRate],
                 activeEnergyBurned: row[rideActiveEnergyBurned],
-                maxHeartRate: row[rideMaxHeartRate]
+                maxHeartRate: row[rideMaxHeartRate],
+                isBikeparkMode: row[rideIsBikeparkMode],
+                laps: row[rideLaps]
             )
         }
 
@@ -293,7 +307,9 @@ class DatabaseService: ObservableObject {
                 stillTime: row[rideStillTime],
                 averageHeartRate: row[rideAverageHeartRate],
                 activeEnergyBurned: row[rideActiveEnergyBurned],
-                maxHeartRate: row[rideMaxHeartRate]
+                maxHeartRate: row[rideMaxHeartRate],
+                isBikeparkMode: row[rideIsBikeparkMode],
+                laps: row[rideLaps]
             )
         }
 
@@ -338,7 +354,8 @@ class DatabaseService: ObservableObject {
             dataAccelerationZ <- rideDataPoint.accelerationZ,
             dataHorizontalAccuracy <- rideDataPoint.horizontalAccuracy,
             dataVerticalAccuracy <- rideDataPoint.verticalAccuracy,
-            dataHeartRate <- rideDataPoint.heartRate
+            dataHeartRate <- rideDataPoint.heartRate,
+            dataLap <- rideDataPoint.lap
         )
 
         do {
@@ -374,7 +391,8 @@ class DatabaseService: ObservableObject {
                 accelerationZ: row[dataAccelerationZ] ?? -1,
                 horizontalAccuracy: row[dataHorizontalAccuracy] ?? -1,
                 verticalAccuracy: row[dataVerticalAccuracy] ?? -1,
-                heartRate: row[dataHeartRate]
+                heartRate: row[dataHeartRate],
+                lap: row[dataLap]
             )
             result.append(rideDataPoint)
         }

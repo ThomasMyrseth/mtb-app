@@ -2,163 +2,87 @@
 //  TileMapView.swift
 //  mtb-rider
 //
-//  UIViewRepresentable wrapper for MKMapView with tile overlay support.
-//  Replaces SwiftUI Map which doesn't support MKTileOverlay.
+//  UIViewRepresentable wrapper for MLNMapView with vector tile support.
+//  Replaces the previous MKMapView + MKTileOverlay approach.
 //
 
 import SwiftUI
 import MapKit
 import CoreLocation
-import UIKit
+import MapLibre
 
-/// UIViewRepresentable wrapper for MKMapView with tile overlay support
 struct TileMapView: UIViewRepresentable {
 
-    /// Binding to the map region
     @Binding var region: MKCoordinateRegion
-    
-    /// Trigger ID for programmed camera moves
     var mapRegionUpdateId: UUID
-    
-    /// Currently selected trail (shown as polyline overlay)
     var selectedTrail: Trail?
-
-    /// Callback when user taps on the map (provides coordinate)
     var onTrailTap: ((CLLocationCoordinate2D) -> Void)?
-
-    /// Callback when map region changes
     var onRegionChange: ((MKCoordinateRegion) -> Void)?
-
-    /// Current user location (for annotation)
     var userLocation: CLLocation?
-
-    /// Base URL for the tile server
     var tileServerURL: String = Constants.BASEURL
-
-    /// Whether to show trail tiles
     var showTrails: Bool = true
-
-    /// Whether to show ride tiles
     var showRides: Bool = true
+    @Binding var userTrackingMode: MLNUserTrackingMode
 
-    /// Current tracking mode
-    @Binding var userTrackingMode: MKUserTrackingMode
+    // MARK: - Style URL
+
+    func styleURL(for traits: UITraitCollection) -> URL {
+        let name = traits.userInterfaceStyle == .dark ? "dark" : "liberty"
+        return URL(string: "https://tiles.openfreemap.org/styles/\(name)")!
+    }
 
     // MARK: - UIViewRepresentable
 
-    func makeUIView(context: Context) -> MKMapView {
-        let mapView = MKMapView()
+    func makeUIView(context: Context) -> MLNMapView {
+        let mapView = MLNMapView(frame: .zero, styleURL: styleURL(for: UITraitCollection.current))
         mapView.delegate = context.coordinator
-
-        // Configure map
+        mapView.showsUserLocation = true
         mapView.userTrackingMode = userTrackingMode
-        mapView.showsUserLocation = true  // Show the blue dot without tracking
-        mapView.showsCompass = true
-        mapView.showsScale = true
-        mapView.mapType = .standard
+        mapView.allowsZooming = true
+        mapView.allowsScrolling = true
+        mapView.allowsRotating = true
+        mapView.allowsTilting = false
 
-        // Allow zooming in to street/trail level (~50m altitude).
-        // TrailTileOverlay has maximumZ=14; MapKit automatically upscales those
-        // tiles for deeper zoom levels so trails remain visible.
-        let zoomRange = MKMapView.CameraZoomRange(
-            minCenterCoordinateDistance: 20
-            //maxCenterCoordinateDistance: 500_000
-        )
-        mapView.setCameraZoomRange(zoomRange, animated: false)
+        // Set initial camera position
+        mapView.setCenter(region.center, zoomLevel: zoomLevel(for: region), animated: false)
 
-        // Add tile overlays based on initial visibility
-        if showTrails {
-            let trailTileOverlay = TrailTileOverlay(baseURL: tileServerURL)
-            mapView.addOverlay(trailTileOverlay, level: .aboveRoads)
-        }
+        // Store coordinator reference for notification handling
+        context.coordinator.mapView = mapView
 
-        if showRides {
-            let rideTileOverlay = RideTileOverlay(baseURL: tileServerURL)
-            mapView.addOverlay(rideTileOverlay, level: .aboveRoads)
-        }
-
-        // Add tap gesture recognizer for trail selection
-        let tapGesture = UITapGestureRecognizer(
+        // Tap gesture for trail selection
+        let tap = UITapGestureRecognizer(
             target: context.coordinator,
             action: #selector(Coordinator.handleMapTap(_:))
         )
-        mapView.addGestureRecognizer(tapGesture)
-
-        // Set initial region (always set it, whether tracking or not)
-        mapView.setRegion(region, animated: false)
-        
-        // Store reference in coordinator for notification handling
-          context.coordinator.mapView = mapView
-                                                                                                               
-        // Listen for cache invalidation to reload tile renderers
-        NotificationCenter.default.addObserver(
-            forName: .invalidateAllCaches,
-            object: nil,
-            queue: .main
-        ) { [weak mapView] _ in
-            guard let mapView = mapView else { return }
-
-            let tiles = mapView.overlays.compactMap { $0 as? MKTileOverlay }
-            mapView.removeOverlays(tiles)
-
-            // Bump version on trail overlays to bust URL cache
-            for tile in tiles {
-                if let trailTile = tile as? TrailTileOverlay {
-                    trailTile.tileVersion = UUID().uuidString
-                }
-            }
-
-            // Re-add (recreates renderer + forces fresh tile requests)
-            tiles.forEach { mapView.addOverlay($0, level: .aboveRoads) }
-        }
+        mapView.addGestureRecognizer(tap)
 
         return mapView
     }
 
-    func updateUIView(_ mapView: MKMapView, context: Context) {
-        // Update region if explicitly requested by ViewModel
-        if context.coordinator.lastHandledUpdateId != mapRegionUpdateId {
-            context.coordinator.lastHandledUpdateId = mapRegionUpdateId
-            
-            // Only force region when we're not natively tracking user
+    func updateUIView(_ mapView: MLNMapView, context: Context) {
+        context.coordinator.parent = self  // keep coordinator in sync with current SwiftUI state
+        let coordinator = context.coordinator
+
+        // Handle programmatic region update
+        if coordinator.lastHandledUpdateId != mapRegionUpdateId {
+            coordinator.lastHandledUpdateId = mapRegionUpdateId
             if userTrackingMode == .none {
-                mapView.setRegion(region, animated: true)
+                mapView.setCenter(region.center, zoomLevel: zoomLevel(for: region), animated: true)
             }
         }
-        
-        // Update tracking mode if changed
+
+        // Sync tracking mode
         if mapView.userTrackingMode != userTrackingMode {
             mapView.userTrackingMode = userTrackingMode
         }
 
-        // Update tile overlay visibility
-        updateTileOverlays(mapView)
+        // Switch style on theme change
+        coordinator.updateStyleIfNeeded(mapView, parent: self)
 
-        // Update selected trail overlay
-        updateSelectedTrailOverlay(mapView, context: context)
-    }
-
-    private func updateTileOverlays(_ mapView: MKMapView) {
-        // Check current state of overlays
-        let hasTrailOverlay = mapView.overlays.contains { $0 is TrailTileOverlay }
-        let hasRideOverlay = mapView.overlays.contains { $0 is RideTileOverlay }
-
-        // Add/remove trail overlay
-        if showTrails && !hasTrailOverlay {
-            let trailTileOverlay = TrailTileOverlay(baseURL: tileServerURL)
-            mapView.addOverlay(trailTileOverlay, level: .aboveRoads)
-        } else if !showTrails && hasTrailOverlay {
-            let trailOverlays = mapView.overlays.filter { $0 is TrailTileOverlay }
-            mapView.removeOverlays(trailOverlays)
-        }
-
-        // Add/remove ride overlay
-        if showRides && !hasRideOverlay {
-            let rideTileOverlay = RideTileOverlay(baseURL: tileServerURL)
-            mapView.addOverlay(rideTileOverlay, level: .aboveRoads)
-        } else if !showRides && hasRideOverlay {
-            let rideOverlays = mapView.overlays.filter { $0 is RideTileOverlay }
-            mapView.removeOverlays(rideOverlays)
+        // Update layers if style is ready
+        if mapView.style != nil {
+            coordinator.applyLayerVisibility(mapView)
+            coordinator.updateSelectedTrail(in: mapView, trail: selectedTrail)
         }
     }
 
@@ -166,104 +90,215 @@ struct TileMapView: UIViewRepresentable {
         Coordinator(self)
     }
 
-    // MARK: - Private Methods
+    // MARK: - Camera / Region Helpers
 
-    private func updateSelectedTrailOverlay(_ mapView: MKMapView, context: Context) {
-        // Remove existing selected trail overlays
-        let existingOverlays = mapView.overlays.filter { overlay in
-            if let polyline = overlay as? MKPolyline {
-                return polyline.title == "selectedTrail" || polyline.title == "selectedTrailOutline"
-            }
-            return false
-        }
-        mapView.removeOverlays(existingOverlays)
+    func zoomLevel(for region: MKCoordinateRegion) -> Double {
+        max(0, min(22, log2(360.0 / region.span.longitudeDelta) - 1))
+    }
 
-        // Add new selected trail overlay if present
-        guard let trail = selectedTrail else { return }
-
-        let coordinates = trail.locationCoordinates
-        guard coordinates.count >= 2 else { return }
-
-        // Create outline polyline (wider, white)
-        let outlinePolyline = MKPolyline(coordinates: coordinates, count: coordinates.count)
-        outlinePolyline.title = "selectedTrailOutline"
-
-        // Create main polyline (narrower, accent color)
-        let mainPolyline = MKPolyline(coordinates: coordinates, count: coordinates.count)
-        mainPolyline.title = "selectedTrail"
-
-        // Add overlays (outline first, then main on top)
-        mapView.addOverlay(outlinePolyline, level: .aboveRoads)
-        mapView.addOverlay(mainPolyline, level: .aboveRoads)
+    func region(from mapView: MLNMapView) -> MKCoordinateRegion {
+        let b = mapView.visibleCoordinateBounds
+        return MKCoordinateRegion(
+            center: mapView.centerCoordinate,
+            span: MKCoordinateSpan(
+                latitudeDelta: max(0.0001, b.ne.latitude - b.sw.latitude),
+                longitudeDelta: max(0.0001, b.ne.longitude - b.sw.longitude)
+            )
+        )
     }
 
     // MARK: - Coordinator
 
-    class Coordinator: NSObject, MKMapViewDelegate {
+    class Coordinator: NSObject, MLNMapViewDelegate {
         var parent: TileMapView
-        var isUserInteracting = false
         var lastHandledUpdateId: UUID?
-        weak var mapView: MKMapView?
+        weak var mapView: MLNMapView?
+
+        private var currentStyleName = ""
+        private var currentSelectedTrailId: UUID?
+        private var isMapRendering = false
 
         init(_ parent: TileMapView) {
             self.parent = parent
         }
 
-        // MARK: - Gesture Handling
+        // MARK: - Style
 
-        @objc func handleMapTap(_ gesture: UITapGestureRecognizer) {
-            guard let mapView = gesture.view as? MKMapView else { return }
-
-            let point = gesture.location(in: mapView)
-            let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
-
-            // Call the tap handler
-            parent.onTrailTap?(coordinate)
+        func updateStyleIfNeeded(_ mapView: MLNMapView, parent: TileMapView) {
+            let isDark = mapView.traitCollection.userInterfaceStyle == .dark
+            let newName = isDark ? "dark" : "liberty"
+            guard newName != currentStyleName else { return }
+            currentStyleName = newName
+            let newURL = URL(string: "https://tiles.openfreemap.org/styles/\(newName)")!
+            if mapView.styleURL != newURL {
+                mapView.styleURL = newURL  // triggers didFinishLoading → layers re-added
+            }
         }
 
-        // MARK: - MKMapViewDelegate
+        // MARK: - MLNMapViewDelegate — Style Loading
 
-        func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
-            // Handle tile overlay - use standard MKTileOverlayRenderer
-            if let tileOverlay = overlay as? MKTileOverlay {
-                print("🗺️ Creating renderer for tile overlay")
-                return MKTileOverlayRenderer(overlay: tileOverlay)
-            }
-
-            // Handle selected trail outline
-            if let polyline = overlay as? MKPolyline, polyline.title == "selectedTrailOutline" {
-                let renderer = MKPolylineRenderer(polyline: polyline)
-                renderer.strokeColor = .white
-                renderer.lineWidth = 10
-                renderer.lineCap = .round
-                renderer.lineJoin = .round
-                return renderer
-            }
-
-            // Handle selected trail main line
-            if let polyline = overlay as? MKPolyline, polyline.title == "selectedTrail" {
-                let renderer = MKPolylineRenderer(polyline: polyline)
-                renderer.strokeColor = UIColor(red: 0.29, green: 0.56, blue: 0.89, alpha: 1.0) // Accent color
-                renderer.lineWidth = 6
-                renderer.lineCap = .round
-                renderer.lineJoin = .round
-                return renderer
-            }
-
-            // Default renderer
-            return MKOverlayRenderer(overlay: overlay)
+        func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
+            // Trails first (lower z-order), rides on top, selected trail topmost
+            addTrailsLines(to: style)
+            addRidesLines(to: style)
+            addSelectedTrailLayers(to: style)
+            applyLayerVisibility(mapView)
+            updateSelectedTrail(in: mapView, trail: parent.selectedTrail)
         }
 
-        func mapView(_ mapView: MKMapView, regionWillChangeAnimated animated: Bool) {
-            isUserInteracting = true
-            
-            // If the map view wasn't initiated by a programmatic scan, it's user interaction
-            // However, MKMapView doesn't easily distinguish.
-            // If tracking was enabled, let MapKit handle it. 
-            // If the user starts panning, MapKit will automatically set trackingMode to .none.
+        // MARK: - Layer Setup
+
+        private func addRidesLines(to style: MLNStyle) {
+            let source = MLNVectorTileSource(
+                identifier: "rides",
+                tileURLTemplates: ["\(parent.tileServerURL)/ride/tiles/{z}/{x}/{y}.pbf"],
+                options: [
+                    .minimumZoomLevel: NSNumber(value: 6),
+                    .maximumZoomLevel: NSNumber(value: 18)
+                ]
+            )
+            style.addSource(source)
+
+            // Outer glow — wide, blurred, low opacity. Mimics the Gaussian blur halo
+            // from the server-side PNG pipeline. Stacking compounds alpha for popularity density.
+            let glow = MLNLineStyleLayer(identifier: "rides-glow", source: source)
+            glow.sourceLayerIdentifier = "rides"
+            glow.lineColor = NSExpression(forConstantValue: UIColor(red: 0.0, green: 0.85, blue: 1.0, alpha: 1.0))
+            glow.lineWidth = NSExpression(mglJSONObject: [
+                "interpolate", ["linear"], ["zoom"],
+                10, 10, 13, 14, 15, 18, 18, 22
+            ] as [Any])
+            glow.lineOpacity = NSExpression(forConstantValue: 0.15)
+            glow.lineBlur = NSExpression(forConstantValue: 6.0)
+            glow.lineCap = NSExpression(forConstantValue: "round")
+            glow.lineJoin = NSExpression(forConstantValue: "round")
+            style.addLayer(glow)
+
+            // Core — narrow, crisp, brighter. The bright white-cyan center.
+            let core = MLNLineStyleLayer(identifier: "rides-heat", source: source)
+            core.sourceLayerIdentifier = "rides"
+            core.lineColor = NSExpression(forConstantValue: UIColor(red: 0.2, green: 0.95, blue: 1.0, alpha: 1.0))
+            core.lineWidth = NSExpression(mglJSONObject: [
+                "interpolate", ["linear"], ["zoom"],
+                10, 4, 13, 6, 15, 8, 18, 10
+            ] as [Any])
+            core.lineOpacity = NSExpression(forConstantValue: 0.1)
+            core.lineBlur = NSExpression(forConstantValue: 1.0)
+            core.lineCap = NSExpression(forConstantValue: "round")
+            core.lineJoin = NSExpression(forConstantValue: "round")
+            style.addLayer(core)
         }
 
-        func mapView(_ mapView: MKMapView, didChange mode: MKUserTrackingMode, animated: Bool) {
+        private func addTrailsLines(to style: MLNStyle) {
+            let source = MLNVectorTileSource(
+                identifier: "trails",
+                tileURLTemplates: ["\(parent.tileServerURL)/trails/tiles/{z}/{x}/{y}.pbf"],
+                options: [
+                    .minimumZoomLevel: NSNumber(value: 6),
+                    .maximumZoomLevel: NSNumber(value: 18)
+                ]
+            )
+            style.addSource(source)
+
+            // White outline (slightly wider, drawn first so it sits beneath the color line)
+            let outline = MLNLineStyleLayer(identifier: "trails-outline", source: source)
+            outline.sourceLayerIdentifier = "trails"
+            outline.lineColor = NSExpression(forConstantValue: UIColor.white.withAlphaComponent(0.6))
+            outline.lineWidth = NSExpression(mglJSONObject: [
+                "interpolate", ["linear"], ["zoom"],
+                10, 4, 13, 5, 15, 7, 18, 9
+            ] as [Any])
+            outline.lineCap = NSExpression(forConstantValue: "round")
+            outline.lineJoin = NSExpression(forConstantValue: "round")
+            style.addLayer(outline)
+
+            // Difficulty-colored main line
+            let line = MLNLineStyleLayer(identifier: "trails-line", source: source)
+            line.sourceLayerIdentifier = "trails"
+            line.lineColor = NSExpression(mglJSONObject: [
+                "match", ["get", "difficulty"],
+                "easy",     "#4CAF50",
+                "moderate", "#FFC107",
+                "hard",     "#F44336",
+                "expert",   "#8B0000",
+                            "#4285F4"   // unknown / default
+            ] as [Any])
+            line.lineWidth = NSExpression(mglJSONObject: [
+                "interpolate", ["linear"], ["zoom"],
+                10, 2, 13, 3, 15, 4, 18, 5
+            ] as [Any])
+            line.lineOpacity = NSExpression(forConstantValue: 0.85)
+            line.lineCap = NSExpression(forConstantValue: "round")
+            line.lineJoin = NSExpression(forConstantValue: "round")
+            style.addLayer(line)
+        }
+
+        private func addSelectedTrailLayers(to style: MLNStyle) {
+            let source = MLNShapeSource(identifier: "selected-trail", shape: nil, options: nil)
+            style.addSource(source)
+
+            let outline = MLNLineStyleLayer(identifier: "selected-trail-outline", source: source)
+            outline.lineColor = NSExpression(forConstantValue: UIColor.white)
+            outline.lineWidth = NSExpression(forConstantValue: 10)
+            outline.lineCap = NSExpression(forConstantValue: "round")
+            outline.lineJoin = NSExpression(forConstantValue: "round")
+            style.addLayer(outline)
+
+            let main = MLNLineStyleLayer(identifier: "selected-trail-main", source: source)
+            main.lineColor = NSExpression(forConstantValue: UIColor(red: 0.29, green: 0.56, blue: 0.89, alpha: 1.0))
+            main.lineWidth = NSExpression(forConstantValue: 6)
+            main.lineCap = NSExpression(forConstantValue: "round")
+            main.lineJoin = NSExpression(forConstantValue: "round")
+            style.addLayer(main)
+        }
+
+        // MARK: - Layer State
+
+        func applyLayerVisibility(_ mapView: MLNMapView) {
+            guard let style = mapView.style else { return }
+            ["trails-outline", "trails-line"].forEach { id in
+                style.layer(withIdentifier: id)?.isVisible = parent.showTrails
+            }
+            ["rides-glow", "rides-heat"].forEach { id in
+                style.layer(withIdentifier: id)?.isVisible = parent.showRides
+            }
+        }
+
+        func updateSelectedTrail(in mapView: MLNMapView, trail: Trail?) {
+            guard let source = mapView.style?.source(withIdentifier: "selected-trail") as? MLNShapeSource else { return }
+            let newId = trail?.id
+            guard newId != currentSelectedTrailId else { return }
+            currentSelectedTrailId = newId
+
+            if let trail = trail {
+                let coords = trail.locationCoordinates
+                guard coords.count >= 2 else { source.shape = nil; return }
+                source.shape = MLNPolyline(coordinates: coords, count: UInt(coords.count))
+            } else {
+                source.shape = nil
+            }
+        }
+
+        // MARK: - Camera Delegate
+
+        func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
+            // Drop tracking when the user physically interacts with the map
+            let gestureReasons: MLNCameraChangeReason = [
+                .gesturePan, .gesturePinch, .gestureRotate, .gestureZoomIn, .gestureZoomOut, .gestureTilt
+            ]
+            if !reason.intersection(gestureReasons).isEmpty, parent.userTrackingMode != .none {
+                DispatchQueue.main.async { self.parent.userTrackingMode = .none }
+            }
+        }
+
+        func mapView(_ mapView: MLNMapView, regionDidChangeWith reason: MLNCameraChangeReason, animated: Bool) {
+            DispatchQueue.main.async {
+                self.parent.region = self.parent.region(from: mapView)
+                self.parent.onRegionChange?(self.parent.region)
+            }
+        }
+
+        func mapView(_ mapView: MLNMapView, didChange mode: MLNUserTrackingMode, animated: Bool) {
             DispatchQueue.main.async {
                 if self.parent.userTrackingMode != mode {
                     self.parent.userTrackingMode = mode
@@ -271,93 +306,27 @@ struct TileMapView: UIViewRepresentable {
             }
         }
 
-        func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
-            // Update the binding and sync user interaction flag
-            DispatchQueue.main.async {
-                self.parent.region = mapView.region
-                self.parent.onRegionChange?(mapView.region)
-                self.isUserInteracting = false
-            }
-            // Prefetch tiles at adjacent zoom levels so cross-zoom transitions are instant
-            prefetchAdjacentZoomLevels(for: mapView.region)
+        // MARK: - Loading State
+
+        func mapViewWillStartRenderingMap(_ mapView: MLNMapView) {
+            guard !isMapRendering else { return }
+            isMapRendering = true
+            Task { @MainActor in TileLoadingManager.shared.increment() }
         }
 
-        // MARK: - Tile Prefetching
-
-        /// Convert a lat/lng + zoom to OSM tile x/y coordinates
-        private func tileXY(lat: Double, lng: Double, zoom: Int) -> (x: Int, y: Int) {
-            let n = pow(2.0, Double(zoom))
-            let x = Int(floor((lng + 180.0) / 360.0 * n))
-            let latRad = lat * .pi / 180.0
-            let y = Int(floor((1.0 - log(tan(latRad) + 1.0 / cos(latRad)) / .pi) / 2.0 * n))
-            return (max(0, x), max(0, y))
+        func mapViewDidBecomeIdle(_ mapView: MLNMapView) {
+            guard isMapRendering else { return }
+            isMapRendering = false
+            Task { @MainActor in TileLoadingManager.shared.decrement() }
         }
 
-        /// Map a region's longitude delta to the nearest map zoom level
-        private func mapZoom(for region: MKCoordinateRegion) -> Int {
-            let zoom = Int(log2(360.0 / region.span.longitudeDelta))
-            return max(6, min(18, zoom))
-        }
+        // MARK: - Tap Handling
 
-        /// Prefetch tiles for the viewport at the current zoom (with a 1-tile pan buffer)
-        /// and at z-1/z+1 so cross-zoom transitions are instant.
-        private func prefetchAdjacentZoomLevels(for region: MKCoordinateRegion) {
-            let baseURL = parent.tileServerURL
-            let showTrails = parent.showTrails
-            let showRides = parent.showRides
-            guard showTrails || showRides else { return }
-
-            let currentZ = mapZoom(for: region)
-            let halfLat = region.span.latitudeDelta / 2
-            let halfLng = region.span.longitudeDelta / 2
-            let neLat = min( 85.0, region.center.latitude  + halfLat)
-            let swLat = max(-85.0, region.center.latitude  - halfLat)
-            let wLng  = region.center.longitude - halfLng
-            let eLng  = region.center.longitude + halfLng
-
-            DispatchQueue.global(qos: .background).async { [weak self] in
-                guard let self = self else { return }
-
-                // 1. Current zoom + 1-tile pan buffer (so panning hits the cache)
-                // Clamp to overlay minimumZ/maximumZ to avoid 429s and DB timeouts
-                let clampedZ = max(10, min(18, currentZ))
-                let tl = self.tileXY(lat: neLat, lng: wLng, zoom: clampedZ)
-                let br = self.tileXY(lat: swLat, lng: eLng, zoom: clampedZ)
-                let xRange = (tl.x - 1)...(max(tl.x, br.x) + 1)
-                let yRange = (tl.y - 1)...(max(tl.y, br.y) + 1)
-                if xRange.count * yRange.count <= 64 {
-                    for x in xRange {
-                        for y in yRange {
-                            if showTrails { TrailTileOverlay.prefetchTile(baseURL: baseURL, z: clampedZ, x: x, y: y) }
-                            if showRides  { RideTileOverlay.prefetchTile(baseURL: baseURL, z: clampedZ, x: x, y: y) }
-                        }
-                    }
-                }
-
-                // 2. z-1 only (not z+1) — prefetching z+1 doubles request count on
-                // every zoom-in and is the primary cause of 429 bursts on the server.
-                for z in [currentZ - 1] where z >= 10 && z <= 18 {
-                    let ztl = self.tileXY(lat: neLat, lng: wLng, zoom: z)
-                    let zbr = self.tileXY(lat: swLat, lng: eLng, zoom: z)
-                    let zx = ztl.x...max(ztl.x, zbr.x)
-                    let zy = ztl.y...max(ztl.y, zbr.y)
-                    guard zx.count * zy.count <= 36 else { continue }
-                    for x in zx {
-                        for y in zy {
-                            if showTrails { TrailTileOverlay.prefetchTile(baseURL: baseURL, z: z, x: x, y: y) }
-                            if showRides  { RideTileOverlay.prefetchTile(baseURL: baseURL, z: z, x: x, y: y) }
-                        }
-                    }
-                }
-            }
-        }
-
-        func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
-            // Use default view for user location
-            if annotation is MKUserLocation {
-                return nil
-            }
-            return nil
+        @objc func handleMapTap(_ gesture: UITapGestureRecognizer) {
+            guard let mapView = gesture.view as? MLNMapView else { return }
+            let point = gesture.location(in: mapView)
+            let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
+            parent.onTrailTap?(coordinate)
         }
     }
 }
@@ -367,7 +336,7 @@ struct TileMapView: UIViewRepresentable {
 #Preview {
     TileMapView(
         region: .constant(MKCoordinateRegion(
-            center: NewLocationManager.shared.currentLocation?.coordinate ??  CLLocationCoordinate2D(latitude: 59.91, longitude: 10.75),
+            center: CLLocationCoordinate2D(latitude: 59.91, longitude: 10.75),
             span: MKCoordinateSpan(latitudeDelta: 0.1, longitudeDelta: 0.1)
         )),
         mapRegionUpdateId: UUID(),
@@ -375,6 +344,6 @@ struct TileMapView: UIViewRepresentable {
         onTrailTap: { coord in
             print("Tapped at: \(coord.latitude), \(coord.longitude)")
         },
-        userTrackingMode: .constant(.follow)
+        userTrackingMode: .constant(.none)
     )
 }

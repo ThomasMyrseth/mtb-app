@@ -8,7 +8,7 @@ struct EndRideView: View {
 
     @State private var rideTitle: String
     @State private var rideDescription = ""
-    @State private var isPublic = false
+    @State private var isPublic = true
     @State private var selectedImages: [PhotosPickerItem] = []
     @State private var loadedImages: [UIImage] = []
     @State private var isProcessing = false

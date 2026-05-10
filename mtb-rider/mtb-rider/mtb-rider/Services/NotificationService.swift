@@ -15,14 +15,12 @@ extension Notification.Name {
 /// Central cache manager that coordinates clearing all app caches
 enum CacheManager {
 
-    /// Clears all caches app-wide (tiles, API responses, etc.)
+    /// Clears all caches app-wide (API responses, etc.)
     static func invalidateAllCaches() {
-        // Clear tile caches
-        RideTileOverlay.invalidateCache()
-        TrailTileOverlay.invalidateCache()
-        // Clear all API response caches
+        // Clear API response caches
         APIService.shared.invalidateCache()
-        // Notify map views to reload their tile renderers
+        // MapLibre vector tiles are cached server-side; no client-side tile cache to clear.
+        // The server's MVT cache is invalidated automatically on ride/trail mutation.
         NotificationCenter.default.post(name: .invalidateAllCaches, object: nil)
 
         print("✅ All caches invalidated")

@@ -2,64 +2,94 @@
 //  feedMap.swift
 //  mtb-rider
 //
-//  Created by Thomas Myrseth on 23/10/2025.
-//
 
 import SwiftUI
-import MapKit
 import CoreLocation
+import MapLibre
 
-struct FeedMapView: View {
+struct FeedMapView: UIViewRepresentable {
     let rideData: [RideData]
 
-    var body: some View {
-        let segments = RideSegmentProcessor.getRideSegmentColor(rideData: rideData)
-        let bounds = calculateBounds(rideData: rideData)
-
-        Map(initialPosition: .region(bounds)) {
-            // Display colored polylines marking rideData (optimized - grouped by color)
-            ForEach(segments) { segment in
-                MapPolyline(coordinates: segment.coordinates)
-                    .stroke(segment.color, lineWidth: 3.0)
-            }
-        }
-        .mapStyle(.standard)
+    func makeUIView(context: Context) -> MLNMapView {
+        let isDark = UITraitCollection.current.userInterfaceStyle == .dark
+        let styleName = isDark ? "dark" : "liberty"
+        let mapView = MLNMapView(
+            frame: .zero,
+            styleURL: URL(string: "https://tiles.openfreemap.org/styles/\(styleName)")!
+        )
+        mapView.delegate = context.coordinator
+        mapView.attributionButton.isHidden = true
+        mapView.logoView.isHidden = true
+        mapView.showsUserLocation = true
+        return mapView
     }
 
-    private func calculateBounds(rideData: [RideData]) -> MKCoordinateRegion {
-        guard !rideData.isEmpty else {
-            return MKCoordinateRegion()
-        }
+    func updateUIView(_ mapView: MLNMapView, context: Context) {
+        guard mapView.style != nil else { return }
+        let coords = rideData.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+        context.coordinator.fitBounds(mapView: mapView, coords: coords)
+    }
 
-        var northLatitude: CLLocationDegrees = -90.0
-        var southLatitude: CLLocationDegrees = 90.0
-        var eastLongitude: CLLocationDegrees = -180.0
-        var westLongitude: CLLocationDegrees = 180.0
+    func makeCoordinator() -> Coordinator { Coordinator(rideData) }
 
-        for rideDataPoint in rideData {
-            let latitude = rideDataPoint.latitude
-            let longitude = rideDataPoint.longitude
+    class Coordinator: NSObject, MLNMapViewDelegate {
+        let rideData: [RideData]
+        init(_ rideData: [RideData]) { self.rideData = rideData }
 
-            if latitude > northLatitude {
-                northLatitude = latitude
-            }
-            if latitude < southLatitude {
-                southLatitude = latitude
-            }
+        func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
+            let segments = RideSegmentProcessor.getRideSegmentColor(rideData: rideData)
+            guard !segments.isEmpty else { return }
 
-            if longitude > eastLongitude {
-                eastLongitude = longitude
-            }
-            if longitude < westLongitude {
-                westLongitude = longitude
-            }
-        }
-
-        return MKCoordinateRegion(
-            coordinates: [
-                CLLocationCoordinate2D(latitude: northLatitude, longitude: eastLongitude),
-                CLLocationCoordinate2D(latitude: southLatitude, longitude: westLongitude)
+            // .gray is emitted when all speeds are equal (zero variance); cover it so the ride
+            // is still visible rather than showing a blank world-view map.
+            let zones: [(id: String, color: UIColor, match: Color)] = [
+                ("slow",   .systemRed,    .red),
+                ("medium", .systemYellow, .yellow),
+                ("fast",   .systemGreen,  .green),
+                ("gray",   .systemGray,   .gray),
             ]
-        )
+
+            for zone in zones {
+                let matching = segments.filter { $0.color == zone.match }
+                guard !matching.isEmpty else { continue }
+
+                // MLNPolyline requires ≥2 coords; skip degenerate segments from color transitions.
+                let polylines = matching.compactMap { seg -> MLNPolylineFeature? in
+                    guard seg.coordinates.count >= 2 else { return nil }
+                    return MLNPolylineFeature(coordinates: seg.coordinates, count: UInt(seg.coordinates.count))
+                }
+                guard !polylines.isEmpty else { continue }
+
+                let collection = MLNShapeCollectionFeature(shapes: polylines)
+                let source = MLNShapeSource(identifier: "ride-\(zone.id)", shape: collection, options: nil)
+                style.addSource(source)
+
+                let layer = MLNLineStyleLayer(identifier: "ride-line-\(zone.id)", source: source)
+                layer.lineColor = NSExpression(forConstantValue: zone.color)
+                layer.lineWidth = NSExpression(forConstantValue: 3.0)
+                layer.lineCap = NSExpression(forConstantValue: "round")
+                layer.lineJoin = NSExpression(forConstantValue: "round")
+                style.addLayer(layer)
+            }
+
+            // Compute bounds from raw rideData so fitBounds works regardless of speed variance.
+            let allCoords = rideData.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+            fitBounds(mapView: mapView, coords: allCoords)
+        }
+
+        func fitBounds(mapView: MLNMapView, coords: [CLLocationCoordinate2D]) {
+            guard !coords.isEmpty else { return }
+            let lats = coords.map(\.latitude), lngs = coords.map(\.longitude)
+            guard let minLat = lats.min(), let maxLat = lats.max(),
+                  let minLng = lngs.min(), let maxLng = lngs.max() else { return }
+            mapView.setVisibleCoordinateBounds(
+                MLNCoordinateBounds(
+                    sw: CLLocationCoordinate2D(latitude: minLat, longitude: minLng),
+                    ne: CLLocationCoordinate2D(latitude: maxLat, longitude: maxLng)
+                ),
+                edgePadding: UIEdgeInsets(top: 24, left: 24, bottom: 24, right: 24),
+                animated: false
+            )
+        }
     }
 }

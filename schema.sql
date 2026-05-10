@@ -913,7 +913,7 @@ $$;
 -- Name: get_all_trails_with_best_times(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_all_trails_with_best_times() RETURNS jsonb
+CREATE FUNCTION public.get_all_trails_with_best_times(lon float8, lat float8) RETURNS jsonb
     LANGUAGE sql
     AS $$
   SELECT COALESCE(
@@ -938,13 +938,19 @@ CREATE FUNCTION public.get_all_trails_with_best_times() RETURNS jsonb
     LEFT JOIN (
       SELECT
         rat.trail_id,
-        (EXTRACT(EPOCH FROM MIN(r.ended_at - r.started_at)) * 1000)::integer as best_time_ms
+        (EXTRACT(EPOCH FROM MIN(r.ended_at - r.started_at)) * 1000)::bigint as best_time_ms
       FROM rides_at_trails rat
       JOIN ride r ON rat.ride_id = r.id
       WHERE r.started_at IS NOT NULL
         AND r.ended_at IS NOT NULL
       GROUP BY rat.trail_id
     ) bt ON bt.trail_id = t.id
+     WHERE t.geom IS NOT NULL
+      AND ST_DWithin(
+        t.geom::geography,
+        ST_SetSRID(ST_MakePoint(lon, lat), 4326)::geography,
+        50000
+      )
     ORDER BY t.name
   ) trails_data;
 $$;
@@ -1735,30 +1741,42 @@ $$;
 CREATE FUNCTION public.get_rides_in_tile(tile_z integer, tile_x integer, tile_y integer) RETURNS TABLE(id text, user_id text, title text, distance smallint, started_at timestamp with time zone, geom_wkt text)
     LANGUAGE plpgsql
     AS $$
-  DECLARE
-    bbox geometry;
-    n FLOAT := (1 << tile_z);
-    lon_min FLOAT := tile_x / n * 360.0 - 180.0;
-    lon_max FLOAT := (tile_x + 1) / n * 360.0 - 180.0;
-    lat_max FLOAT := DEGREES(ATAN(SINH(PI() * (1 - 2.0 * tile_y / n))));
-    lat_min FLOAT := DEGREES(ATAN(SINH(PI() * (1 - 2.0 * (tile_y + 1) / n))));
-  BEGIN
-    bbox := ST_MakeEnvelope(lon_min, lat_min, lon_max, lat_max, 4326);
+DECLARE
+  bbox geometry;
+  n FLOAT := (1 << tile_z);
+  lon_min FLOAT := tile_x / n * 360.0 - 180.0;
+  lon_max FLOAT := (tile_x + 1) / n * 360.0 - 180.0;
+  lat_max FLOAT := DEGREES(ATAN(SINH(PI() * (1 - 2.0 * tile_y / n))));
+  lat_min FLOAT := DEGREES(ATAN(SINH(PI() * (1 - 2.0 * (tile_y + 1) / n))));
+BEGIN
+  bbox := ST_MakeEnvelope(lon_min, lat_min, lon_max, lat_max, 4326);
+
+  IF tile_z <= 11 THEN
     RETURN QUERY
     SELECT r.id::text, r.user_id::text, r.title, r.distance, r.started_at,
-      CASE
-        WHEN tile_z <= 11 THEN ST_AsText(r.geom_z10)
-        WHEN tile_z <= 14 THEN ST_AsText(r.geom_z14)
-        ELSE ST_AsText(r.geom)
-      END as geom_wkt
+           ST_AsText(r.geom_z10) AS geom_wkt
     FROM ride r
-    WHERE r.is_public = true AND r.geom IS NOT NULL
-      AND CASE
-        WHEN tile_z <= 11 THEN r.geom_z10 IS NOT NULL AND ST_Intersects(r.geom_z10, bbox)
-        WHEN tile_z <= 14 THEN r.geom_z14 IS NOT NULL AND ST_Intersects(r.geom_z14, bbox)
-        ELSE ST_Intersects(r.geom, bbox)
-      END;
-  END;
+    WHERE r.is_public = true
+      AND r.geom_z10 IS NOT NULL
+      AND ST_Intersects(r.geom_z10, bbox);
+  ELSIF tile_z <= 14 THEN
+    RETURN QUERY
+    SELECT r.id::text, r.user_id::text, r.title, r.distance, r.started_at,
+           ST_AsText(r.geom_z14) AS geom_wkt
+    FROM ride r
+    WHERE r.is_public = true
+      AND r.geom_z14 IS NOT NULL
+      AND ST_Intersects(r.geom_z14, bbox);
+  ELSE
+    RETURN QUERY
+    SELECT r.id::text, r.user_id::text, r.title, r.distance, r.started_at,
+           ST_AsText(r.geom) AS geom_wkt
+    FROM ride r
+    WHERE r.is_public = true
+      AND r.geom IS NOT NULL
+      AND ST_Intersects(r.geom, bbox);
+  END IF;
+END;
 $$;
 
 

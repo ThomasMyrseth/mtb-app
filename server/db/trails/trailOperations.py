@@ -623,12 +623,13 @@ class TrailOperations:
             return []
 
     @staticmethod
-    def getAllTrailIdsAndNames():
+    def getAllTrailIdsAndNames(lon: float, lat: float) -> List[Dict[str, Any]]:
         supabase = get_supabase()
         try:
-            res = supabase.rpc('get_all_trails_with_best_times').execute()
-            print(f"🔍 DEBUG: res.data type: {type(res.data)}")
-            print(f"🔍 DEBUG: res.data content (first 100 chars): {str(res.data)[:100]}")
+            res = supabase.rpc('get_all_trails_with_best_times', {
+                'lon': lon,
+                'lat': lat
+            }).execute()
 
             # When PostgreSQL RETURNS jsonb, Supabase returns the jsonb value directly in res.data
             # But since our function returns a single jsonb value (which is an array), we need to check the structure

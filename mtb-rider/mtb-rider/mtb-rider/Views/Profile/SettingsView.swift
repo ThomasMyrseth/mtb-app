@@ -105,6 +105,19 @@ struct SettingsView: View {
                     }) {
                         Label("Seed Pending Ride", systemImage: "flask.fill")
                     }
+                    
+                    Button(action: {
+                        Task {
+                            do {
+                                try await DataSeeder.shared.seedBikeparkRide()
+                            }
+                            catch {
+                                print("failed to seed bikepark mode ride")
+                            }
+                        }
+                    }) {
+                        Label("Seed bikepark ride", systemImage: "flask.fill")
+                    }
                 }
                 #endif
             }

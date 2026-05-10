@@ -1,6 +1,6 @@
 import Foundation
 import CoreLocation
-import CoreMotion
+internal import CoreMotion
 
 struct RideData: Codable, Identifiable, Equatable {
     let id: UUID

@@ -1,5 +1,5 @@
 {
-  "originHash" : "3b15c5f81cc662a3544ee3c8c5f10cf4f084df96aeb10cfa599d91f9dea0e963",
+  "originHash" : "9eabcce9a3eff6451b87ee2231fa4fe912b9c661dafbed53ef1585affe208eb2",
   "pins" : [
     {
       "identity" : "facebook-ios-sdk",
@@ -8,6 +8,24 @@
       "state" : {
         "revision" : "8c90832bf2302d9ecd0d23cb63b81f1fb9a36497",
         "version" : "18.0.3"
+      }
+    },
+    {
+      "identity" : "linesimplifier",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/andre0707/LineSimplifier.git",
+      "state" : {
+        "revision" : "30f8559497eeb5db9ad8a611990aa56e18b48d09",
+        "version" : "1.0.1"
+      }
+    },
+    {
+      "identity" : "maplibre-gl-native-distribution",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/maplibre/maplibre-gl-native-distribution",
+      "state" : {
+        "revision" : "be0696007ca8b350faa0e5968c0d6397d59db415",
+        "version" : "6.26.0"
       }
     },
     {

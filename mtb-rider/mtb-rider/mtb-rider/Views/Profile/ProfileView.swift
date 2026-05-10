@@ -75,40 +75,39 @@ struct ProfileView: View {
 
     var body: some View {
         NavigationView {
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    if !pendingRides.isEmpty {
-                        Button(action: {
-                            if let firstPending = pendingRides.first {
-                                selectedPendingRide = firstPending
-                            }
-                        }) {
-                            HStack {
-                                Image(systemName: "icloud.and.arrow.up")
-                                
-                                Text(isUploadingPending
-                                     ? "Uploading..."
-                                     : "You have \(pendingRides.count) pending ride\(pendingRides.count == 1 ? "" : "s"). Tap to upload.")
-                                    .fontWeight(.semibold)
-                                
-                                Spacer()
-                                
-                                if isUploadingPending {
-                                    ProgressView()
-                                        .tint(.white)
-                                }
-                            }
-                            .padding()
-                            .background(AppColors.warning)
-                            .foregroundColor(.white)
-                            .cornerRadius(12)
-                            .padding(.horizontal, Spacing.lg)
-                            .padding(.top, Spacing.md)
+            VStack(spacing: 0) {
+                if !pendingRides.isEmpty {
+                    Button(action: {
+                        if let firstPending = pendingRides.first {
+                            selectedPendingRide = firstPending
                         }
-                        .buttonStyle(.plain) // allows custom styling but still gives tap feedback
-                        .disabled(isUploadingPending)
+                    }) {
+                        HStack {
+                            Image(systemName: "icloud.and.arrow.up")
+
+                            Text(isUploadingPending
+                                 ? "Uploading..."
+                                 : "You have \(pendingRides.count) pending ride\(pendingRides.count == 1 ? "" : "s"). Tap to upload.")
+                                .fontWeight(.semibold)
+
+                            Spacer()
+
+                            if isUploadingPending {
+                                ProgressView()
+                                    .tint(.white)
+                            }
+                        }
+                        .padding()
+                        .background(AppColors.warning)
+                        .foregroundColor(.white)
+                        .cornerRadius(12)
+                        .padding(.horizontal, Spacing.lg)
+                        .padding(.top, Spacing.md)
                     }
-                    
+                }
+
+                ScrollView {
+                LazyVStack(spacing: 0) {
                     // Profile Header
                     if let user = authService.currentUser {
                         ProfileHeaderView(user: user)
@@ -162,6 +161,15 @@ struct ProfileView: View {
                         .frame(maxWidth: .infinity, minHeight: 400)
                     }
                 }
+                }
+                .refreshable {
+                    await viewModel.fetchRides(policy: .force)
+                    do {
+                        pendingRides = try await rideService.getPendingRides()
+                    } catch {
+                        print("Error getting pending rides: \(error)")
+                    }
+                }
             }
             .navigationTitle("Profile")
             .navigationBarTitleDisplayMode(.large)
@@ -170,14 +178,6 @@ struct ProfileView: View {
                     Button("Settings") {
                         showingSettings = true
                     }
-                }
-            }
-            .refreshable {
-                await viewModel.fetchRides(policy: .force)
-                do {
-                    pendingRides = try await rideService.getPendingRides()
-                } catch {
-                    print("Error getting pending rides: \(error)")
                 }
             }
             .task {

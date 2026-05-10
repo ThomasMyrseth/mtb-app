@@ -8,7 +8,7 @@
 import MapKit
 import SwiftUI
 import Combine
-import CoreMotion
+internal import CoreMotion
 
 class NewLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     static let shared = NewLocationManager()
