@@ -468,7 +468,8 @@ class APIService: ObservableObject {
         let rideJsonData = try encoder.encode(ride)
         var formFields: [String: String] = [:]
         formFields["ride"] = String(data: rideJsonData, encoding: .utf8) ?? ""
-        let sampledRideData = GPSDownsampler.downsample(rideData)
+        //let sampledRideData = GPSDownsampler.downsample(rideData)
+        let sampledRideData = rideData
         print("📍 Downsampled ride data: \(rideData.count) → \(sampledRideData.count) points")
         let rideDataJsonData = try encoder.encode(sampledRideData)
         formFields["rideData"] = String(data: rideDataJsonData, encoding: .utf8) ?? ""
@@ -507,7 +508,8 @@ class APIService: ObservableObject {
         let rideJsonData = try encoder.encode(ride)
         var formFields: [String: String] = [:]
         formFields["ride"] = String(data: rideJsonData, encoding: .utf8) ?? ""
-        let sampledRideData = GPSDownsampler.downsample(rideData)
+        //let sampledRideData = GPSDownsampler.downsample(rideData)
+        let sampledRideData = rideData
         print("📍 Downsampled ride data: \(rideData.count) → \(sampledRideData.count) points")
         let rideDataJsonData = try encoder.encode(sampledRideData)
         formFields["rideData"] = String(data: rideDataJsonData, encoding: .utf8) ?? ""

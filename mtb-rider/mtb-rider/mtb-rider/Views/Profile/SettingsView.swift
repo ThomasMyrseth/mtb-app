@@ -118,6 +118,18 @@ struct SettingsView: View {
                     }) {
                         Label("Seed bikepark ride", systemImage: "flask.fill")
                     }
+
+                    Button(action: {
+                        Task {
+                            do {
+                                try await DataSeeder.shared.seedFullBikeparkDay()
+                            } catch {
+                                print("❌ Failed to seed full bikepark day: \(error)")
+                            }
+                        }
+                    }) {
+                        Label("Seed full bikepark day", systemImage: "mountain.2.fill")
+                    }
                 }
                 #endif
             }

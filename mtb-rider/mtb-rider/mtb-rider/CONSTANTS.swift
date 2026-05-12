@@ -8,7 +8,7 @@
  /// https://mtb-rider-server-165012395286.europe-north1.run.app
 public enum Constants {
     #if DEBUG
-    public static let BASEURL = "http://172.21.220.57:8080"
+    public static let BASEURL = "http://172.20.10.4:8080"
     #else
     public static let BASEURL = "https://mtb-rider-server-165012395286.europe-north1.run.app"
     #endif

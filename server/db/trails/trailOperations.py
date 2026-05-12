@@ -651,39 +651,6 @@ class TrailOperations:
             return []
 
     @staticmethod
-    def get_trails_in_tile(z: int, x: int, y: int) -> List[Dict[str, Any]]:
-        """
-        Get trails that intersect with a tile's bounding box.
-        Uses the PostGIS function get_trails_in_tile.
-
-        Args:
-            z: Tile zoom level
-            x: Tile X coordinate
-            y: Tile Y coordinate
-
-        Returns:
-            List of trails with geometry in WKT format
-        """
-        supabase = get_supabase()
-        try:
-            result = supabase.rpc('get_trails_in_tile', {
-                'tile_z': z,
-                'tile_x': x,
-                'tile_y': y
-            }).execute()
-
-            return result.data if result.data else []
-
-        except Exception as e:
-            import logging
-            import traceback
-            logging.error(f"[trailOperations.py] Error details: {e}", exc_info=True)
-            print(f"🔴 [trailOperations.py] CRITICAL ERROR:")
-            traceback.print_exc()
-            print(f"Error getting trails in tile z={z}, x={x}, y={y}: {e}")
-            return []
-
-    @staticmethod
     def get_trail_at_point(lat: float, lng: float, tolerance_meters: float = 50.0) -> Optional[Dict[str, Any]]:
         """
         Get the nearest trail to a point within a tolerance.

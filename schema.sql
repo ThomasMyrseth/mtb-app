@@ -1734,50 +1734,6 @@ $$;
 
 
 --
--- TOC entry 1246 (class 1255 OID 420239)
--- Name: get_rides_in_tile(integer, integer, integer); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.get_rides_in_tile(tile_z integer, tile_x integer, tile_y integer) RETURNS TABLE(id text, user_id text, title text, distance smallint, started_at timestamp with time zone, geom_wkt text)
-    LANGUAGE plpgsql
-    AS $$
-DECLARE
-  bbox geometry;
-  n FLOAT := (1 << tile_z);
-  lon_min FLOAT := tile_x / n * 360.0 - 180.0;
-  lon_max FLOAT := (tile_x + 1) / n * 360.0 - 180.0;
-  lat_max FLOAT := DEGREES(ATAN(SINH(PI() * (1 - 2.0 * tile_y / n))));
-  lat_min FLOAT := DEGREES(ATAN(SINH(PI() * (1 - 2.0 * (tile_y + 1) / n))));
-BEGIN
-  bbox := ST_MakeEnvelope(lon_min, lat_min, lon_max, lat_max, 4326);
-
-  IF tile_z <= 11 THEN
-    RETURN QUERY
-    SELECT r.id::text, r.user_id::text, r.title, r.distance, r.started_at,
-           ST_AsText(r.geom_z10) AS geom_wkt
-    FROM ride r
-    WHERE r.is_public = true
-      AND r.geom_z10 IS NOT NULL
-      AND ST_Intersects(r.geom_z10, bbox);
-  ELSIF tile_z <= 14 THEN
-    RETURN QUERY
-    SELECT r.id::text, r.user_id::text, r.title, r.distance, r.started_at,
-           ST_AsText(r.geom_z14) AS geom_wkt
-    FROM ride r
-    WHERE r.is_public = true
-      AND r.geom_z14 IS NOT NULL
-      AND ST_Intersects(r.geom_z14, bbox);
-  ELSE
-    RETURN QUERY
-    SELECT r.id::text, r.user_id::text, r.title, r.distance, r.started_at,
-           ST_AsText(r.geom) AS geom_wkt
-    FROM ride r
-    WHERE r.is_public = true
-      AND r.geom IS NOT NULL
-      AND ST_Intersects(r.geom, bbox);
-  END IF;
-END;
-$$;
 
 
 --
@@ -2112,50 +2068,6 @@ BEGIN
 END;
 $$;
 
-
---
--- TOC entry 1182 (class 1255 OID 995851)
--- Name: get_trails_in_tile(integer, integer, integer); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.get_trails_in_tile(tile_z integer, tile_x integer, tile_y integer) RETURNS TABLE(id uuid, name text, style text, coordinates jsonb, geom_wkt text)
-    LANGUAGE plpgsql
-    AS $$
-DECLARE
-  bbox geometry;
-  n FLOAT := (1 << tile_z);
-  lon_min FLOAT := tile_x / n * 360.0 - 180.0;
-  lon_max FLOAT := (tile_x + 1) / n * 360.0 - 180.0;
-  lat_max FLOAT := DEGREES(ATAN(SINH(PI() * (1 - 2.0 * tile_y / n))));
-  lat_min FLOAT := DEGREES(ATAN(SINH(PI() * (1 - 2.0 * (tile_y + 1) / n))));
-BEGIN
-  bbox := ST_MakeEnvelope(lon_min, lat_min, lon_max, lat_max, 4326);
-
-  IF tile_z <= 11 THEN
-    RETURN QUERY
-    SELECT t.id, t.name, t.style, t.coordinates,
-           ST_AsText(t.geom_z10) AS geom_wkt
-    FROM trails t
-    WHERE t.geom_z10 IS NOT NULL
-      AND ST_Intersects(t.geom_z10, bbox);
-  ELSIF tile_z <= 14 THEN
-    RETURN QUERY
-    SELECT t.id, t.name, t.style, t.coordinates,
-           ST_AsText(t.geom_z14) AS geom_wkt
-    FROM trails t
-    WHERE t.geom_z14 IS NOT NULL
-      AND ST_Intersects(t.geom_z14, bbox);
-  ELSE
-    -- z15+: use full geometry; simplified geom_z14 has gaps too large
-    -- for the small tile areas at close zoom (~150-300m per tile)
-    RETURN QUERY
-    SELECT t.id, t.name, t.style, t.coordinates,
-           ST_AsText(t.geom) AS geom_wkt
-    FROM trails t
-    WHERE t.geom IS NOT NULL
-      AND ST_Intersects(t.geom, bbox);
-  END IF;
-END;$$;
 
 
 --
