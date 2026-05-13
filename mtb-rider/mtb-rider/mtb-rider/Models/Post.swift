@@ -3,7 +3,7 @@ import Foundation
 struct Post: Codable, Identifiable {
     var id: String { ride.id }
     let ride: Ride
-    let rideData: [RideData]
+    let rideData: [SimplifiedRidePoint]
     let trails: [Trail]
     let totalLikes: Int
     let user: User
@@ -23,7 +23,7 @@ struct Post: Codable, Identifiable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         
         ride = try container.decode(Ride.self, forKey: .ride)
-        rideData = try container.decode([RideData].self, forKey: .rideData)
+        rideData = try container.decodeIfPresent([SimplifiedRidePoint].self, forKey: .rideData) ?? []
         trails = try container.decodeIfPresent([Trail].self, forKey: .trails) ?? []
         totalLikes = try container.decode(Int.self, forKey: .totalLikes)
         user = try container.decode(User.self, forKey: .user)
@@ -32,7 +32,7 @@ struct Post: Codable, Identifiable {
 
     init(id: String = UUID().uuidString,
          ride: Ride,
-         rideData: [RideData] = [],
+         rideData: [SimplifiedRidePoint] = [],
          trails: [Trail] = [],
          totalLikes: Int = 0,
          user: User,
@@ -70,7 +70,7 @@ extension Post {
 
     static let sample = Post(
         ride: Ride.sample,
-        rideData: [RideData.sample],
+        rideData: [],
         trails: [Trail.sample],
         totalLikes: 24,
         user: User.sample

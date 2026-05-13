@@ -15,6 +15,7 @@ struct RideUploadContext {
     let description: String
     let isPublic: Bool
     let imageUris: [String]
+    let uploadedImageUrls: [String]
     let ride: Ride
     let rideData: [RideData]
     let unmappedLaps: [UnmappedLap]
@@ -200,7 +201,7 @@ class RideService: ObservableObject {
                 
                 await self.updateWidgetData()
                 return post.trails
-            case .noTrailsDetected(let response):
+            case .noTrailsDetected(let response, let imageUrls):
                 print("⚠️ No trails detected - keeping ride data for trail creation")
                 // Keep currentRide intact and throw error with context
                 let context = RideUploadContext(
@@ -208,6 +209,7 @@ class RideService: ObservableObject {
                     description: description,
                     isPublic: isPublic,
                     imageUris: imageUris,
+                    uploadedImageUrls: imageUrls,
                     ride: ride,
                     rideData: rideData,
                     unmappedLaps: response?.unmapped_laps ?? [],
@@ -268,7 +270,7 @@ class RideService: ObservableObject {
                     ride.synced = true
                     try await databaseService.updateRide(ride)
                     print("✅ Pending ride uploaded successfully")
-                case .noTrailsDetected(_):
+                case .noTrailsDetected(_, _):
                     print("⚠️ No trails detected on pending ride")
                 }
             } catch {

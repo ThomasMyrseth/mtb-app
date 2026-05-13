@@ -75,7 +75,38 @@ from db.rides.uploadRides import uploadRide
 from db.trails.trailOperations import TrailOperations
 from datetime import datetime
 from db.user.getUser import getUser
-import json
+from db.createClient import get_supabase
+from db.downsample import simplify_for_storage
+
+
+@ride.route('/upload-images', methods=['POST'])
+@requireSupabaseAuth
+def uploadRideImagesRoute():
+    from time import time as _time
+    user_id = request.uid
+    ride_id = request.form.get('ride_id')
+    if not ride_id:
+        return jsonify({"msg": "Missing ride_id"}), 400
+
+    supabase = get_supabase()
+    image_urls = []
+    try:
+        for file in request.files.getlist('files'):
+            file_name = file.filename or f"image_{int(_time())}"
+            storage_path = f"{user_id}/{ride_id}/{file_name}"
+            supabase.storage.from_("ride-images").upload(
+                path=storage_path,
+                file=file.read(),
+                file_options={"content-type": file.content_type or "image/jpeg"}
+            )
+            image_urls.append(supabase.storage.from_("ride-images").get_public_url(storage_path))
+    except Exception as e:
+        logging.error(f"Error uploading ride images: {e}")
+        return jsonify({"msg": "Error uploading images", "error": str(e)}), 500
+
+    return jsonify({"imageUrls": image_urls}), 200
+
+
 @ride.route('/sync', methods=['POST'])
 @requireSupabaseAuth
 def syncRidesRoute():
@@ -83,50 +114,31 @@ def syncRidesRoute():
     print(f"---SYNC RIDES FOR USER {userId}---")
 
     if not userId:
-        print("missing user id")
         return jsonify({"msg": "Missing userId"}), 400
 
     try:
-        # Extract individual form fields (NEW FORMAT)
-        ride_json_str = request.form.get("ride")
-        ride_data_json_str = request.form.get("rideData")
-        dont_ask_to_upload_new_trail = request.form.get("dontAskToUploadNewTrail", "false").lower() == "true"
-        
+        data = request.get_json()
+        if not data:
+            return jsonify({"msg": "Missing JSON body"}), 400
 
-        # Validate required fields
-        if not ride_json_str:
-            print("❌ Missing ride data")
+        ride       = data.get("ride", {})
+        ride_data  = data.get("rideData", [])
+        image_urls = data.get("imageUrls", [])
+        dont_ask_to_upload_new_trail = data.get("dontAskToUploadNewTrail", False)
+
+        if not ride:
             return jsonify({"msg": "Missing ride data"}), 400
-            
-        if not ride_data_json_str:
-            print("❌ Missing ride data")
-            return jsonify({"msg": "Missing ride data"}), 400
+        if not ride_data:
+            return jsonify({"msg": "Missing rideData"}), 400
 
-        # Parse JSON strings
-        try:
-            ride = json.loads(ride_json_str)
-            ride_data = json.loads(ride_data_json_str)
-        except json.JSONDecodeError as e:
-            print(f"❌ JSON parsing error: {e}")
-            return jsonify({"msg": "Invalid JSON data", "error": str(e)}), 400
-
-        # Extract files
-        uploaded_files = request.files.getlist("files")  # list of FileStorage objects
-        print(f"Uploaded files: {uploaded_files}")
-      
-        # Group coordinates by lap
+        # Group coordinates by lap for trail detection
         laps_coordinates = {}
         for rd in ride_data:
             lng = rd.get("longitude")
             lat = rd.get("latitude")
-            lap = rd.get("lap", 1)
-            if lap is None:
-                lap = 1
-                
+            lap = rd.get("lap") or 1
             if lng is not None and lat is not None:
-                if lap not in laps_coordinates:
-                    laps_coordinates[lap] = []
-                laps_coordinates[lap].append([lng, lat])
+                laps_coordinates.setdefault(lap, []).append([lng, lat])
 
         unmapped_laps = []
         all_detected_trails = []
@@ -134,46 +146,43 @@ def syncRidesRoute():
             if len(coords) < 2:
                 continue
             trails = TrailDetectionService.detect_trails_for_ride(coords)
-            if len(trails) > 0:
+            if trails:
                 all_detected_trails.extend(trails)
             else:
-                unmapped_laps.append({
-                    "lap": lap,
-                    "coordinates": coords
-                })
+                unmapped_laps.append({"lap": lap, "coordinates": coords})
+
         trail_ids = [trail["trail"]["id"] for trail in all_detected_trails]
-        
-        if len(unmapped_laps) > 0 and not dont_ask_to_upload_new_trail:
+
+        if unmapped_laps and not dont_ask_to_upload_new_trail:
             return jsonify({
                 "message": "Some laps are in uncharted territory, please specify new trails",
                 "unmapped_laps": unmapped_laps,
                 "detected_trail_ids": trail_ids
             }), 300
-        
-        image_urls = uploadRide(userId, ride, ride_data, uploaded_files, trail_ids)
-        invalidate_ride_tile_cache()  # new ride means tiles need re-rendering
+
+        uploadRide(userId, ride, ride_data, image_urls, trail_ids)
+        invalidate_ride_tile_cache()
 
         try:
             user = getUser(userId)
         except Exception as e:
             logging.error(f"Failed to fetch user data for userId {userId}: {e}")
             return jsonify({"msg": "Ride uploaded but failed to fetch user data", "error": str(e)}), 500
-        
+
         from services.notificationService import notify_new_ride
         notify_new_ride(userId, ride.get("id") if isinstance(ride, dict) else None)
 
-        # Add uploaded image URLs to the ride dict using the key the Swift client expects
         ride["imageUrls"] = image_urls
 
         return jsonify({
             "ride": ride,
-            "ride_data": ride_data,
+            "ride_data": simplify_for_storage(ride_data),
             "trails": [trail["trail"] for trail in all_detected_trails],
             "total_likes": 0,
             "user": user,
             "comments": []
         }), 200
-            
+
     except Exception as e:
         logging.error(f"Error syncing rides for user {userId}: {e}")
         return jsonify({"msg": "Error syncing rides", "error": str(e)}), 500

@@ -5,6 +5,7 @@ from db.createClient import get_supabase
 from typing import List, Dict, Any, Optional
 import json
 from shapely.geometry import LineString
+from db.downsample import downsample_coords
 
 class TrailOperations:
     """Database operations for trail management"""
@@ -582,8 +583,8 @@ class TrailOperations:
             return TrailOperations.get_all_trails(limit=1000)
 
     @staticmethod
-    def get_ridden_trails(ride_coordinates: List[List[float]], 
-                          min_coverage: float = 0.5, 
+    def get_ridden_trails(ride_coordinates: List[List[float]],
+                          min_coverage: float = 0.5,
                           match_tolerance_meters: int = 20
                         ) -> List[Dict[str, Any]]:
         """
@@ -600,8 +601,10 @@ class TrailOperations:
         """
         supabase = get_supabase()
         try:
-            # Convert coordinates to GeoJSON LineString format for PostGIS
-            line = LineString(ride_coordinates)
+            # Downsample before building WKT — PostgREST has a ~1 MB body limit
+            sampled = downsample_coords(ride_coordinates)
+            print(f"Trail detection GPS: {len(ride_coordinates)} → {len(sampled)} points")
+            line = LineString(sampled)
             wkt = line.wkt
    
             # Call the get_ridden_trails SQL function via RPC

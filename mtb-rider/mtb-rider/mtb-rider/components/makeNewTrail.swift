@@ -202,7 +202,7 @@ struct MakeNewTrailPublicView: View {
                 title: context.title,
                 description: context.description,
                 isPublic: context.isPublic,
-                imageUris: context.imageUris,
+                imageUrls: context.uploadedImageUrls,
                 ride: context.ride,
                 rideData: context.rideData,
                 newTrails: newTrails,
@@ -272,7 +272,7 @@ struct LapDetailsFormView: View {
                     .background(Color(.secondarySystemBackground))
                     .cornerRadius(8)
                     .padding(.horizontal)
-                    .padding(.top)
+                    .padding(.vertical)
             }
 
             Form {
@@ -378,6 +378,7 @@ func uploadRideWithoutTrail(context: RideUploadContext) async {
             description: context.description,
             isPublic: context.isPublic,
             imageUris: context.imageUris,
+            preUploadedImageUrls: context.uploadedImageUrls,
             ride: context.ride,
             rideData: context.rideData,
             dontAskToUploadNewTrail: true

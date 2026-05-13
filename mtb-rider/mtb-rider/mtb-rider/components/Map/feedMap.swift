@@ -8,7 +8,7 @@ import CoreLocation
 import MapLibre
 
 struct FeedMapView: UIViewRepresentable {
-    let rideData: [RideData]
+    let rideData: [SimplifiedRidePoint]
 
     func makeUIView(context: Context) -> MLNMapView {
         let isDark = UITraitCollection.current.userInterfaceStyle == .dark
@@ -33,8 +33,8 @@ struct FeedMapView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(rideData) }
 
     class Coordinator: NSObject, MLNMapViewDelegate {
-        let rideData: [RideData]
-        init(_ rideData: [RideData]) { self.rideData = rideData }
+        let rideData: [SimplifiedRidePoint]
+        init(_ rideData: [SimplifiedRidePoint]) { self.rideData = rideData }
 
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
             let segments = RideSegmentProcessor.getRideSegmentColor(rideData: rideData)

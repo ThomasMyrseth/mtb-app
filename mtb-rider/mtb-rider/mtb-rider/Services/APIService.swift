@@ -439,41 +439,32 @@ class APIService: ObservableObject {
 
     // MARK: - Ride Methods
 
-    struct RideUpload: Codable {
-        let title :String
-        let description :String
-        let isPublic :Bool
-        let ride: Ride
-        let rideData: [RideData]
-        let newTrail: Trail? // optional, if you need it
-    }
-
     enum UploadRideResult {
         case success(Post)
-        case noTrailsDetected(response: UnmappedTrailsResponse?)
+        case noTrailsDetected(response: UnmappedTrailsResponse?, imageUrls: [String])
     }
 
-    func uploadRide(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrail: Trail? = nil, dontAskToUploadNewTrail :Bool = false) async throws -> UploadRideResult {
-        let endpoint = "/ride/sync"
+    private struct RideSyncBody: Encodable {
+        let ride: Ride
+        let rideData: [RideData]
+        let imageUrls: [String]
+        let dontAskToUploadNewTrail: Bool
+    }
 
-        // Create the payload structure that matches what the server expects
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
+    private struct TrailSyncBody: Encodable {
+        let ride: Ride
+        let rideData: [RideData]
+        let trails: [Trail]
+        let detectedTrailIds: [String]
+        let imageUrls: [String]
+    }
 
-        //add descriptive data to Ride directly
-        var ride = ride
-        ride.title = title
-        ride.description = description
-        ride.isPublic = isPublic
-        let rideJsonData = try encoder.encode(ride)
-        var formFields: [String: String] = [:]
-        formFields["ride"] = String(data: rideJsonData, encoding: .utf8) ?? ""
-        //let sampledRideData = GPSDownsampler.downsample(rideData)
-        let sampledRideData = rideData
-        print("📍 Downsampled ride data: \(rideData.count) → \(sampledRideData.count) points")
-        let rideDataJsonData = try encoder.encode(sampledRideData)
-        formFields["rideData"] = String(data: rideDataJsonData, encoding: .utf8) ?? ""
-        formFields["dontAskToUploadNewTrail"] = String(dontAskToUploadNewTrail)
+    private struct ImageUploadResponse: Codable {
+        let imageUrls: [String]
+    }
+
+    private func uploadRideImages(imageUris: [String], rideId: String) async throws -> [String] {
+        guard !imageUris.isEmpty else { return [] }
         let imageFileURLs: [URL] = imageUris.compactMap { uri in
             let url = uri.hasPrefix("file://") ? URL(string: uri) : URL(fileURLWithPath: uri)
             guard let url, FileManager.default.fileExists(atPath: url.path) else {
@@ -482,60 +473,81 @@ class APIService: ObservableObject {
             }
             return url
         }
+        guard !imageFileURLs.isEmpty else { return [] }
+        let result: ImageUploadResponse = try await makeMultipartRequest(
+            endpoint: "/ride/upload-images",
+            method: .POST,
+            formFields: ["ride_id": rideId],
+            files: ["files": imageFileURLs],
+            responseType: ImageUploadResponse.self
+        )
+        return result.imageUrls
+    }
+
+    func uploadRide(title: String, description: String, isPublic: Bool, imageUris: [String], preUploadedImageUrls: [String]? = nil, ride: Ride, rideData: [RideData], newTrail: Trail? = nil, dontAskToUploadNewTrail: Bool = false) async throws -> UploadRideResult {
+        var ride = ride
+        ride.title = title
+        ride.description = description
+        ride.isPublic = isPublic
+
+        let sampledRideData = MultiChannelDownsampler.downsample(rideData)
+        print("📍 Downsampled ride data: \(rideData.count) → \(sampledRideData.count) points")
+
+        let imageUrls: [String]
+        if let pre = preUploadedImageUrls {
+            imageUrls = pre
+        } else {
+            imageUrls = try await uploadRideImages(imageUris: imageUris, rideId: ride.id)
+        }
+
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let body = try encoder.encode(RideSyncBody(
+            ride: ride,
+            rideData: sampledRideData,
+            imageUrls: imageUrls,
+            dontAskToUploadNewTrail: dontAskToUploadNewTrail
+        ))
+
         do {
-            let result = try await makeMultipartRequest(
-                endpoint: endpoint,
+            let post: Post = try await makeRequest(
+                endpoint: "/ride/sync",
                 method: .POST,
-                formFields: formFields,
-                files: ["files": imageFileURLs],
+                body: body,
                 responseType: Post.self
             )
-            return .success(result)
+            return .success(post)
         } catch APIError.askUserToMakeNewTrail(let response) {
             print("⚠️ No trails detected for this ride")
-            return .noTrailsDetected(response: response)
+            return .noTrailsDetected(response: response, imageUrls: imageUrls)
         }
     }
 
-    
-    func uploadRideWithNewTrails(title: String, description: String, isPublic: Bool, imageUris: [String], ride: Ride, rideData: [RideData], newTrails: [Trail], detectedTrailIds: [String]? = nil) async throws -> Post {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
+    func uploadRideWithNewTrails(title: String, description: String, isPublic: Bool, imageUrls: [String], ride: Ride, rideData: [RideData], newTrails: [Trail], detectedTrailIds: [String]? = nil) async throws -> Post {
         var ride = ride
         ride.title = title
         ride.description = description
         ride.isPublic = isPublic
-        let rideJsonData = try encoder.encode(ride)
-        var formFields: [String: String] = [:]
-        formFields["ride"] = String(data: rideJsonData, encoding: .utf8) ?? ""
-        //let sampledRideData = GPSDownsampler.downsample(rideData)
-        let sampledRideData = rideData
+
+        let sampledRideData = MultiChannelDownsampler.downsample(rideData)
         print("📍 Downsampled ride data: \(rideData.count) → \(sampledRideData.count) points")
-        let rideDataJsonData = try encoder.encode(sampledRideData)
-        formFields["rideData"] = String(data: rideDataJsonData, encoding: .utf8) ?? ""
-        let trailJsonData = try encoder.encode(newTrails)
-        formFields["trails"] = String(data: trailJsonData, encoding: .utf8) ?? ""
-        if let detectedTrailIds = detectedTrailIds, !detectedTrailIds.isEmpty {
-            if let detectedJsonData = try? encoder.encode(detectedTrailIds) {
-                formFields["detected_trail_ids"] = String(data: detectedJsonData, encoding: .utf8) ?? ""
-            }
-        }
-        let imageFileURLs: [URL] = imageUris.compactMap { uri in
-            let url = uri.hasPrefix("file://") ? URL(string: uri) : URL(fileURLWithPath: uri)
-            guard let url, FileManager.default.fileExists(atPath: url.path) else {
-                print("⚠️ Image file not found: \(uri)")
-                return nil
-            }
-            return url
-        }
-        let result = try await makeMultipartRequest(
+
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let body = try encoder.encode(TrailSyncBody(
+            ride: ride,
+            rideData: sampledRideData,
+            trails: newTrails,
+            detectedTrailIds: detectedTrailIds ?? [],
+            imageUrls: imageUrls
+        ))
+
+        return try await makeRequest(
             endpoint: "/trails/",
             method: .POST,
-            formFields: formFields,
-            files: ["files": imageFileURLs],
+            body: body,
             responseType: Post.self
         )
-        return result
     }
     
     func fetchNearbyRides(latitude: Double, longitude: Double, radius: Double = 10000, policy: CachePolicy = .cached) async throws -> [NearbyRidesResponse] {

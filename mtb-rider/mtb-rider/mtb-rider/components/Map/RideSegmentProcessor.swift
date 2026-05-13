@@ -18,8 +18,8 @@ struct RideSegment: Identifiable {
 /// Processes ride data into colored segments for map rendering
 enum RideSegmentProcessor {
 
-    /// Process an array of RideData into colored segments based on speed
-    static func getRideSegmentColor(rideData: [RideData]) -> [RideSegment] {
+    /// Process an array of SimplifiedRidePoint into colored segments based on speed
+    static func getRideSegmentColor(rideData: [SimplifiedRidePoint]) -> [RideSegment] {
         guard rideData.count > 1 else { return [] }
 
         // Extract speeds for min/max calculation

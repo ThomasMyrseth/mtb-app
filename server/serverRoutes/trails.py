@@ -21,8 +21,6 @@ except ImportError:
     PIL_AVAILABLE = False
     print("Warning: Pillow not installed, tile rendering will be unavailable")
 
-import json
-
 trails = Blueprint('trails', __name__, url_prefix='/trails')
 
 # Server-side tile cache: avoids hitting the DB on every request.
@@ -221,9 +219,9 @@ def get_nearby_trail_names():
 def create_trail():
     user_id = request.uid
     try:
-        if request.content_type and 'multipart/form-data' in request.content_type:
+        data = request.get_json(silent=True)
+        if data and 'trails' in data:
             return create_trail_with_ride(user_id)
-        data = request.get_json()
         for field in ['name', 'coordinates']:
             if not data.get(field):
                 print(f"❌ Missing required field: {field}")
@@ -269,38 +267,29 @@ def create_trail():
 
 from db.rides.uploadRides import uploadRide
 from db.user.getUser import getUser
-import json
 def create_trail_with_ride(user_id):
     """
-    Handle multipart form data with trail(s), ride, rideData, and images
+    Accepts a JSON body with trail(s), ride, rideData, and pre-uploaded imageUrls.
+    Images must be uploaded first via POST /ride/upload-images.
     """
     try:
-        trails_json_str = request.form.get("trails", "[]")
-        ride_json_str = request.form.get("ride", "{}")
-        ride_data_json_str = request.form.get("rideData", "[]")
-        detected_trail_ids_str = request.form.get("detected_trail_ids", "[]")
+        data = request.get_json()
+        if not data:
+            return jsonify({"msg": "Missing JSON body"}), 400
 
-        if not trails_json_str:
-            print("❌ Missing trail data")
+        trails_data        = data.get("trails", [])
+        ride               = data.get("ride", {})
+        ride_data          = data.get("rideData", [])
+        detected_trail_ids = data.get("detectedTrailIds", [])
+        image_urls         = data.get("imageUrls", [])
+
+        if not trails_data:
             return jsonify({"msg": "Missing trail data"}), 400
-        if not ride_json_str:
-            print("❌ Missing ride data")
+        if not ride:
             return jsonify({"msg": "Missing ride data"}), 400
-        if not ride_data_json_str:
-            print("❌ Missing ride data points")
+        if not ride_data:
             return jsonify({"msg": "Missing ride data points"}), 400
 
-        try:
-            trails_data = json.loads(trails_json_str)    
-            ride = json.loads(ride_json_str)
-            ride_data = json.loads(ride_data_json_str)
-            detected_trail_ids = []
-            detected_trail_ids = json.loads(detected_trail_ids_str)
-        except json.JSONDecodeError as e:
-            print(f"❌ JSON parsing error: {e}")
-            return jsonify({"msg": "Invalid JSON data", "error": str(e)}), 400
-
-        uploaded_files = request.files.getlist("files")
         created_trails = []
         created_trail_ids = []
         for trail_data in trails_data:
@@ -324,7 +313,7 @@ def create_trail_with_ride(user_id):
             return jsonify({"msg": "Failed to create any valid trails"}), 500
 
         all_trail_ids = created_trail_ids + detected_trail_ids
-        image_urls = uploadRide(user_id, ride, ride_data, uploaded_files, all_trail_ids)
+        uploadRide(user_id, ride, ride_data, image_urls, all_trail_ids)
 
         try:
             user = getUser(user_id)

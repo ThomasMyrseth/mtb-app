@@ -35,18 +35,18 @@ enum ChartDisplayMode: String, CaseIterable, Identifiable {
 }
 
 struct RideChart: View {
-    let rideData: [RideData]
+    let rideData: [SimplifiedRidePoint]
     let speedData: [SpeedDataPoint]
     let altitudeData: [AltitudeDataPoint]
     let heartRateData: [HeartRateDataPoint]
     @State private var displayMode: ChartDisplayMode = .all
-    
+
     @AppStorage("unitSystem") private var unitSystemStr: String = UnitSystem.metric.rawValue
     private var unitSystem: UnitSystem {
         UnitSystem(rawValue: unitSystemStr) ?? .metric
     }
-    
-    init(rideData: [RideData]) {
+
+    init(rideData: [SimplifiedRidePoint]) {
         self.rideData = rideData
         let data = convertRideIntoChartData(rideData: rideData)
         self.speedData = data.0
@@ -61,9 +61,7 @@ struct RideChart: View {
     }
         
     var body: some View {
-        let startTime = rideData
-            .map { $0.timestamp }
-            .min() ?? Date()
+        let startTime = rideData.map { $0.timestamp }.min() ?? Date()
             
         let altitudeLabel = "Altitude (\(UnitConverter.elevationUnitLabel(system: unitSystem)))"
         let speedLabel = "Speed (\(UnitConverter.speedUnitLabel(system: unitSystem)))"
@@ -159,42 +157,22 @@ struct RideChart: View {
 }
 
 
-func convertRideIntoChartData(rideData: [RideData]) -> ([SpeedDataPoint], [AltitudeDataPoint], [HeartRateDataPoint]) {
+func convertRideIntoChartData(rideData: [SimplifiedRidePoint]) -> ([SpeedDataPoint], [AltitudeDataPoint], [HeartRateDataPoint]) {
+    var speedPoints: [SpeedDataPoint] = []
+    var altitudePoints: [AltitudeDataPoint] = []
+    var heartRatePoints: [HeartRateDataPoint] = []
 
-    
-    var speedPoints :[SpeedDataPoint] = []
-    var altitudePoints :[AltitudeDataPoint] = []
-    var heartRatePoints :[HeartRateDataPoint] = []
-    
-    for rd in rideData {
-        
-        guard rd.speed >= 0 else { print("recieved negative speed"); continue }
-        
-        let speedDataPoint = SpeedDataPoint(
-            id: rd.id.uuidString,
-            time: rd.timestamp,
-            speed: rd.speed
-        )
-        
-        let altitudeDataPoint = AltitudeDataPoint(
-            id: rd.id.uuidString,
-            time: rd.timestamp,
-            altitude: rd.altitude
-        )
-        
-        speedPoints.append(speedDataPoint)
-        altitudePoints.append(altitudeDataPoint)
-        
+    for (index, rd) in rideData.enumerated() {
+        guard rd.speed >= 0 else { continue }
+
+        let id = String(index)
+        speedPoints.append(SpeedDataPoint(id: id, time: rd.timestamp, speed: rd.speed))
+        altitudePoints.append(AltitudeDataPoint(id: id, time: rd.timestamp, altitude: rd.altitude))
+
         if let hr = rd.heartRate, hr > 0 {
-            let heartRateDataPoint = HeartRateDataPoint(
-                id: rd.id.uuidString,
-                time: rd.timestamp,
-                heartRate: hr
-            )
-            heartRatePoints.append(heartRateDataPoint)
+            heartRatePoints.append(HeartRateDataPoint(id: id, time: rd.timestamp, heartRate: hr))
         }
     }
-
 
     return (speedPoints, altitudePoints, heartRatePoints)
 }
