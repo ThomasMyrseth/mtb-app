@@ -1,0 +1,38 @@
+import uuid
+from datetime import datetime
+from typing import Literal, Optional
+from pydantic import BaseModel, EmailStr, Field, HttpUrl
+
+
+class UserSchema(BaseModel):
+    id: Optional[uuid.UUID] = None
+    created_at: Optional[datetime] = None
+    firstname: Optional[str] = None
+    lastname: Optional[str] = None
+    email: Optional[EmailStr] = None
+    nationality: Optional[str] = None
+    profile_image_url: Optional[HttpUrl] = None
+    bio: Optional[str] = None
+    location: Optional[str] = None
+    apple_sub: Optional[str] = None
+    cover_image_url: Optional[HttpUrl] = None
+    unit_system: Literal['metric', 'imperial'] = 'metric'
+    total_rides: int = Field(default=0, ge=0)
+    yearly_rides: int = Field(default=0, ge=0)
+
+
+class UserPushTokenSchema(BaseModel):
+    id: Optional[uuid.UUID] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    user_id: uuid.UUID
+    token: str
+    user_email: EmailStr
+
+
+class WaitlistSchema(BaseModel):
+    id: Optional[uuid.UUID] = None
+    created_at: Optional[datetime] = None
+    email: EmailStr
+    phone: Optional[str] = None
+    has_received_welcome_email: bool = False

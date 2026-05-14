@@ -61,25 +61,6 @@ class TrailReviewOperations:
             return False
 
     @staticmethod
-    def add_images(trail_id: str, user_id: str, image_urls: List[str]) -> bool:
-        supabase = get_supabase()
-        try:
-            payload = [
-                {
-                    'trail_id': trail_id,
-                    'user_id': user_id,
-                    'image_url': url
-                }
-                for url in image_urls
-            ]
-            if payload:
-                supabase.table('trail_images').insert(payload).execute()
-            return True
-        except Exception as e:
-            logging.error(f"Error adding trail images: {e}")
-            return False
-
-    @staticmethod
     def update_trail_averages(trail_id: str) -> None:
         """
         Recalculate and update the average_rating and average_difficulty on the trails table
@@ -137,18 +118,4 @@ class TrailReviewOperations:
         except Exception as e:
             logging.error(f"Error updating trail averages for {trail_id}: {e}")
 
-    @staticmethod
-    def update_trail_image_urls(trail_id: str) -> None:
-        """
-        Update the cached array of image_urls on the trails table (e.g. latest 20 images)
-        """
-        supabase = get_supabase()
-        try:
-            images_res = supabase.table('trail_images').select('image_url').eq('trail_id', trail_id).order('created_at', desc=True).limit(20).execute()
-            
-            if images_res.data:
-                urls = [img['image_url'] for img in images_res.data]
-                supabase.table('trails').update({'image_urls': urls}).eq('id', trail_id).execute()
-        except Exception as e:
-            logging.error(f"Error updating trail image urls for {trail_id}: {e}")
-
+   
