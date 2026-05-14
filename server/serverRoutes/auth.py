@@ -19,8 +19,7 @@ authBP = Blueprint('auth', __name__, url_prefix='/auth')
 from extensions import limiter
 
 
-from db.user.insertNewUser import insertNewUser, upload_profile_picture
-from db.user.upsertUser import upsertNewUser
+from db.user.insertNewUser import insertNewUser
 
 # Configure logger
 logger = logging.getLogger(__name__)

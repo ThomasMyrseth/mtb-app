@@ -85,7 +85,7 @@ def updateUserRoute():
     bio = request.form.get("bio")
     nationality = request.form.get("nationality")
     location = request.form.get("location")
-    unit_system = request.form.get("unit_system")
+    unit_system = request.form.get("unit_system", "metric")
     profile_image = request.files.get('profile_image')
     cover_image = request.files.get('cover_image')
 

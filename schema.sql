@@ -2464,20 +2464,6 @@ END;
 $$;
 
 
---
--- TOC entry 630 (class 1255 OID 420238)
--- Name: search_users(text, integer); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.search_users(q text, lim integer DEFAULT 10) RETURNS TABLE(id text, firstname text, lastname text)
-    LANGUAGE sql STABLE
-    AS $$
-  SELECT id::text, firstname, lastname
-  FROM users
-  WHERE fullname ILIKE '%' || q || '%'
-  ORDER BY similarity(fullname, q) DESC
-  LIMIT lim;
-$$;
 
 
 --

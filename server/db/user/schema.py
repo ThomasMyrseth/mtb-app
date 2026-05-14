@@ -1,10 +1,12 @@
 import uuid
 from datetime import datetime
 from typing import Literal, Optional
-from pydantic import BaseModel, EmailStr, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, HttpUrl
 
 
 class UserSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Optional[uuid.UUID] = None
     created_at: Optional[datetime] = None
     firstname: Optional[str] = None
@@ -22,6 +24,8 @@ class UserSchema(BaseModel):
 
 
 class UserPushTokenSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Optional[uuid.UUID] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
@@ -31,8 +35,18 @@ class UserPushTokenSchema(BaseModel):
 
 
 class WaitlistSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Optional[uuid.UUID] = None
     created_at: Optional[datetime] = None
     email: EmailStr
     phone: Optional[str] = None
     has_received_welcome_email: bool = False
+
+class UserStatsSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    user_id: uuid.UUID
+    streak: int
+    total_rides: int
+    yearly_rides: int
