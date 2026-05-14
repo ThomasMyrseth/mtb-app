@@ -9,7 +9,10 @@ from serverRoutes import user
 from services.osmService import OSMService
 from db.trails.trailOperations import TrailOperations
 from services.trailDetectionService import TrailDetectionService
-from db.trails.ridesAtTrails import RidesAtTrailsOperations
+from db.trails.ridesAtTrails import get_rides_for_trails, get_trails_ridden_by_user
+from db.database import Database
+
+_db = Database()
 from db.trails.trailReviews import TrailReviewOperations
 from db.createClient import get_supabase
 from utils.cache import cache_control
@@ -562,7 +565,8 @@ def get_nearby_trails():
 
         #get the users that have ridden those trails
         try:
-            rides_at_trails = RidesAtTrailsOperations.get_rides_for_trails([trail['id'] for trail in trails_data])
+            with _db.Session() as session:
+                rides_at_trails = get_rides_for_trails(session, [trail['id'] for trail in trails_data])
             print(f"found {len(trails_data)} trails near location")        
         except Exception as e:
             logging.error(f"Error fetching rides at trails: {e}")
@@ -711,7 +715,8 @@ def getTrailsIHaveRidden():
     limit = int(request.args.get('limit', 100))
 
     try:
-        trails = RidesAtTrailsOperations.getTrailsIHaveRidden(user_id, limit)
+        with _db.Session() as session:
+            trails = get_trails_ridden_by_user(session, user_id, limit)
         return jsonify(trails), 200
     except Exception as e:
         logging.error(f"Error fetching trails ridden by user {user_id}: {e}")
