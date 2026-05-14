@@ -1,10 +1,12 @@
 import uuid
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 
 class TrailSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Optional[uuid.UUID] = None
     created_at: Optional[datetime] = None
     name: str = ''
@@ -24,7 +26,21 @@ class TrailSchema(BaseModel):
     has_jumps: Optional[bool] = None
 
 
+class TrailSummarySchema(BaseModel):
+    """Result schema for trail RPC functions that return name/leaderboard data."""
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    has_ridden: Optional[bool] = None
+    my_position: Optional[int] = None
+    best_time_ms: Optional[int] = None
+    my_time_ms: Optional[int] = None
+
+
 class TrailImageSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Optional[uuid.UUID] = None
     created_at: Optional[datetime] = None
     trail_id: uuid.UUID
@@ -33,6 +49,8 @@ class TrailImageSchema(BaseModel):
 
 
 class TrailReviewSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Optional[uuid.UUID] = None
     created_at: Optional[datetime] = None
     trail_id: uuid.UUID
@@ -48,6 +66,8 @@ class TrailReviewSchema(BaseModel):
 
 
 class RideAtTrailSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Optional[uuid.UUID] = None
     created_at: Optional[datetime] = None
     ride_id: uuid.UUID

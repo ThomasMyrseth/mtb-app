@@ -1,6 +1,9 @@
 import math
 from typing import List, Dict, Any, Tuple, Optional
-from db.trails.trailOperations import TrailOperations
+from db.trails.trailOperations import get_ridden_trails
+from db.database import Database
+
+_db = Database()
 
 class TrailDetectionService:
     """Service for detecting which trails a ride matches"""
@@ -118,12 +121,14 @@ class TrailDetectionService:
         min_lat, max_lat = min(lats), max(lats)
                 
         # Use bounding box query to get candidate trails
-        candidate_trails = TrailOperations.get_ridden_trails(ride_coordinates=ride_coordinates, min_coverage=0.6, match_tolerance_meters=20)
-        
+        with _db.Session() as session:
+            candidate_trails = get_ridden_trails(session, ride_coordinates=ride_coordinates,
+                                                 min_coverage=0.6, match_tolerance_meters=20)
+
         matches = []
-        
+
         for trail in candidate_trails:
-            trail_coords = trail.get('coordinates', [])
+            trail_coords = trail.coordinates or []
             if not trail_coords or len(trail_coords) < 2:
                 continue
             
@@ -132,7 +137,7 @@ class TrailDetectionService:
             
             if match_result['confidence'] > 0:
                 matches.append({
-                    'trail': trail,
+                    'trail': trail.model_dump(mode='json'),
                     'confidence': 1,
                     'match_percentage': 1,
                     'trail_coverage': 1,

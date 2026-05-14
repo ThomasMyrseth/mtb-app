@@ -72,7 +72,7 @@ def getAllRidesRoute():
     
 
 from db.rides.uploadRides import uploadRide
-from db.trails.trailOperations import TrailOperations
+from db.trails.trailOperations import get_trails_within_distance as db_get_trails_within_distance
 from datetime import datetime
 from db.user.getUser import getUser
 from db.createClient import get_supabase
@@ -241,25 +241,21 @@ def get_heatmap_data():
             rides = get_rides_for_heatmap(session, lng, lat, distance, limit)
 
         # Get trails in the same area
-        trails_data = TrailOperations.get_trails_within_distance(
-            lng=lng,
-            lat=lat,
-            distance_meters=distance
-        )
+        with _rides_db.Session() as session:
+            trails_data = db_get_trails_within_distance(session, lng=lng, lat=lat,
+                                                        distance_meters=distance)
 
         # Return only needed fields for map display
         trails = [{
-            'id': trail['id'],
-            'name': trail['name'],
-            'description': trail.get('description', ''),
-            'difficulty': trail.get('difficulty', 'unknown'),
-            'style': trail.get('style', 'unknown'),
-            'coordinates': trail.get('coordinates', []),
-            'ridden_by': trail.get('ridden_by', []),
-            'created_at': trail.get('created_at', ''),
-            'created_by': trail.get('created_by', ''),
-            'distance_from_start': trail.get('distance_from_start', 0)
-        } for trail in trails_data]
+            'id': str(t.id),
+            'name': t.name,
+            'description': t.description or '',
+            'style': t.style or 'unknown',
+            'coordinates': t.coordinates or [],
+            'ridden_by': [str(u) for u in (t.ridden_by or [])],
+            'created_at': t.created_at.isoformat() if t.created_at else '',
+            'created_by': str(t.created_by) if t.created_by else '',
+        } for t in trails_data]
 
         print(f"Returning {len(rides)} rides and {len(trails)} trails for heatmap")
         return jsonify({
