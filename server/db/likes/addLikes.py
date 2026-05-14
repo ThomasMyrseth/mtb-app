@@ -1,21 +1,18 @@
-from db.createClient import get_supabase
+from .database import Like
+from sqlalchemy.orm import Session
+import logging
+import traceback
 
-
-def addLikeToPost(rideId :str, likedByUserId: str): #rideId is the same as postId
-    supabase = get_supabase()
-
+def addLikeToPost(session: Session, ride_id: str, liked_by_user_id: str):
     try:
-        response = supabase.rpc("add_like", { #will also update totalLikes correctly
-            "liked_by_user_id": likedByUserId,
-            "liked_post_ride_id": rideId  # Pass as-is, SQL function will handle it
-        }).execute()
-
-        return True
+        like = Like(
+            ride_id=ride_id,
+            liked_by=liked_by_user_id
+        )
+        session.add(like)
+        session.commit()
     except Exception as e:
-        import logging
-        import traceback
+        session.rollback()
         logging.error(f"[addLikes.py] Error details: {e}", exc_info=True)
-        print(f"🔴 [addLikes.py] CRITICAL ERROR:")
         traceback.print_exc()
-        raise Exception(f"Error adding like to ride {rideId} by user {likedByUserId}: {e}")
 
