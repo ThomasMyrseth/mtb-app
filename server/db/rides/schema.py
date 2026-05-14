@@ -3,6 +3,10 @@ from datetime import datetime
 from typing import Optional
 from pydantic import BaseModel, Field
 
+from db.comments.schema import CommentSchema
+from db.trails.schema import TrailSchema
+from db.user.schema import UserSchema, UserStatsSchema
+
 
 class RideSchema(BaseModel):
     id: Optional[uuid.UUID] = None
@@ -51,3 +55,13 @@ class RideDataSchema(BaseModel):
     vertical_accuracy: float = -1.0
     accuracy: float = -1.0
     heart_rate: Optional[float] = None
+
+
+class PostSchema(BaseModel):
+    ride: RideSchema
+    ride_data: Optional[list[RideDataSchema]] = None
+    trails: Optional[list[TrailSchema]] = None
+    comments: Optional[list[CommentSchema]] = None
+    total_likes: int = 0
+    user: Optional[UserSchema] = None
+    user_stats: Optional[UserStatsSchema] = None

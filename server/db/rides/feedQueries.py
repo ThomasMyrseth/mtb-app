@@ -1,7 +1,8 @@
 import logging
-import psycopg2.extras
 from typing import Any, Dict, List, Optional
-from db.pgClient import get_pg_connection
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
 
 _TRAILS_JOIN = """
     LEFT JOIN (
@@ -36,8 +37,8 @@ _COMMENTS_JOIN = """
 """
 
 
-def _run_posts_query(where_clause: str, params: tuple, limit: int = 20, offset: int = 0) -> List[Dict[str, Any]]:
-    sql = f"""
+def _run_posts_query(session: Session, where_clause: str, params: dict, limit: int = 20, offset: int = 0) -> List[Dict[str, Any]]:
+    sql = text(f"""
       SELECT json_agg(post ORDER BY post->'ride'->>'created_at' DESC)
       FROM (
         SELECT json_build_object(
@@ -54,63 +55,81 @@ def _run_posts_query(where_clause: str, params: tuple, limit: int = 20, offset: 
         {_COMMENTS_JOIN}
         WHERE {where_clause}
         ORDER BY r.created_at DESC
-        LIMIT %s OFFSET %s
+        LIMIT :limit OFFSET :offset
       ) sub
-    """
-    with get_pg_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(sql, params + (limit, offset))
-            result = cur.fetchone()[0]
+    """)
+    result = session.execute(sql, {**params, "limit": limit, "offset": offset}).scalar()
     posts = result or []
-    # to_json(r.*) uses column name "images"; Swift expects "imageUrls"
     for post in posts:
         if post.get("ride"):
             post["ride"]["imageUrls"] = post["ride"].get("images") or []
     return posts
 
 
-def fetch_my_posts(user_id: str, limit: int = 20, offset: int = 0) -> List[Dict[str, Any]]:
+def fetch_my_posts(session: Session, user_id: str, limit: int = 20, offset: int = 0) -> List[Dict[str, Any]]:
     try:
-        return _run_posts_query("r.user_id = %s::uuid", (user_id,), limit, offset)
+        return _run_posts_query(session, "r.user_id = :user_id::uuid", {"user_id": user_id}, limit, offset)
     except Exception as e:
         logging.error(f"[feedQueries] fetch_my_posts error: {e}")
         return []
 
 
-def fetch_public_user_posts(user_id: str, limit: int = 20, offset: int = 0) -> List[Dict[str, Any]]:
+def fetch_public_user_posts(session: Session, user_id: str, limit: int = 20, offset: int = 0) -> List[Dict[str, Any]]:
     try:
         return _run_posts_query(
-            "r.user_id = %s::uuid AND r.is_public = true", (user_id,), limit, offset
+            session,
+            "r.user_id = :user_id::uuid AND r.is_public = true",
+            {"user_id": user_id},
+            limit, offset
         )
     except Exception as e:
         logging.error(f"[feedQueries] fetch_public_user_posts error: {e}")
         return []
 
 
-def fetch_latest_posts(limit: int = 100, offset: int = 0) -> List[Dict[str, Any]]:
+def fetch_latest_posts(session: Session, limit: int = 100, offset: int = 0) -> List[Dict[str, Any]]:
     try:
-        return _run_posts_query("r.is_public = true", (), limit, offset)
+        return _run_posts_query(session, "r.is_public = true", {}, limit, offset)
     except Exception as e:
         logging.error(f"[feedQueries] fetch_latest_posts error: {e}")
         return []
 
 
-def fetch_friends_posts(user_id: str, limit: int = 100, offset: int = 0) -> List[Dict[str, Any]]:
+def fetch_friends_posts(session: Session, user_id: str, limit: int = 100, offset: int = 0) -> List[Dict[str, Any]]:
     try:
         return _run_posts_query(
+            session,
             "r.is_public = true AND EXISTS "
-            "(SELECT 1 FROM follows f WHERE f.user_being_followed = r.user_id AND f.follows_user = %s::uuid)",
-            (user_id,), limit, offset
+            "(SELECT 1 FROM follows f WHERE f.user_being_followed = r.user_id AND f.follows_user = :user_id::uuid)",
+            {"user_id": user_id},
+            limit, offset
         )
     except Exception as e:
         logging.error(f"[feedQueries] fetch_friends_posts error: {e}")
         return []
 
 
-def fetch_my_latest_post(user_id: str) -> Optional[Dict[str, Any]]:
+def fetch_posts_within_distance(session: Session, lng: float, lat: float, distance: float, limit: int = 100) -> List[Dict[str, Any]]:
+    try:
+        return _run_posts_query(
+            session,
+            "r.is_public = true AND r.geom_geog IS NOT NULL "
+            "AND ST_DWithin(r.geom_geog, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography, :distance)",
+            {"lng": lng, "lat": lat, "distance": distance},
+            limit,
+        )
+    except Exception as e:
+        logging.error(f"[feedQueries] fetch_posts_within_distance error: {e}")
+        return []
+
+
+def fetch_my_latest_post(session: Session, user_id: str) -> Optional[Dict[str, Any]]:
     try:
         posts = _run_posts_query(
-            "r.user_id = %s::uuid AND r.is_public = true", (user_id,), limit=1
+            session,
+            "r.user_id = :user_id::uuid AND r.is_public = true",
+            {"user_id": user_id},
+            limit=1
         )
         return posts[0] if posts else None
     except Exception as e:

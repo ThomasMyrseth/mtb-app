@@ -190,6 +190,8 @@ def syncRidesRoute():
 
 
 from db.rides.getRides import get_public_rides_within_distance, get_rides_for_heatmap
+from db.database import Database as _RidesDB
+_rides_db = _RidesDB()
 
 
 @ride.route('/heatmap', methods=['GET'])
@@ -235,7 +237,8 @@ def get_heatmap_data():
         print(f"Fetching heatmap data near [{lng}, {lat}] within {distance}m, limit {limit}")
 
         # Get lightweight ride data
-        rides = get_rides_for_heatmap(lng, lat, distance, limit)
+        with _rides_db.Session() as session:
+            rides = get_rides_for_heatmap(session, lng, lat, distance, limit)
 
         # Get trails in the same area
         trails_data = TrailOperations.get_trails_within_distance(
@@ -313,7 +316,8 @@ def get_nearby_rides():
             }), 400
         
         # Get rides within distance
-        rides = get_public_rides_within_distance(lng, lat, distance)
+        with _rides_db.Session() as session:
+            rides = get_public_rides_within_distance(session, lng, lat, distance)
 
         print(f"found {len(rides)} rides near location")
         

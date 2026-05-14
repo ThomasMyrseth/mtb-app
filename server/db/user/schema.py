@@ -21,6 +21,7 @@ class UserSchema(BaseModel):
     unit_system: Literal['metric', 'imperial'] = 'metric'
     total_rides: int = Field(default=0, ge=0)
     yearly_rides: int = Field(default=0, ge=0)
+    streak: int = 0
 
 
 class UserPushTokenSchema(BaseModel):
