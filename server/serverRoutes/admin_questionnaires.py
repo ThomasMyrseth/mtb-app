@@ -1,343 +1,359 @@
 import os
 import random
 import time
+import uuid
 import resend
-from flask import Blueprint, request, jsonify
-from db.createClient import get_supabase
-from openai import OpenAI
+import logging
 import markdown
+from flask import Blueprint, request, jsonify
+from openai import OpenAI
+from sqlalchemy import delete, func, select, update
+from db.database import Database
+from db.admin.database import (
+    Answer, Questionnaire, Question, QuestionnaireResponse,
+    QuestionnaireSend, Waitlist,
+)
+
+_db = Database()
 
 admin_questionnaires_bp = Blueprint('admin_questionnaires', __name__)
+
 
 def check_admin():
     admin_password = os.getenv("ADMIN_PASSWORD")
     if not admin_password:
-        return True # If no password set, open to all (or should fail?) Let's fail if not set locally, but maybe it's missing in dev
-    
+        logging.error("[admin_questionnaires] ADMIN_PASSWORD is not set")
+        return False
     auth_header = request.headers.get("Authorization")
     if not auth_header or not auth_header.startswith("Bearer "):
+        logging.error("[admin_questionnaires] Invalid or missing authorization header")
         return False
-    
     token = auth_header.split(" ")[1]
     return token == admin_password
+
 
 @admin_questionnaires_bp.before_request
 def require_admin():
     if request.method != "OPTIONS" and not check_admin():
+        logging.error("[admin_questionnaires] Unauthorized access attempt")
         return jsonify({"error": "Unauthorized"}), 401
+
+
+def _questionnaire_to_dict(q: Questionnaire) -> dict:
+    return {
+        "id": str(q.id),
+        "title": q.title,
+        "description": q.description,
+        "active": q.active,
+        "created_at": q.created_at.isoformat() if q.created_at else None,
+    }
+
+
+def _question_to_dict(q: Question) -> dict:
+    return {
+        "id": str(q.id),
+        "questionnaire_id": str(q.questionnaire_id),
+        "type": q.type,
+        "prompt": q.prompt,
+        "metadata": q.question_metadata or {},
+        "order_index": q.order_index,
+        "created_at": q.created_at.isoformat() if q.created_at else None,
+    }
+
 
 @admin_questionnaires_bp.route("/admin/questionnaires", methods=["GET"])
 def list_questionnaires():
-    supabase = get_supabase()
-    res = supabase.table("questionnaires").select("*").order("created_at", desc=True).execute()
-    return jsonify({"questionnaires": res.data}), 200
+    with _db.Session() as session:
+        try:
+            rows = session.scalars(
+                select(Questionnaire).order_by(Questionnaire.created_at.desc())
+            ).all()
+            return jsonify({"questionnaires": [_questionnaire_to_dict(r) for r in rows]}), 200
+        except Exception as e:
+            logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
+            return jsonify({"error": "Internal server error"}), 500
+
 
 @admin_questionnaires_bp.route("/admin/questionnaires", methods=["POST"])
 def create_questionnaire():
-    supabase = get_supabase()
     data = request.get_json(silent=True) or {}
-    
     title = data.get("title")
     description = data.get("description", "")
     questions = data.get("questions", [])
-    
     if not title:
         return jsonify({"error": "Title required"}), 400
-        
-    # Insert questionnaire
-    q_res = supabase.table("questionnaires").insert({
-        "title": title,
-        "description": description
-    }).execute()
-    questionnaire_id = q_res.data[0]["id"]
-    
-    # Insert questions
-    questions_to_insert = []
-    for i, q in enumerate(questions):
-        questions_to_insert.append({
-            "questionnaire_id": questionnaire_id,
-            "type": q.get("type"),
-            "prompt": q.get("prompt"),
-            "metadata": q.get("metadata", {}),
-            "order_index": i
-        })
-        
-    if questions_to_insert:
-        supabase.table("questions").insert(questions_to_insert).execute()
-        
-    return jsonify({"success": True, "id": questionnaire_id}), 201
+
+    with _db.Session() as session:
+        try:
+            questionnaire = Questionnaire(title=title, description=description)
+            session.add(questionnaire)
+            session.flush()
+
+            for i, q in enumerate(questions):
+                session.add(Question(
+                    questionnaire_id=questionnaire.id,
+                    type=q.get("type"),
+                    prompt=q.get("prompt"),
+                    question_metadata=q.get("metadata", {}),
+                    order_index=i,
+                ))
+
+            session.commit()
+            return jsonify({"success": True, "id": str(questionnaire.id)}), 201
+        except Exception as e:
+            session.rollback()
+            logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
+            return jsonify({"error": "Internal server error"}), 500
+
 
 @admin_questionnaires_bp.route("/admin/questionnaires/<questionnaire_id>", methods=["GET"])
 def get_questionnaire(questionnaire_id):
-    supabase = get_supabase()
-    
-    # Fetch questionnaire details
-    q_res = supabase.table("questionnaires").select("*").eq("id", questionnaire_id).execute()
-    if not q_res.data:
-        return jsonify({"error": "Questionnaire not found"}), 404
-    
-    questionnaire = q_res.data[0]
-    
-    # Fetch its questions
-    questions_res = supabase.table("questions").select("*").eq("questionnaire_id", questionnaire_id).order("order_index").execute()
-    questionnaire["questions"] = questions_res.data
-    
-    return jsonify({"questionnaire": questionnaire}), 200
+    with _db.Session() as session:
+        try:
+            qid = uuid.UUID(questionnaire_id)
+            questionnaire = session.scalar(select(Questionnaire).where(Questionnaire.id == qid))
+            if not questionnaire:
+                return jsonify({"error": "Questionnaire not found"}), 404
+
+            questions = session.scalars(
+                select(Question)
+                .where(Question.questionnaire_id == qid)
+                .order_by(Question.order_index)
+            ).all()
+
+            result = _questionnaire_to_dict(questionnaire)
+            result["questions"] = [_question_to_dict(q) for q in questions]
+            return jsonify({"questionnaire": result}), 200
+        except Exception as e:
+            logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
+            return jsonify({"error": "Internal server error"}), 500
+
 
 @admin_questionnaires_bp.route("/admin/questionnaires/<questionnaire_id>", methods=["PUT"])
 def update_questionnaire(questionnaire_id):
-    supabase = get_supabase()
     data = request.get_json(silent=True) or {}
-    
     title = data.get("title")
     description = data.get("description", "")
-    questions = data.get("questions", [])
-    
+    questions_data = data.get("questions", [])
     if not title:
         return jsonify({"error": "Title required"}), 400
-        
-    # Check if exists
-    check_res = supabase.table("questionnaires").select("id").eq("id", questionnaire_id).execute()
-    if not check_res.data:
-        return jsonify({"error": "Questionnaire not found"}), 404
 
-    # Update questionnaire
-    supabase.table("questionnaires").update({
-        "title": title,
-        "description": description
-    }).eq("id", questionnaire_id).execute()
-    
-    # Handle questions: insert new, update existing, delete missing
-    existing_questions_res = supabase.table("questions").select("id").eq("questionnaire_id", questionnaire_id).execute()
-    existing_ids = {q["id"] for q in existing_questions_res.data}
-    
-    submitted_ids = set()
-    questions_to_insert = []
-    
-    for i, q in enumerate(questions):
-        q_id = q.get("id")
-        if q_id:
-            submitted_ids.add(q_id)
-            # Update existing
-            supabase.table("questions").update({
-                "type": q.get("type"),
-                "prompt": q.get("prompt"),
-                "metadata": q.get("metadata", {}),
-                "order_index": i
-            }).eq("id", q_id).execute()
-        else:
-            # Insert new
-            questions_to_insert.append({
-                "questionnaire_id": questionnaire_id,
-                "type": q.get("type"),
-                "prompt": q.get("prompt"),
-                "metadata": q.get("metadata", {}),
-                "order_index": i
-            })
-            
-    if questions_to_insert:
-        supabase.table("questions").insert(questions_to_insert).execute()
-        
-    # Delete missing questions
-    ids_to_delete = existing_ids - submitted_ids
-    if ids_to_delete:
-        # Note: supabase python client deletes using in_ or multiple eq
-        supabase.table("questions").delete().in_("id", list(ids_to_delete)).execute()
-        
-    return jsonify({"success": True}), 200
+    with _db.Session() as session:
+        try:
+            qid = uuid.UUID(questionnaire_id)
+
+            session.execute(
+                update(Questionnaire)
+                .where(Questionnaire.id == qid)
+                .values(title=title, description=description)
+            )
+
+            existing_ids = set(session.scalars(
+                select(Question.id).where(Question.questionnaire_id == qid)
+            ).all())
+
+            submitted_ids = set()
+            for i, q in enumerate(questions_data):
+                q_id = q.get("id")
+                if q_id:
+                    q_uuid = uuid.UUID(q_id)
+                    submitted_ids.add(q_uuid)
+                    session.execute(
+                        update(Question)
+                        .where(Question.id == q_uuid)
+                        .values(
+                            type=q.get("type"),
+                            prompt=q.get("prompt"),
+                            question_metadata=q.get("metadata", {}),
+                            order_index=i,
+                        )
+                    )
+                else:
+                    session.add(Question(
+                        questionnaire_id=qid,
+                        type=q.get("type"),
+                        prompt=q.get("prompt"),
+                        question_metadata=q.get("metadata", {}),
+                        order_index=i,
+                    ))
+
+            ids_to_delete = existing_ids - submitted_ids
+            if ids_to_delete:
+                session.execute(delete(Question).where(Question.id.in_(ids_to_delete)))
+
+            session.commit()
+            return jsonify({"success": True}), 200
+        except Exception as e:
+            session.rollback()
+            logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
+            return jsonify({"error": "Internal server error"}), 500
 
 
 @admin_questionnaires_bp.route("/admin/questionnaires/<questionnaire_id>/results", methods=["GET"])
 def get_questionnaire_results(questionnaire_id):
-    supabase = get_supabase()
-    
-    # Fetch questions
-    questions_res = supabase.table("questions").select("*").eq("questionnaire_id", questionnaire_id).order("order_index").execute()
-    questions = questions_res.data
-    
-    # Fetch responses/answers
-    # Since we need all answers for this questionnaire, we can join or just fetch all answers where question_id is in questions
-    question_ids = [q["id"] for q in questions]
-    
-    if not question_ids:
-        return jsonify({"metrics": {}, "questions": []}), 200
-        
-    try:
-        answers_res = supabase.table("answers").select("*, questions!inner(questionnaire_id)").in_("question_id", question_ids).execute()
-        answers = answers_res.data
-    except Exception as e:
-        import logging
-        import traceback
-        logging.error(f"[admin_questionnaires.py] Error details: {e}", exc_info=True)
-        print(f"🔴 [admin_questionnaires.py] CRITICAL ERROR:")
-        traceback.print_exc()
-        # Fallback if the join syntax fails
-        answers_res = supabase.table("answers").select("*").in_("question_id", question_ids).execute()
-        answers = answers_res.data
-    
-    # Fetch total responses count
-    responses_res = supabase.table("questionnaire_responses").select("id", count="exact").eq("questionnaire_id", questionnaire_id).execute()
-    total_responses = responses_res.count if responses_res.count is not None else len(set([a.get("response_id") for a in answers]))
+    with _db.Session() as session:
+        try:
+            qid = uuid.UUID(questionnaire_id)
 
+            questions = session.scalars(
+                select(Question)
+                .where(Question.questionnaire_id == qid)
+                .order_by(Question.order_index)
+            ).all()
+
+            question_ids = [q.id for q in questions]
+            if not question_ids:
+                return jsonify({"metrics": {}, "questions": []}), 200
+
+            answers = session.scalars(
+                select(Answer).where(Answer.question_id.in_(question_ids))
+            ).all()
+
+            total_responses = session.scalar(
+                select(func.count()).select_from(QuestionnaireResponse)
+                .where(QuestionnaireResponse.questionnaire_id == qid)
+            ) or 0
+
+            # Collect into plain structures before the session closes
+            q_data = [(q.id, _question_to_dict(q)) for q in questions]
+            answers_by_question: dict[uuid.UUID, list[dict]] = {}
+            for a in answers:
+                answers_by_question.setdefault(a.question_id, []).append({
+                    "text_value": a.text_value,
+                    "numeric_value": float(a.numeric_value) if a.numeric_value is not None else None,
+                    "array_value": a.array_value,
+                })
+        except Exception as e:
+            logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
+            return jsonify({"error": "Internal server error"}), 500
+
+    client = OpenAI(api_key=os.getenv("OPEN_AI_API_KEY"))
     results = []
-    for q in questions:
-        q_id = q["id"]
-        q_answers = [a for a in answers if a["question_id"] == q_id]
-        
-        result_item = {
-            "question": q,
-            "total_answers": len(q_answers)
-        }
-        
-        if q["type"] == "multiple_choice":
-            # Aggregate array_value or text_value depending on how it's stored
-            counts = {}
+
+    for q_id, q_dict in q_data:
+        q_answers = answers_by_question.get(q_id, [])
+        result_item = {"question": q_dict, "total_answers": len(q_answers)}
+
+        if q_dict["type"] == "multiple_choice":
+            counts: dict[str, int] = {}
             for a in q_answers:
-                val = a.get("array_value") or [a.get("text_value")]
-                if val:
-                    for v in val:
-                        if v:
-                            counts[v] = counts.get(v, 0) + 1
+                vals = a["array_value"] if isinstance(a["array_value"], list) else []
+                if not vals and a["text_value"]:
+                    vals = [a["text_value"]]
+                for v in vals:
+                    if v:
+                        counts[v] = counts.get(v, 0) + 1
             result_item["data"] = [{"name": k, "value": v} for k, v in counts.items()]
-            
-        elif q["type"] == "slider":
-            # Just return all numeric values or average
-            values = [a.get("numeric_value") for a in q_answers if a.get("numeric_value") is not None]
+
+        elif q_dict["type"] == "slider":
+            values = [a["numeric_value"] for a in q_answers if a["numeric_value"] is not None]
             result_item["average"] = sum(values) / len(values) if values else 0
             result_item["data"] = [{"value": v} for v in values]
-            
-        elif q["type"] == "text":
-            text_answers = [a.get("text_value") for a in q_answers if a.get("text_value")]
+
+        elif q_dict["type"] == "text":
+            text_answers = [a["text_value"] for a in q_answers if a["text_value"]]
             result_item["answers"] = text_answers
             result_item["summary"] = None
-            
-            # Generate AI summary if there are answers
-            if text_answers and len(text_answers) > 0:
-                client = OpenAI(api_key=os.getenv("OPEN_AI_API_KEY"))
-                if client.api_key:
-                    try:
-                        prompt = f"Summarize the following responses to the question: '{q['prompt']}'.\n\nResponses:\n" + "\n".join([f"- {t}" for t in text_answers])
-                        summary_response = client.chat.completions.create(
-                            model="gpt-4o-mini",
-                            messages=[
-                                {"role": "system", "content": "You are a helpful assistant that summarizes survey responses. Keep it concise."},
-                                {"role": "user", "content": prompt}
-                            ],
-                            max_tokens=300
-                        )
-                        result_item["summary"] = summary_response.choices[0].message.content
-                    except Exception as e:
-                        import logging
-                        import traceback
-                        logging.error(f"[admin_questionnaires.py] Error details: {e}", exc_info=True)
-                        print(f"🔴 [admin_questionnaires.py] CRITICAL ERROR:")
-                        traceback.print_exc()
-                        print(f"Failed to generate summary: {e}")
-                        result_item["summary"] = "Failed to generate AI summary."
-                        
+
+            if text_answers and client.api_key:
+                try:
+                    prompt = (
+                        f"Summarize the following responses to the question: '{q_dict['prompt']}'.\n\n"
+                        f"Responses:\n" + "\n".join(f"- {t}" for t in text_answers)
+                    )
+                    summary_response = client.chat.completions.create(
+                        model="gpt-4o-mini",
+                        messages=[
+                            {"role": "system", "content": "You are a helpful assistant that summarizes survey responses. Keep it concise."},
+                            {"role": "user", "content": prompt},
+                        ],
+                        max_tokens=300,
+                    )
+                    result_item["summary"] = summary_response.choices[0].message.content
+                except Exception as e:
+                    logging.error(f"[admin_questionnaires] OpenAI error: {e}", exc_info=True)
+                    result_item["summary"] = "Failed to generate AI summary."
+
         results.append(result_item)
-        
-    return jsonify({
-        "total_responses": total_responses,
-        "results": results
-    }), 200
+
+    return jsonify({"total_responses": total_responses, "results": results}), 200
+
 
 @admin_questionnaires_bp.route("/admin/send-questionnaire", methods=["POST"])
 def send_questionnaire():
     resend.api_key = os.getenv("RESEND_API_KEY")
-    supabase = get_supabase()
-    
+
     data = request.get_json(silent=True) or {}
     questionnaire_id = data.get("questionnaire_id")
-    percentage = data.get("percentage") # 0 to 100
+    percentage = data.get("percentage")
     specific_emails = data.get("specific_emails")
-    target_audience = data.get("target_audience") # 'percentage', 'specific', 'unanswered', 'unreceived'
+    target_audience = data.get("target_audience")
     subject = data.get("subject", "We need your feedback!")
-    url_base = data.get("url_base", "https://singletrackmtb.app/q/") # Should be provided from frontend
+    url_base = data.get("url_base", "https://singletrackmtb.app/q/")
     custom_text = data.get("custom_text")
     custom_link = data.get("custom_link")
-    url_text = data.get("url_text")
-    
+    url_text = data.get("url_text") or "Take the Questionnaire"
+
     if not questionnaire_id:
         return jsonify({"error": "Missing questionnaire_id"}), 400
-        
-    selected_users = []
-    
-    if target_audience == "specific" or specific_emails:
-        if isinstance(specific_emails, list):
-            for email in specific_emails:
-                email = email.lower().strip()
-                user_res = supabase.table("waitlist").select("*").eq("email", email).execute()
-                if user_res.data:
-                    selected_users.append(user_res.data[0])
-                else:
-                    try:
-                        insert_res = supabase.table("waitlist").insert({"email": email}).execute()
-                        if insert_res.data:
-                            selected_users.append(insert_res.data[0])
-                    except Exception as e:
-                        import logging
-                        import traceback
-                        logging.error(f"[admin_questionnaires.py] Error details: {e}", exc_info=True)
-                        print(f"🔴 [admin_questionnaires.py] CRITICAL ERROR:")
-                        traceback.print_exc()
-                        print(f"Failed to insert {email} into waitlist: {e}")
-    elif target_audience == "unanswered":
-        # Get all waitlist users
-        waitlist_res = supabase.table("waitlist").select("*").execute()
-        
-        # Get all users who have already answered
-        responses_res = supabase.table("questionnaire_responses").select("waitlist_id").eq("questionnaire_id", questionnaire_id).execute()
-        answered_ids = {r["waitlist_id"] for r in responses_res.data if r.get("waitlist_id")}
-        
-        users = [u for u in waitlist_res.data if u["id"] not in answered_ids]
-        selected_users = users
-    elif target_audience == "unreceived":
-        # Get all waitlist users
-        waitlist_res = supabase.table("waitlist").select("*").execute()
-        
-        # Get all users who have already received this
-        sends_res = supabase.table("questionnaire_sends").select("waitlist_id").eq("questionnaire_id", questionnaire_id).execute()
-        received_ids = {s["waitlist_id"] for s in sends_res.data if s.get("waitlist_id")}
-        
-        users = [u for u in waitlist_res.data if u["id"] not in received_ids]
-        selected_users = users
-    else:
-        # Default to percentage
-        if percentage is None:
-            return jsonify({"error": "Missing percentage parameter"}), 400
-            
-        percent_frac = float(percentage) / 100.0
-        
-        # Get all waitlist users
-        waitlist_res = supabase.table("waitlist").select("*").execute()
-        users = waitlist_res.data
-        
-        if not users:
-            return jsonify({"error": "No waitlist users found"}), 400
-            
-        # Pick random n%
-        random.shuffle(users)
-        num_to_select = int(len(users) * percent_frac)
-        selected_users = users[:num_to_select]
-    
+
+    qid = uuid.UUID(questionnaire_id)
+    selected_users: list[tuple[str, uuid.UUID]] = []  # (email, id)
+
+    with _db.Session() as session:
+        try:
+            if target_audience == "specific" or specific_emails:
+                if isinstance(specific_emails, list):
+                    for email_addr in specific_emails:
+                        email_addr = email_addr.lower().strip()
+                        user = session.scalar(select(Waitlist).where(Waitlist.email == email_addr))
+                        if not user:
+                            user = Waitlist(email=email_addr)
+                            session.add(user)
+                            session.flush()
+                        selected_users.append((user.email, user.id))
+                    session.commit()
+
+            elif target_audience == "unanswered":
+                answered_ids = set(session.scalars(
+                    select(QuestionnaireResponse.waitlist_id)
+                    .where(QuestionnaireResponse.questionnaire_id == qid)
+                    .where(QuestionnaireResponse.waitlist_id.isnot(None))
+                ).all())
+                users = session.scalars(select(Waitlist)).all()
+                selected_users = [(u.email, u.id) for u in users if u.id not in answered_ids]
+
+            elif target_audience == "unreceived":
+                received_ids = set(session.scalars(
+                    select(QuestionnaireSend.waitlist_id)
+                    .where(QuestionnaireSend.questionnaire_id == qid)
+                    .where(QuestionnaireSend.waitlist_id.isnot(None))
+                ).all())
+                users = session.scalars(select(Waitlist)).all()
+                selected_users = [(u.email, u.id) for u in users if u.id not in received_ids]
+
+            else:
+                if percentage is None:
+                    return jsonify({"error": "Missing percentage parameter"}), 400
+                users = list(session.scalars(select(Waitlist)).all())
+                if not users:
+                    return jsonify({"error": "No waitlist users found"}), 400
+                random.shuffle(users)
+                num = int(len(users) * float(percentage) / 100.0)
+                selected_users = [(u.email, u.id) for u in users[:num]]
+
+        except Exception as e:
+            session.rollback()
+            logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
+            return jsonify({"error": "Internal server error"}), 500
+
     emails_sent = 0
-    
-    for user in selected_users:
-        email = user.get("email")
-        uid = user.get("id")
-        
-        # Link to the questionnaire with waitlist ID in the query string
-        if custom_link:
-            q_url = custom_link
-        else:
-            q_url = f"{url_base}{questionnaire_id}"
-            
-        if "?" in q_url:
-            q_url = f"{q_url}&uid={uid}"
-        else:
-            q_url = f"{q_url}?uid={uid}"
-            
+
+    for email, uid in selected_users:
+        q_url = custom_link or f"{url_base}{questionnaire_id}"
+        separator = "&" if "?" in q_url else "?"
+        q_url = f"{q_url}{separator}uid={uid}"
+
         if custom_text:
             custom_text_html = markdown.markdown(custom_text)
             html_content = f"""
@@ -413,57 +429,44 @@ def send_questionnaire():
                 <h1>We'd love your input!</h1>
                 <p>Hey there,</p>
                 <p>We are shaping the future of Singletrack, and we want your opinion. It only takes a couple of minutes to fill out our latest questionnaire.</p>
-                
+
                 <div class="btn-container">
                   <a href="{q_url}" class="btn">Take the Questionnaire</a>
                 </div>
-                
+
                 <p>Thanks for being part of our journey.</p>
                 <p>Best regards,<br>The Singletrack Team</p>
               </div>
             </body>
             </html>
             """
-        
+
         try:
             resend.Emails.send({
                 "from": "Thomas at Singletrack MTB <thomas@singletrackmtb.app>",
                 "reply_to": "thomas@singletrackmtb.app",
                 "to": [email],
                 "subject": subject,
-                "html": html_content
+                "html": html_content,
             })
-            print(f"Sent to email number {emails_sent + 1} to: {email}")
+            logging.info(f"[admin_questionnaires] Sent email {emails_sent + 1} to: {email}")
             emails_sent += 1
-            
-            # Record that we sent it
-            try:
-                supabase.table("questionnaire_sends").insert({
-                    "questionnaire_id": questionnaire_id,
-                    "waitlist_id": uid
-                }).execute()
-            except Exception as e:
-                import logging
-                import traceback
-                logging.error(f"[admin_questionnaires.py] Error details: {e}", exc_info=True)
-                print(f"🔴 [admin_questionnaires.py] CRITICAL ERROR:")
-                traceback.print_exc()
-                # Might fail if already sent (unique constraint) or if table not created yet, just log and continue
-                print(f"Failed to record send for {email}: {e}")
-                
+
+            with _db.Session() as session:
+                try:
+                    session.add(QuestionnaireSend(questionnaire_id=qid, waitlist_id=uid))
+                    session.commit()
+                except Exception as e:
+                    session.rollback()
+                    logging.error(f"[admin_questionnaires] Failed to record send for {email}: {e}", exc_info=True)
+
         except Exception as e:
-            import logging
-            import traceback
-            logging.error(f"[admin_questionnaires.py] Error details: {e}", exc_info=True)
-            print(f"🔴 [admin_questionnaires.py] CRITICAL ERROR:")
-            traceback.print_exc()
-            print(f"Failed to send to {email}: {e}")
-            
-        # Optional: slight sleep to avoid rate limiting
+            logging.error(f"[admin_questionnaires] Failed to send to {email}: {e}", exc_info=True)
+
         time.sleep(2)
-        
+
     return jsonify({
         "success": True,
         "emails_sent": emails_sent,
-        "selected_users": len(selected_users)
+        "selected_users": len(selected_users),
     }), 200
