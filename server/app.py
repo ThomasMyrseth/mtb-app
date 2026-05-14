@@ -6,7 +6,7 @@ from serverRoutes.auth import authBP
 from serverRoutes.user import user
 from serverRoutes.rides import ride
 from serverRoutes.feed import feed
-from serverRoutes.follows import follow
+from serverRoutes.follows import follow_bp
 from serverRoutes.trails import trails
 from serverRoutes.likes import likes
 from serverRoutes.comments import comments
@@ -31,7 +31,7 @@ app.register_blueprint(authBP)
 app.register_blueprint(user)
 app.register_blueprint(ride)
 app.register_blueprint(feed)
-app.register_blueprint(follow)
+app.register_blueprint(follow_bp)
 app.register_blueprint(trails)
 app.register_blueprint(likes)
 app.register_blueprint(comments)

@@ -197,14 +197,14 @@ def notify_follow(actor_id: str, target_id: str):
 def notify_new_ride(actor_id: str, ride_id: str):
     try:
         from db.user.getUser import getUser
-        from db.followersAndFollowing.getFollowers import getFollowersOf
+        from db.followersAndFollowing.queries import get_followers
+        from db.database import Database
         actor = getUser(actor_id)
         actor_name = actor.get("name", "Someone") if actor else "Someone"
-        followers = getFollowersOf(actor_id)
-        if followers:
-            for f in followers:
-                fid = f.get("follower_id") or f.get("id")
-                if fid:
-                    send_push_notification(fid, "New Ride", f"{actor_name} just uploaded a new ride!", {"type": "post", "user_id": actor_id})
+        with Database().Session() as session:
+            followers = get_followers(session, actor_id)
+        for f in followers:
+            fid = str(f.follows_user)
+            send_push_notification(fid, "New Ride", f"{actor_name} just uploaded a new ride!", {"type": "post", "user_id": actor_id})
     except Exception as e:
         print(f"Failed to push notify followers: {e}")
