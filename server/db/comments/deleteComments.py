@@ -1,16 +1,12 @@
-from db.createClient import get_supabase
+from sqlalchemy.orm import Session
+from .database import Comment
+import logging
+import traceback
 
-
-def deleteComment(comment_id :str, user_id: str):
-    supabase = get_supabase()
-
+def deleteComment(session: Session, comment_id :str, user_id: str):
     try:
-        response = supabase.table('comments').delete().eq('id', comment_id, 'user_id', user_id).execute()
-        return True
+        session.delete(session.query(Comment).filter(Comment.id == comment_id, Comment.user_id == user_id).first())
+        session.commit()
     except Exception as e:
-        import logging
-        import traceback
         logging.error(f"[deleteComments.py] Error details: {e}", exc_info=True)
-        print(f"🔴 [deleteComments.py] CRITICAL ERROR:")
         traceback.print_exc()
-        raise Exception(f"Error deleting comment {comment_id}: {e}")
