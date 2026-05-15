@@ -5,7 +5,8 @@ from sqlalchemy.orm import Session
 
 from .database import RideAtTrail, Trail
 from .schema import TrailSchema
-
+from db.rides.database import Ride
+from db.rides.schema import RideSchema
 
 def add_ride_to_trail(session: Session, ride_id: str, trail_id: str) -> None:
     session.execute(insert(RideAtTrail).values(ride_id=ride_id, trail_id=trail_id))
@@ -30,8 +31,6 @@ def get_trails_for_ride(session: Session, ride_id: str) -> List[TrailSchema]:
 
 
 def get_rides_for_trails(session: Session, trail_ids: List[str]) -> List[dict]:
-    from db.rides.database import Ride
-    from db.rides.schema import RideSchema
     rows = session.execute(
         select(Ride)
         .join(RideAtTrail, RideAtTrail.ride_id == Ride.id)

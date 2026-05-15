@@ -21,8 +21,14 @@ from authlib.integrations.flask_client import OAuth
 from flask_cors import CORS
 
 from extensions import limiter
+from db.database import db as _db
 
 app = Flask(__name__)
+
+
+@app.teardown_appcontext
+def shutdown_session(exception=None):
+    _db.session.remove()
 CORS(app)
 limiter.init_app(app)
 

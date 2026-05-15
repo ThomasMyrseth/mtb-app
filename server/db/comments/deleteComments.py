@@ -3,7 +3,7 @@ from .database import Comment
 import logging
 import traceback
 
-def deleteComment(session: Session, comment_id :str, user_id: str):
+def deleteComment(session: Session, comment_id :str, user_id: str) -> None:
     try:
         session.delete(session.query(Comment).filter(Comment.id == comment_id, Comment.user_id == user_id).first())
         session.commit()

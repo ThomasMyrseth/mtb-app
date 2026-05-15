@@ -50,20 +50,6 @@ def getLatestPostsOnPlatform(session: Session, user_id: str, post_offset: int = 
     return my_latest_post, posts
 
 
-def getAllRidesEver(session: Session, limit: int = 100, offset: int = 0) -> List[RideSchema]:
-    try:
-        rows = session.execute(
-            select(Ride.id, Ride.simplified_ride_data)
-            .where(Ride.simplified_ride_data.isnot(None))
-            .limit(limit)
-            .offset(offset)
-        ).all()
-        return [RideSchema(id=row.id, simplified_ride_data=row.simplified_ride_data) for row in rows]
-    except Exception as e:
-        logging.error(f"Error retrieving all rides: {e}")
-        return {}
-
-
 def getImageUrlsForRides(session: Session, user_id_ride_ids: Dict[str, List[str]]) -> Dict[str, Dict[str, List[str]]]:
     all_ride_ids = [uuid.UUID(rid) for ids in user_id_ride_ids.values() for rid in ids]
     if not all_ride_ids:

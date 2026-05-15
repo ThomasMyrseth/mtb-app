@@ -9,27 +9,19 @@ from db.pgClient import get_pg_connection
 from db.downsample import simplify_for_storage
 
 def uploadRide(userId: str, ride: Dict[str, Any], rideData: List[Dict[str, Any]], image_urls: List[str], trailIds: List[str]) -> List[str]:
-    """Upload a ride. Images must be pre-uploaded; pass their URLs as image_urls."""
-
     start_time = ride.get("startTime") or ride.get("started_at") or ride.get("start_time")
     end_time   = ride.get("endTime")   or ride.get("ended_at")   or ride.get("end_time")
-
     if isinstance(start_time, (int, float)):
         start_time = datetime.fromtimestamp(start_time / 1000)
     if isinstance(end_time, (int, float)):
         end_time = datetime.fromtimestamp(end_time / 1000)
-
     distance  = ride.get("totalDistance") or ride.get("distance", -1)
     top_speed = ride.get("topSpeed")      or ride.get("top_speed", -1)
 
-    print(f"Inserting ride id={ride.get('id')} user={userId} distance={distance} top_speed={top_speed}")
-
-    # Build ride_data rows
     modifiedRideData = []
     for i in range(len(rideData) - 1):
         rd      = rideData[i]
         next_rd = rideData[i + 1]
-
         timestamp = rd.get("timestamp")
         if isinstance(timestamp, (int, float)):
             timestamp = datetime.fromtimestamp(timestamp / 1000).isoformat()

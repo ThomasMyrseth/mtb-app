@@ -2,35 +2,35 @@ import os
 import time
 import resend
 from flask import Blueprint, request, jsonify
-from db.createClient import get_supabase
+from sqlalchemy import select, or_
+
+from db.database import db
+from db.admin.database import Waitlist
 
 waitlist_bp = Blueprint('waitlist', __name__)
 
 @waitlist_bp.route("/waitlist/send-welcome-emails", methods=["POST"])
 def send_welcome_emails():
     resend.api_key = os.getenv("RESEND_API_KEY")
-    supabase = get_supabase()
-    
+
     data = request.get_json(silent=True) or {}
     test_email = data.get("test_email")
 
     if test_email:
-        # Send only to the test email
-        response = supabase.table("waitlist").select("*").eq("email", test_email).execute()
-        users = response.data
-        if not users:
-            # If not in the waitlist table, we can still send a test, but we won't have an ID to update
-            users = [{"email": test_email, "id": None}]
+        user = db.session.execute(
+            select(Waitlist).where(Waitlist.email == test_email)
+        ).scalar_one_or_none()
+        to_send = [(test_email, user)]
     else:
-        # Fetch everyone who hasn't received the welcome email yet
-        # Uses is_ to check for false or null
-        response = supabase.table("waitlist").select("*").eq("has_received_welcome_email", False).execute()
-        users = response.data
-        
-        # Also let's catch users where has_received_welcome_email is null (before the column had a default)
-        null_response = supabase.table("waitlist").select("*").is_("has_received_welcome_email", 'null').execute()
-        if null_response.data:
-            users.extend(null_response.data)
+        db_users = db.session.execute(
+            select(Waitlist).where(
+                or_(
+                    Waitlist.has_received_welcome_email.is_(False),
+                    Waitlist.has_received_welcome_email.is_(None),
+                )
+            )
+        ).scalars().all()
+        to_send = [(u.email, u) for u in db_users]
 
     emails_sent = []
     failed_emails = []
@@ -101,33 +101,30 @@ def send_welcome_emails():
     </html>
     """
 
-    for user in users:
-        email = user.get("email")
+    for email, user in to_send:
         try:
-            r = resend.Emails.send({
-                "from": "Thomas at Singletrack MTB <thomas@singletrackmtb.app>", # Update this to your verified sender domain if different
+            resend.Emails.send({
+                "from": "Thomas at Singletrack MTB <thomas@singletrackmtb.app>",
                 "reply_to": "thomas@singletrackmtb.app",
                 "to": [email],
                 "subject": "Welcome to Singletrack! 🚵‍♂️",
                 "html": html_content
             })
-            
-            # On success, update the DB if the user has an ID
-            user_id = user.get("id")
-            if user_id:
-                supabase.table("waitlist").update({"has_received_welcome_email": True}).eq("id", user_id).execute()
-            
+
+            if user is not None:
+                user.has_received_welcome_email = True
+                db.session.commit()
+
             emails_sent.append(email)
         except Exception as e:
             import logging
             import traceback
+            if user is not None:
+                db.session.rollback()
             logging.error(f"[waitlist.py] Error details: {e}", exc_info=True)
-            print(f"🔴 [waitlist.py] CRITICAL ERROR:")
             traceback.print_exc()
-            print(f"Failed to send to {email}: {e}")
             failed_emails.append({"email": email, "error": str(e)})
-        
-        # Sleep to avoid rate limiting
+
         time.sleep(2)
 
     return jsonify({

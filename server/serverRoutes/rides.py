@@ -6,83 +6,45 @@ import time
 from collections import OrderedDict
 import numpy as np
 from auth.requireSupabaseAuth import requireSupabaseAuth
+from time import time as _time
+from server.db.trails.schema import TrailSchema
+from services.notificationService import notify_new_ride
 
+from db.database import db
 from db.rides.getRides import getMyRides
+from server.db.rides.schema import PostSchema
+from server.db.user.schema import UserSchema
 from services.trailDetectionService import TrailDetectionService
-from db.rides.rideOperations import RideOperations
 from utils.cache import cache_control
-
-# Server-side tile cache: avoids hitting the DB on every request.
-# Key: (z, x, y) → (png_bytes, timestamp)
-_RIDE_TILE_CACHE: OrderedDict = OrderedDict()
-_RIDE_TILE_CACHE_MAX = 2000
-_RIDE_TILE_CACHE_TTL = 3600  # 1 hour
-
-def _cache_ride_tile(key: tuple, png_bytes: bytes):
-    if len(_RIDE_TILE_CACHE) >= _RIDE_TILE_CACHE_MAX:
-        _RIDE_TILE_CACHE.popitem(last=False)
-    _RIDE_TILE_CACHE[key] = (png_bytes, time.time())
-
-def invalidate_ride_tile_cache():
-    _RIDE_TILE_CACHE.clear()
-    _RIDE_MVT_CACHE.clear()
-
-try:
-    from PIL import Image, ImageDraw, ImageFilter
-    PIL_AVAILABLE = True
-except ImportError:
-    PIL_AVAILABLE = False
-    print("\n\n\nERROR, Pillow library not available. Tile rendering will be disabled. Install with 'pip install Pillow' to enable\n\n\n")
-
-ride = Blueprint('ride', __name__, url_prefix='/ride')
-
-# Ride color for tile rendering (blue - distinct from trail difficulty colors)
-RIDE_COLOR = (66, 133, 244)
-
-@ride.route('/my-rides', methods=['GET'])
-@requireSupabaseAuth
-def getMyRidesRoute():
-    userId = request.uid
-
-    print(f"---GET MY RIDES FOR USER {userId}---")
-    
-    if not userId:
-        return jsonify({"msg": "Missing userId"}), 400
-    
-    try:
-        # Assuming you have a function to get rides for a user
-        rides = getMyRides(userId)
-
-        return jsonify(rides), 200 #allow to send an empty list if no rides found
-    except Exception as e:
-        logging.error(f"Error retrieving rides for user {userId}: {e}")
-        return jsonify({"msg": "Error retrieving rides", "error": str(e)}), 500
-    
-
-from db.rides.getRides import getAllRidesEver
-@ride.route('/all-rides', methods=['GET'])
-@requireSupabaseAuth
-def getAllRidesRoute():    
-    try:
-        rides = getAllRidesEver()
-        return jsonify(rides), 200  # allow to send an empty list if no rides found
-    except Exception as e:
-        logging.error(f"Error retrieving all rides: {e}")
-        return jsonify({"msg": "Error retrieving all rides", "error": str(e)}), 500
-    
-
 from db.rides.uploadRides import uploadRide
 from db.trails.trailOperations import get_trails_within_distance as db_get_trails_within_distance
 from datetime import datetime
 from db.user.getUser import getUser
 from db.createClient import get_supabase
 from db.downsample import simplify_for_storage
+from db.rides.getRides import get_public_rides_within_distance, get_rides_for_heatmap
 
+ride = Blueprint('ride', __name__, url_prefix='/ride')
+
+
+@ride.route('/my-rides', methods=['GET'])
+@requireSupabaseAuth
+def getMyRidesRoute():
+    userId = request.uid    
+    if not userId:
+        return jsonify({"msg": "Missing userId"}), 400
+    
+    try:
+        rides :list[PostSchema] = getMyRides(db.session, userId)
+        return jsonify([ride.model_dump() for ride in rides]), 200
+    except Exception as e:
+        logging.error(f"Error retrieving rides for user {userId}: {e}")
+        return jsonify({"msg": "Error retrieving rides", "error": str(e)}), 500
+    
 
 @ride.route('/upload-images', methods=['POST'])
 @requireSupabaseAuth
 def uploadRideImagesRoute():
-    from time import time as _time
     user_id = request.uid
     ride_id = request.form.get('ride_id')
     if not ride_id:
@@ -111,37 +73,30 @@ def uploadRideImagesRoute():
 @requireSupabaseAuth
 def syncRidesRoute():
     userId = request.uid
-    print(f"---SYNC RIDES FOR USER {userId}---")
-
     if not userId:
         return jsonify({"msg": "Missing userId"}), 400
+    data = request.get_json()
+    if not data:
+        return jsonify({"msg": "Missing JSON body"}), 400
+    ride       = data.get("ride", {})
+    ride_data  = data.get("rideData", [])
+    image_urls = data.get("imageUrls", [])
+    dont_ask_to_upload_new_trail = data.get("dontAskToUploadNewTrail", False)
+    if not ride:
+        return jsonify({"msg": "Missing ride data"}), 400
+    if not ride_data:
+        return jsonify({"msg": "Missing rideData"}), 400
+    laps_coordinates = {}
+    for rd in ride_data:
+        lng = rd.get("longitude")
+        lat = rd.get("latitude")
+        lap = rd.get("lap") or 1
+        if lng is not None and lat is not None:
+            laps_coordinates.setdefault(lap, []).append([lng, lat])
 
+    unmapped_laps = []
+    all_detected_trails = []
     try:
-        data = request.get_json()
-        if not data:
-            return jsonify({"msg": "Missing JSON body"}), 400
-
-        ride       = data.get("ride", {})
-        ride_data  = data.get("rideData", [])
-        image_urls = data.get("imageUrls", [])
-        dont_ask_to_upload_new_trail = data.get("dontAskToUploadNewTrail", False)
-
-        if not ride:
-            return jsonify({"msg": "Missing ride data"}), 400
-        if not ride_data:
-            return jsonify({"msg": "Missing rideData"}), 400
-
-        # Group coordinates by lap for trail detection
-        laps_coordinates = {}
-        for rd in ride_data:
-            lng = rd.get("longitude")
-            lat = rd.get("latitude")
-            lap = rd.get("lap") or 1
-            if lng is not None and lat is not None:
-                laps_coordinates.setdefault(lap, []).append([lng, lat])
-
-        unmapped_laps = []
-        all_detected_trails = []
         for lap, coords in laps_coordinates.items():
             if len(coords) < 2:
                 continue
@@ -152,28 +107,22 @@ def syncRidesRoute():
                 unmapped_laps.append({"lap": lap, "coordinates": coords})
 
         trail_ids = [trail["trail"]["id"] for trail in all_detected_trails]
-
         if unmapped_laps and not dont_ask_to_upload_new_trail:
             return jsonify({
                 "message": "Some laps are in uncharted territory, please specify new trails",
                 "unmapped_laps": unmapped_laps,
                 "detected_trail_ids": trail_ids
             }), 300
-
-        uploadRide(userId, ride, ride_data, image_urls, trail_ids)
-        invalidate_ride_tile_cache()
+        uploadRide(userId, ride, ride_data, image_urls, trail_ids) #TODO: make sqlaclhemy
 
         try:
-            user = getUser(userId)
+            user :UserSchema = getUser(db.session, userId)
         except Exception as e:
             logging.error(f"Failed to fetch user data for userId {userId}: {e}")
             return jsonify({"msg": "Ride uploaded but failed to fetch user data", "error": str(e)}), 500
 
-        from services.notificationService import notify_new_ride
         notify_new_ride(userId, ride.get("id") if isinstance(ride, dict) else None)
-
         ride["imageUrls"] = image_urls
-
         return jsonify({
             "ride": ride,
             "ride_data": simplify_for_storage(ride_data),
@@ -182,70 +131,42 @@ def syncRidesRoute():
             "user": user,
             "comments": []
         }), 200
-
     except Exception as e:
         logging.error(f"Error syncing rides for user {userId}: {e}")
         return jsonify({"msg": "Error syncing rides", "error": str(e)}), 500
     
 
 
-from db.rides.getRides import get_public_rides_within_distance, get_rides_for_heatmap
-from db.database import Database as _RidesDB
-_rides_db = _RidesDB()
-
 
 @ride.route('/heatmap', methods=['GET'])
 @requireSupabaseAuth
 @cache_control(max_age=3600)
 def get_heatmap_data():
-    """
-    Combined endpoint for heatmap visualization.
-    Returns both lightweight ride coordinates AND trails in a single request.
-
-    Query parameters:
-    - lng: longitude (required)
-    - lat: latitude (required)
-    - distance: distance in meters (optional, default: 10000)
-    - limit: max rides to return (optional, default: 50)
-    """
     try:
         lng = request.args.get('lng', type=float)
         lat = request.args.get('lat', type=float)
-
         if lng is None or lat is None:
             return jsonify({
                 "success": False,
                 "message": "lng and lat parameters are required"
             }), 400
-
         distance = int(request.args.get('distance', 10000))
         limit = int(request.args.get('limit', 50))
 
-        # Validate parameters
         if distance <= 0 or distance > 100000:
             return jsonify({
                 "success": False,
                 "message": "distance must be between 1 and 100000 meters"
             }), 400
-
         if limit <= 0 or limit > 100:
             return jsonify({
                 "success": False,
                 "message": "limit must be between 1 and 100"
             }), 400
 
-        print(f"Fetching heatmap data near [{lng}, {lat}] within {distance}m, limit {limit}")
+        rides = get_rides_for_heatmap(db.session, lng, lat, distance, limit)
+        trails_data :list[TrailSchema]= db_get_trails_within_distance(db.session, lng=lng, lat=lat, distance_meters=distance)
 
-        # Get lightweight ride data
-        with _rides_db.Session() as session:
-            rides = get_rides_for_heatmap(session, lng, lat, distance, limit)
-
-        # Get trails in the same area
-        with _rides_db.Session() as session:
-            trails_data = db_get_trails_within_distance(session, lng=lng, lat=lat,
-                                                        distance_meters=distance)
-
-        # Return only needed fields for map display
         trails = [{
             'id': str(t.id),
             'name': t.name,
@@ -257,7 +178,6 @@ def get_heatmap_data():
             'created_by': str(t.created_by) if t.created_by else '',
         } for t in trails_data]
 
-        print(f"Returning {len(rides)} rides and {len(trails)} trails for heatmap")
         return jsonify({
             "success": True,
             "rides": rides,
@@ -279,51 +199,27 @@ def get_heatmap_data():
 @requireSupabaseAuth  
 @cache_control(max_age=300)
 def get_nearby_rides():
-    """
-    Get trails within a distance from a point
-    Query parameters:
-    - lng: longitude (required)
-    - lat: latitude (required)  
-    - distance: distance in meters (optional, default: 10000)
-    - difficulty: filter by difficulty (optional)
-    - style: filter by style (optional)
-    """
+    lng = request.args.get('lng', type=float)
+    lat = request.args.get('lat', type=float)
+    if lng is None or lat is None:
+        return jsonify({
+            "success": False,
+            "message": "lng and lat parameters are required"
+        }), 400
+    distance = int(request.args.get('distance', 10000))
+    if distance <= 0 or distance > 100000:  # max 100km
+        return jsonify({
+            "success": False,
+            "message": "distance must be between 1 and 100000 meters"
+        }), 400
     try:
-        # Get required coordinates
-        lng = request.args.get('lng', type=float)
-        lat = request.args.get('lat', type=float)
-        
-        if lng is None or lat is None:
-            return jsonify({
-                "success": False,
-                "message": "lng and lat parameters are required"
-            }), 400
-        
-        # Get optional parameters
-        distance = int(request.args.get('distance', 10000))
-
-        print(f"Fetching rides near [{lng}, {lat}] within {distance}m")
-
-        # Validate distance
-        if distance <= 0 or distance > 100000:  # max 100km
-            return jsonify({
-                "success": False,
-                "message": "distance must be between 1 and 100000 meters"
-            }), 400
-        
-        # Get rides within distance
-        with _rides_db.Session() as session:
-            rides = get_public_rides_within_distance(session, lng, lat, distance)
-
-        print(f"found {len(rides)} rides near location")
-        
+        rides = get_public_rides_within_distance(db.session, lng, lat, distance)
         return jsonify({
             "success": True,
             "rides": rides,
             "search_center": {"lng": lng, "lat": lat},
             "search_radius_meters": distance
         }), 200
-        
     except Exception as e:
         logging.error(f"Error fetching nearby rides at [{lng}, {lat}]: {e}")
         return jsonify({
@@ -379,7 +275,6 @@ def parse_wkt_linestring(wkt: str):
         return []
 
 _LUT_SIZE = 1024
-_DENSITY_SCALE = 0.5  # higher = colors saturate with fewer overlapping rides
 
 def _build_thermal_lut() -> np.ndarray:
     stops_t = [0.0,  0.05, 0.30, 0.55, 0.75, 1.0]

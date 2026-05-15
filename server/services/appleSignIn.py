@@ -1,10 +1,12 @@
-from typing import Any, Dict
-from wsgiref import headers
 import requests
 from jose import jwt
 import os
-from db.createClient import get_supabase, get_auth_client
 import logging
+from sqlalchemy import select
+
+from db.createClient import get_supabase, get_auth_client
+from db.database import db
+from db.user.database import User
 
 APPLE_ISSUER = "https://appleid.apple.com"
 APPLE_AUDIENCE = os.getenv("APPLE_SIGNIN_AUDIENCE")
@@ -28,7 +30,7 @@ def verify_apple_token(identity_token: str) -> dict:
     return payload
 
 """"
-example paylod:
+example payload:
 
 {
   "sub": "000123.abc.def",
@@ -39,25 +41,22 @@ example paylod:
 
 
 def get_or_create_user(apple_sub, email=None):
-    supabase = get_supabase()
+    user = db.session.execute(
+        select(User).where(User.apple_sub == apple_sub)
+    ).scalar_one_or_none()
 
-    # Check if user exists in the public.users table
-    users = supabase.table('users').select('apple_sub, id').eq('apple_sub', apple_sub).execute()
+    print(f"Apple Sign-In: looking for user with apple_sub {apple_sub}, found: {user}")
 
-    print(f"Apple Sign-In: looking for user with apple_sub {apple_sub}, found: {users}")
+    if user is not None:
+        return user.id, False
 
-    # User already exists - returning user
-    if users and users.data:
-        return users.data.id, False
-
-    # User doesn't exist, but email is none - throw error
     if email is None:
         logging.warning(f"Apple Sign-In: No email provided for new user with apple_sub {apple_sub}")
-        # raise ValueError("Email is required for new Apple Sign-UP user")
-        email = f"TEMPORARY_EMAIL___{apple_sub}@apple.com" # TEMPORARY WORKAROUND - REMOVE LATER (!!!)
+        email = f"TEMPORARY_EMAIL___{apple_sub}@apple.com"  # TEMPORARY WORKAROUND - REMOVE LATER (!!!)
 
-    # Make new user
-    user = supabase.auth.admin.create_user({
+    # Supabase Auth user creation must go through the Auth API
+    supabase = get_supabase()
+    auth_user = supabase.auth.admin.create_user({
         "email": email,
         "email_confirm": True,
         "user_metadata": {
@@ -66,20 +65,19 @@ def get_or_create_user(apple_sub, email=None):
         }
     })
 
-    # Insert minimal profile - empty until they complete signup
-    supabase.table("users").insert({
-        "id": user.user.id,
-        "email": email,
-        "firstname": "",
-        "lastname": "",
-        "bio": "",
-        "nationality": "",
-        "location": ""
-    }).execute()
+    new_user = User(
+        id=auth_user.user.id,
+        email=email,
+        firstname="",
+        lastname="",
+        bio="",
+        nationality="",
+        location=""
+    )
+    db.session.add(new_user)
+    db.session.commit()
 
-    return user.user.id, True
-
-
+    return new_user.id, True
 
 
 def issue_supabase_session(user_id):
@@ -95,9 +93,7 @@ def issue_supabase_session(user_id):
     """
     auth = get_auth_client()
 
-    # Generate access token for the user
     session = auth.sign_in_with_id(user_id)
-
 
     return {
         "access_token": session.session.access_token,

@@ -4,7 +4,7 @@ from .database import Comment
 import logging
 import traceback
 
-def insertCommentFor(session :Session, ride_id :str, user_id: str, content: str, user_name: str):
+def insertCommentFor(session :Session, ride_id :str, user_id: str, content: str, user_name: str) -> CommentSchema:
     try:
         comment = Comment(
             ride_id=ride_id,
