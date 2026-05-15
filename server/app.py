@@ -56,6 +56,9 @@ APPLE_CLIENT_SECRET = os.getenv("APPLE_CLIENT_SECRET")
 IS_DEV_ENVIRONMENT = os.getenv("IS_DEV_ENVIRONMENT", "false").lower() == "true"
 
 oauth = OAuth(app)
+
+print("IS DEV DATABASE; ", os.getenv("IS_DEV_DATABASE"))
+
 # OAuth configuration
 oauth.register(
     name='google',

@@ -7,13 +7,13 @@ from collections import OrderedDict
 import numpy as np
 from auth.requireSupabaseAuth import requireSupabaseAuth
 from time import time as _time
-from server.db.trails.schema import TrailSchema
+from db.trails.schema import TrailSchema
 from services.notificationService import notify_new_ride
 
 from db.database import db
 from db.rides.getRides import getMyRides
-from server.db.rides.schema import PostSchema
-from server.db.user.schema import UserSchema
+from db.rides.schema import PostSchema
+from db.user.schema import UserSchema
 from services.trailDetectionService import TrailDetectionService
 from utils.cache import cache_control
 from db.rides.uploadRides import uploadRide

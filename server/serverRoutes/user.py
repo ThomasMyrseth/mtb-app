@@ -1,17 +1,16 @@
-
-from math import degrees
 from flask import request, jsonify, Blueprint
 from flask import request, jsonify
 import logging
 from auth.requireSupabaseAuth import requireSupabaseAuth
 from db.user.getUser import getUsersStats
 from db.database import db
-from server.db.rides.schema import PostSchema
-from server.db.user.schema import UserSchema, UserStatsSchema
+from db.rides.schema import PostSchema
+from db.user.schema import UserSchema, UserStatsSchema
 from db.user.updateUser import updateUser
 from db.rides.getRides import getUserPublicRides
 import os
 import tempfile
+
 user = Blueprint('user', __name__, url_prefix='/user')
 
 from db.user.getUser import getUser

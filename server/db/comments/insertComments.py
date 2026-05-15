@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from schema import CommentSchema
+from .schema import CommentSchema
 from .database import Comment
 import logging
 import traceback

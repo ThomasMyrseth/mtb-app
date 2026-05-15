@@ -8,7 +8,7 @@ from db.comments.insertComments import insertCommentFor
 from db.comments.deleteComments import deleteComment
 from db.user.getUser import getUser
 from db.database import db
-from server.db.comments.schema import CommentSchema
+from db.comments.schema import CommentSchema
 from services.notificationService import notify_comment
 
 comments = Blueprint('comments', __name__, url_prefix='/comments')

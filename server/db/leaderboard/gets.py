@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import text
-from schema import LeaderboardEntrySchema, LeaderboardViewForUserSchema
+from .schema import LeaderboardEntrySchema, LeaderboardViewForUserSchema
 
 
 _POST_FIELDS = """

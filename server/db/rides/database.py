@@ -5,7 +5,7 @@ from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, SmallInteger, 
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 from geoalchemy2 import Geography, Geometry
-from server.db.base import Base
+from db.base import Base
 
 
 class Ride(Base):

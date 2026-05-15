@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from schema import UserSchema
+from .schema import UserSchema
 
 def insertNewUser(session: Session, user_id: str, email: str, firstname: str, lastname: str, nationality: str="Banana country", profile_image_url :str="", bio :str ="Riding every single day", location :str = "Antarctica"):
 

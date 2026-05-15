@@ -6,7 +6,7 @@ from db.likes.addLikes import addLikeToPost
 from db.likes.removeLikes import removeLikeFromPost
 from db.likes.getLikes import getLikesFor
 from db.database import db
-from server.db.likes.schema import LikeSchema
+from db.likes.schema import LikeSchema
 from services.notificationService import notify_like
 
 likes = Blueprint('likes', __name__, url_prefix='/likes')

@@ -4,7 +4,7 @@ from typing import List, Dict
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from schema import UserSchema, UserStatsSchema
+from .schema import UserSchema, UserStatsSchema
 from .database import User
 
 

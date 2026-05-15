@@ -1,6 +1,6 @@
 from .database import Like
 from sqlalchemy.orm import Session
-from rides.database import Ride
+from db.rides.database import Ride
 from sqlalchemy import delete, select, update
 import logging
 import traceback

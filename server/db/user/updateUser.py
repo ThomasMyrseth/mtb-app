@@ -2,7 +2,7 @@ from db.createClient import get_supabase
 from db.user.database import User
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from schema import UserSchema
+from .schema import UserSchema
 import os
 
 def updateUser(session: Session, user_id: str, email=None, firstname=None, lastname=None, nationality=None, bio=None, location=None, unit_system=None, profileImage=None, coverImage=None) -> UserSchema | None:

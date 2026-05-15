@@ -3,7 +3,7 @@ import logging
 from auth.requireSupabaseAuth import requireSupabaseAuth
 from db.followersAndFollowing.queries import get_followers, get_following, follow, unfollow
 from db.database import db
-from server.db.followersAndFollowing.schema import FollowSchema
+from db.followersAndFollowing.schema import FollowSchema
 from services.notificationService import notify_follow
 
 follow_bp = Blueprint('follow', __name__, url_prefix='/follow')

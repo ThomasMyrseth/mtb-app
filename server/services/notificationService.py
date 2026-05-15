@@ -4,6 +4,15 @@ import jwt
 import httpx
 from db.database import db
 from db.notifications.queries import get_tokens_for_user, insert_notification
+from sqlalchemy import select
+from db.rides.database import Ride
+from db.user.getUser import getUser
+from sqlalchemy import select
+from db.rides.database import Ride
+from db.user.getUser import getUser
+from db.user.getUser import getUser
+from db.followersAndFollowing.queries import get_followers
+
 
 APPLE_AUTH_KEY_PATH = os.path.join(os.path.dirname(__file__), '..', 'AuthKey.p8')
 APPLE_KEY_ID = os.getenv("APPLE_KEY_ID")
@@ -144,9 +153,6 @@ def send_push_notification(user_id: str, title: str, body: str, custom_data: dic
 
 def notify_like(post_id: str, actor_id: str):
     try:
-        from db.user.getUser import getUser
-        from sqlalchemy import select
-        from db.rides.database import Ride
         row = db.session.execute(
             select(Ride.user_id).where(Ride.id == post_id)
         ).scalar_one_or_none()
@@ -159,8 +165,6 @@ def notify_like(post_id: str, actor_id: str):
 
 def notify_comment(post_id: str, actor_id: str, actor_name: str):
     try:
-        from sqlalchemy import select
-        from db.rides.database import Ride
         row = db.session.execute(
             select(Ride.user_id).where(Ride.id == post_id)
         ).scalar_one_or_none()
@@ -171,7 +175,7 @@ def notify_comment(post_id: str, actor_id: str, actor_name: str):
 
 def notify_follow(actor_id: str, target_id: str):
     try:
-        from db.user.getUser import getUser
+
         actor = getUser(actor_id)
         actor_name = actor.get("name", "Someone") if actor else "Someone"
         send_push_notification(target_id, "New Follower", f"{actor_name} started following you!", {"type": "follow", "user_id": actor_id})
@@ -180,8 +184,6 @@ def notify_follow(actor_id: str, target_id: str):
 
 def notify_new_ride(actor_id: str, ride_id: str):
     try:
-        from db.user.getUser import getUser
-        from db.followersAndFollowing.queries import get_followers
         actor = getUser(actor_id)
         actor_name = actor.get("name", "Someone") if actor else "Someone"
         followers = get_followers(db.session, actor_id)
