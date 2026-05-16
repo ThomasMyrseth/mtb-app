@@ -607,7 +607,7 @@ class APIService: ObservableObject {
         )
     }
     
-    func submitTrailReview(trailId: String, rating: Int?, difficulty: Int?, flowiness :Int?, roughness :Int?, speedyness :Int?, crowdiness :Int?, hasJumps :Bool?, title: String?, description: String?, review :String?, imageUris: [String]) async throws {
+    func submitTrailReview(trailId: String, rating: Int?, difficulty: Int?, flowiness :Int?, roughness :Int?, speedyness :Int?, crowdiness :Int?, hasJumps :Bool?, title: String?, description: String?, review :String?, imageUris: [String], videoURLs: [URL]) async throws {
         let endpoint = "/trails/\(trailId)/review"
         
         var formFields: [String: String] = [:]
@@ -622,7 +622,7 @@ class APIService: ObservableObject {
         if let hasJumps = hasJumps { formFields["has_jumps"] = String(hasJumps) }
         if let review = review { formFields["review"] = review }
         
-        var imageFileURLs: [URL] = []
+        var mediaURLs: [URL] = videoURLs
         
         for imageUri in imageUris {
             if let imageData = try await convertImageToJPEG(from: imageUri) {
@@ -631,21 +631,23 @@ class APIService: ObservableObject {
                     .appendingPathExtension("jpg")
                 
                 try imageData.write(to: tempURL)
-                imageFileURLs.append(tempURL)
+                mediaURLs.append(tempURL)
             }
         }
         
         defer {
-            for fileURL in imageFileURLs {
+            for fileURL in mediaURLs {
                 try? FileManager.default.removeItem(at: fileURL)
             }
         }
+        print("Images ", imageUris, " videoes ", videoURLs)
+        print("MEDIA URLS: ", mediaURLs)
         
         let _: EmptyResponse = try await makeMultipartRequest(
             endpoint: endpoint,
             method: .POST,
             formFields: formFields,
-            files: ["files": imageFileURLs],
+            files: ["files": mediaURLs],
             responseType: EmptyResponse.self
         )
     }

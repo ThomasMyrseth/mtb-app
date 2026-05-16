@@ -68,7 +68,7 @@ def _run_posts_query(session: Session, where_clause: str, params: dict, limit: i
 
 def fetch_my_posts(session: Session, user_id: str, limit: int = 20, offset: int = 0) -> List[Dict[str, Any]]:
     try:
-        return _run_posts_query(session, "r.user_id = :user_id::uuid", {"user_id": user_id}, limit, offset)
+        return _run_posts_query(session, "r.user_id = cast(:user_id as uuid)", {"user_id": user_id}, limit, offset)
     except Exception as e:
         logging.error(f"[feedQueries] fetch_my_posts error: {e}")
         return []
@@ -78,7 +78,7 @@ def fetch_public_user_posts(session: Session, user_id: str, limit: int = 20, off
     try:
         return _run_posts_query(
             session,
-            "r.user_id = :user_id::uuid AND r.is_public = true",
+            "r.user_id = CAST(:user_id AS UUID) AND r.is_public = true",
             {"user_id": user_id},
             limit, offset
         )
@@ -100,7 +100,7 @@ def fetch_friends_posts(session: Session, user_id: str, limit: int = 100, offset
         return _run_posts_query(
             session,
             "r.is_public = true AND EXISTS "
-            "(SELECT 1 FROM follows f WHERE f.user_being_followed = r.user_id AND f.follows_user = :user_id::uuid)",
+            "(SELECT 1 FROM follows f WHERE f.user_being_followed = r.user_id AND f.follows_user = CAST(:user_id AS UUID))",
             {"user_id": user_id},
             limit, offset
         )
@@ -127,7 +127,7 @@ def fetch_my_latest_post(session: Session, user_id: str) -> Optional[Dict[str, A
     try:
         posts = _run_posts_query(
             session,
-            "r.user_id = :user_id::uuid AND r.is_public = true",
+            "r.user_id = CAST(:user_id AS UUID) AND r.is_public = true",
             {"user_id": user_id},
             limit=1
         )

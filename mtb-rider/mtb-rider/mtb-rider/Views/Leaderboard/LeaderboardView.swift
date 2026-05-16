@@ -528,11 +528,6 @@ struct TrailSearchView: View {
         do {
             trailsIHaveRidden = try await APIService.shared.fetchTrailsIHaveRidden()
             nearbyTrailNames = try await APIService.shared.fetchNearbyTrailsNames()
-            
-            // Combine strict nearby results with potentially broader results if needed, 
-            // but for now let's just use what the API gives us.
-            // If we want "all trails", we might need a different endpoint or combine results.
-            // For now, let's assume nearbyTrailNames populates "allTrails" (or what user sees as available to select)
             allTrails = nearbyTrailNames 
 
         } catch {

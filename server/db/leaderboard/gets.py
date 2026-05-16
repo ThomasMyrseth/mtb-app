@@ -116,7 +116,7 @@ _CTE_USER_ENTRY = f"""
       {_POST_FIELDS}
     FROM best_rides AS br
     JOIN users AS u ON br.user_id = u.id
-    WHERE br.user_id = :user_id::uuid
+    WHERE br.user_id = CAST(:user_id AS UUID)
     LIMIT 1
   )
 """
@@ -124,9 +124,20 @@ _CTE_USER_ENTRY = f"""
 _FINAL_SELECT = """
   SELECT json_build_object(
     'trail', (
-      SELECT row_to_json(t)
-      FROM trails AS t
-      WHERE t.id = :trail_id
+      SELECT row_to_json(tw)
+      FROM (
+        SELECT
+          t.*,
+          ARRAY(
+            SELECT DISTINCT url
+            FROM trail_reviews tr
+            CROSS JOIN LATERAL UNNEST(tr.media_urls) AS url
+            WHERE tr.trail_id = t.id
+              AND tr.media_urls IS NOT NULL
+          ) AS image_urls
+        FROM trails t
+        WHERE t.id = :trail_id
+      ) tw
     ),
     'my_entry', (
       SELECT row_to_json(post_obj) FROM (
@@ -140,7 +151,7 @@ _FINAL_SELECT = """
        FROM (
          SELECT
            global_rank,
-           row_to_json((SELECT d FROM (SELECT ride, ride_data, trails, total_likes, user, comments) d)) AS post_json
+           row_to_json((SELECT d FROM (SELECT ride, ride_data, trails, total_likes, "user", comments) d)) AS post_json
          FROM top_entries_data
        ) ordered_posts),
       '[]'::json
@@ -200,7 +211,7 @@ _POST_FIELDS_VIEW = """
         FROM trails AS t
         WHERE t.id = :trail_id
       ) AS trails,
-      row_to_json(u.*) AS user,
+      row_to_json(u.*) AS "user",
       (
         SELECT COALESCE(json_agg(row_to_json(c)), '[]'::json)
         FROM comments AS c
@@ -279,7 +290,7 @@ _CTE_USER_RIDE_VIEW = f"""
       {_POST_FIELDS_VIEW}
     FROM best_rides AS br
     JOIN users AS u ON br.user_id = u.id
-    WHERE br.user_id = :user_id::uuid
+    WHERE br.user_id = CAST(:user_id AS UUID)
     LIMIT 1
   )
 """
@@ -287,23 +298,34 @@ _CTE_USER_RIDE_VIEW = f"""
 _FINAL_SELECT_VIEW = """
   SELECT json_build_object(
     'trail', (
-      SELECT row_to_json(t)
-      FROM trails AS t
-      WHERE t.id = :trail_id
+      SELECT row_to_json(tw)
+      FROM (
+        SELECT
+          t.*,
+          ARRAY(
+            SELECT DISTINCT url
+            FROM trail_reviews tr
+            CROSS JOIN LATERAL UNNEST(tr.media_urls) AS url
+            WHERE tr.trail_id = t.id
+              AND tr.media_urls IS NOT NULL
+          ) AS image_urls
+        FROM trails t
+        WHERE t.id = :trail_id
+      ) tw
     ),
     'rides', COALESCE(
       (SELECT json_agg(post_json ORDER BY global_rank ASC)
        FROM (
          SELECT
            global_rank,
-           row_to_json((SELECT d FROM (SELECT ride, ride_data, trails, total_likes, user, comments) d)) AS post_json
+           row_to_json((SELECT d FROM (SELECT ride, ride_data, trails, total_likes, "user", comments) d)) AS post_json
          FROM top_rides_data
        ) ordered_posts),
       '[]'::json
     ),
     'my_ride', (
       SELECT row_to_json(post_obj) FROM (
-        SELECT ride, ride_data, trails, total_likes, user, comments
+        SELECT ride, ride_data, trails, total_likes, "user", comments
         FROM user_ride_data
       ) post_obj
     ),

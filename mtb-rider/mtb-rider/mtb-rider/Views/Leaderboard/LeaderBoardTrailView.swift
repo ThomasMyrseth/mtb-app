@@ -111,7 +111,7 @@ private struct LoadedLeaderBoardTrailView: View {
         case .easy: return .green
         case .intermediate: return .yellow
         case .hard: return .red
-        case .extreme: return .black
+        case .extreme: return Color(hex: "#360B00")
         case .unknown: return .gray
         }
     }
@@ -173,25 +173,35 @@ private struct LoadedLeaderBoardTrailView: View {
                     .padding(.horizontal)
                     .frame(maxWidth: .infinity, alignment: .center)
 
+                    //MEDIA
+                    if let imageUrls = trailInfo.trail.imageUrls, !imageUrls.isEmpty {
+                        ImageCarouselView(imageUrls: imageUrls)
+                            .frame(height: 300)
+                    }
+                    
+                    
                     // Stats Cards
-                    HStack(spacing: 12) {
-                        LeaderboardTrailStatCard(
-                            icon: "ruler",
-                            title: "Length",
-                            value: formattedLength
-                        )
-
-                        LeaderboardTrailStatCard(
-                            icon: "person.2.fill",
-                            title: "Riders",
-                            value: "\(trailInfo.trail.riddenBy.count)"
-                        )
-
-                        LeaderboardTrailStatCard(
-                            icon: "bicycle",
-                            title: "Rides",
-                            value: "\(trailInfo.trail.rideCount)"
-                        )
+                    VStack(spacing: 16) {
+                        LeaderboardTrailStatCard(icon: "clock", title: "Best Time", value: UnitConverter.formatTimeFromMilliseconds(milliseconds: TimeInterval(trailInfo.bestTimeMs ?? 0)), isXl: true)
+                        HStack(spacing: 12) {
+                            LeaderboardTrailStatCard(
+                                icon: "ruler",
+                                title: "Length",
+                                value: formattedLength
+                            )
+                            
+                            LeaderboardTrailStatCard(
+                                icon: "person.2.fill",
+                                title: "Riders",
+                                value: "\(trailInfo.trail.riddenBy.count)"
+                            )
+                            
+                            LeaderboardTrailStatCard(
+                                icon: "bicycle",
+                                title: "Rides",
+                                value: "\(trailInfo.trail.rideCount)"
+                            )
+                        }
                     }
                     .padding(.horizontal)
                     
@@ -337,6 +347,7 @@ private struct LeaderboardTrailStatCard: View {
     let icon: String
     let title: String
     let value: String
+    var isXl: Bool = false
 
     var body: some View {
         VStack(spacing: 8) {
@@ -345,7 +356,7 @@ private struct LeaderboardTrailStatCard: View {
                 .foregroundColor(AppColors.accentPrimary)
 
             Text(value)
-                .font(.headline)
+                .font(isXl ? .largeTitle : .headline)
                 .fontWeight(.bold)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)

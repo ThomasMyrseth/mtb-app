@@ -12,7 +12,7 @@ from db.rides.database import Ride
 from db.user.getUser import getUser
 from db.user.getUser import getUser
 from db.followersAndFollowing.queries import get_followers
-
+from db.user.schema import UserSchema
 
 APPLE_AUTH_KEY_PATH = os.path.join(os.path.dirname(__file__), '..', 'AuthKey.p8')
 APPLE_KEY_ID = os.getenv("APPLE_KEY_ID")
@@ -157,8 +157,8 @@ def notify_like(post_id: str, actor_id: str):
             select(Ride.user_id).where(Ride.id == post_id)
         ).scalar_one_or_none()
         if row and row != actor_id:
-            actor = getUser(actor_id)
-            actor_name = actor.get("name", "Someone") if actor else "Someone"
+            actor :UserSchema= getUser(db.session, actor_id)
+            actor_name = actor.firstname + " " + actor.lastname if actor else "Someone"
             send_push_notification(str(row), "New Like", f"{actor_name} liked your post!", {"type": "like", "ride_id": post_id})
     except Exception as e:
         print(f"Failed to send push notification for like: {e}")
@@ -176,16 +176,16 @@ def notify_comment(post_id: str, actor_id: str, actor_name: str):
 def notify_follow(actor_id: str, target_id: str):
     try:
 
-        actor = getUser(actor_id)
-        actor_name = actor.get("name", "Someone") if actor else "Someone"
+        actor :UserSchema= getUser(db.session, actor_id)
+        actor_name = actor.firstname + " " + actor.lastname if actor else "Someone"
         send_push_notification(target_id, "New Follower", f"{actor_name} started following you!", {"type": "follow", "user_id": actor_id})
     except Exception as e:
         print(f"Failed to send push notification for follow: {e}")
 
 def notify_new_ride(actor_id: str, ride_id: str):
     try:
-        actor = getUser(actor_id)
-        actor_name = actor.get("name", "Someone") if actor else "Someone"
+        actor :UserSchema= getUser(db.session, actor_id)
+        actor_name = actor.firstname + " " + actor.lastname if actor else "Someone"
         followers = get_followers(db.session, actor_id)
         for f in followers:
             fid = str(f.follows_user)

@@ -1,9 +1,7 @@
 import math
 from typing import List, Dict, Any, Tuple, Optional
 from db.trails.trailOperations import get_ridden_trails
-from db.database import Database
-
-_db = Database()
+from db.database import db
 
 class TrailDetectionService:
     """Service for detecting which trails a ride matches"""
@@ -14,89 +12,7 @@ class TrailDetectionService:
     MIN_MATCH_PERCENTAGE = 30  # minimum % of ride points that must match trail
     MIN_TRAIL_COVERAGE = 20   # minimum % of trail that must be covered by ride
     MIN_PATH_SIMILARITY = 0.6  # minimum path similarity score (0-1)
-    
-    # @classmethod
-    # def detect_trails_for_ride(cls, ride_coordinates: List[List[float]], 
-    #                          search_radius_meters: int = 15000) -> List[Dict[str, Any]]:
-    #     """
-    #     Detect which trails match a ride's GPS coordinates using spatial optimization
-        
-    #     Args:
-    #         ride_coordinates: List of [lng, lat] coordinate pairs from the ride
-    #         search_radius_meters: Radius in meters to search for trails (default: 15km)
-            
-    #     Returns:
-    #         List of matching trails with confidence scores
-    #     """
-    #     if not ride_coordinates or len(ride_coordinates) < 2:
-    #         return []
-        
-    #     # Get the starting point of the ride for spatial filtering (not strictly needed for new function but kept for logging)
-    #     start_lng, start_lat = ride_coordinates[0]
-        
-    #     print(f"Detecting trails for ride with {len(ride_coordinates)} points starting at [{start_lng}, {start_lat}]")
-        
-    #     # Use new SQL-based trail detection (MAJOR OPTIMIZATION)
-    #     # This replaces the entire candidate trail search and manual point-by-point matching loop
-    #     sql_matches = TrailOperations.get_ridden_trails(
-    #         ride_coordinates=ride_coordinates,
-    #         min_coverage=cls.MIN_TRAIL_COVERAGE / 100.0,
-    #         match_tolerance_meters=cls.PROXIMITY_THRESHOLD
-    #     )
-        
-    #     print(f"SQL detection found {len(sql_matches)} matching trails")
-        
-    #     matches = []
-        
-    #     for match in sql_matches:
-    #         # Reconstruct trail object for backward compatibility
-    #         trail = {
-    #             'id': match.get('id'),
-    #             'name': match.get('name'),
-    #             'description': match.get('description'),
-    #             'difficulty': match.get('difficulty'),
-    #             'style': match.get('style'),
-    #             'coordinates': match.get('coordinates'),
-    #             'created_at': match.get('created_at'),
-    #             'created_by': match.get('created_by')
-    #         }
-            
-    #         trail_coverage = match.get('coverage_ratio', 0) * 100
-    #         matched_points = match.get('matched_points', 0)
-    #         total_points = match.get('total_points', 0)
-            
-    #         # Estimate match percentage (how much of the ride is on the trail)
-    #         match_percentage = (matched_points / len(ride_coordinates)) * 100 if ride_coordinates else 0
-            
-    #         # Since SQL function focuses on point proximity, we'll use a simplified confidence
-    #         # based on trail coverage and match percentage.
-    #         # We use path_similarity = 1.0 (placeholder) as the SQL function already does proximity matching.
-    #         path_similarity = 1.0 
-            
-    #         confidence = cls._calculate_confidence(
-    #             match_percentage=match_percentage,
-    #             trail_coverage=trail_coverage,
-    #             path_similarity=path_similarity
-    #         )
-            
-    #         if confidence > 0:
-    #             match_data = {
-    #                 'trail': trail,
-    #                 'confidence': confidence,
-    #                 'match_percentage': match_percentage,
-    #                 'trail_coverage': trail_coverage,
-    #                 'path_similarity': path_similarity,
-    #                 'matched_points': matched_points
-    #             }
-                
-    #             matches.append(match_data)
-        
-    #     # Sort by confidence score (highest first)
-    #     matches.sort(key=lambda x: x['confidence'], reverse=True)
-        
-    #     print(f"Trail detection completed: {len(matches)} trails matched with confidence > 0")
-        
-    #     return matches
+
     
     @classmethod
     def detect_trails_for_ride(cls, ride_coordinates: List[List[float]], buffer_meters: int = 1000) -> List[Dict[str, Any]]:
@@ -112,18 +28,10 @@ class TrailDetectionService:
         """
         if not ride_coordinates or len(ride_coordinates) < 2:
             return []
-        
-        # Calculate bounding box of the ride
-        lngs = [coord[0] for coord in ride_coordinates]
-        lats = [coord[1] for coord in ride_coordinates]
-        
-        min_lng, max_lng = min(lngs), max(lngs)
-        min_lat, max_lat = min(lats), max(lats)
                 
         # Use bounding box query to get candidate trails
-        with _db.Session() as session:
-            candidate_trails = get_ridden_trails(session, ride_coordinates=ride_coordinates,
-                                                 min_coverage=0.6, match_tolerance_meters=20)
+        candidate_trails = get_ridden_trails(db.session, ride_coordinates=ride_coordinates,
+                                             min_coverage=0.6, match_tolerance_meters=20)
 
         matches = []
 

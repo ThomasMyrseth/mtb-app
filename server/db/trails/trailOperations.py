@@ -13,7 +13,28 @@ from .schema import TrailSchema, TrailSummarySchema
 def get_trail_names_within_distance(session: Session, lng: float, lat: float,
                                      limit: int = 50) -> List[TrailSummarySchema]:
     rows = session.execute(
-        text("SELECT * FROM get_trail_names_within_distance(:p_lng, :p_lat, :p_limit)"),
+        text("""
+            SELECT
+                t.id,
+                t.name,
+                false AS has_ridden,
+                NULL::integer AS my_position,
+                (
+                    SELECT (EXTRACT(EPOCH FROM MIN(r.ended_at - r.started_at)) * 1000)::integer
+                    FROM rides_at_trails rat
+                    JOIN ride r ON rat.ride_id = r.id
+                    WHERE rat.trail_id = t.id
+                      AND r.started_at IS NOT NULL AND r.ended_at IS NOT NULL
+                ) AS best_time_ms,
+                NULL::integer AS my_time_ms
+            FROM trails t
+            WHERE t.geom IS NOT NULL
+              AND t.name != ''
+              AND t.name != ' '
+              AND LOWER(t.name) NOT LIKE '%unknown%'
+            ORDER BY t.geom_geog <-> ST_SetSRID(ST_MakePoint(:p_lng, :p_lat), 4326)::geography
+            LIMIT :p_limit
+        """),
         {"p_lng": lng, "p_lat": lat, "p_limit": limit}
     ).mappings().all()
     return [TrailSummarySchema.model_validate(dict(row)) for row in rows]

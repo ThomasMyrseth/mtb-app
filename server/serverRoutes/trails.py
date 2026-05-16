@@ -7,9 +7,7 @@ import traceback
 import time
 from collections import OrderedDict
 from auth.requireSupabaseAuth import requireSupabaseAuth
-from serverRoutes import user
 from services.osmService import OSMService
-from services.trailDetectionService import TrailDetectionService
 from db.database import db
 from db.trails.ridesAtTrails import get_rides_for_trails, get_trails_ridden_by_user
 from db.trails.trailOperations import (
@@ -19,18 +17,15 @@ from db.trails.trailOperations import (
     get_trail_at_point as db_get_trail_at_point,
     get_trail_by_id as db_get_trail_by_id,
     get_trail_names_within_distance,
-    get_trails_in_bounds as db_get_trails_in_bounds,
     get_trails_within_distance as db_get_trails_within_distance,
     insert_trails as db_insert_trails,
     update_trail as db_update_trail,
 )
-from db.trails.trailReviews import add_images, add_or_update_review
-from db.database import Database
+from db.trails.trailReviews import add_review
 from db.rides.uploadRides import uploadRide
 from db.user.getUser import getUser
 from db.user.schema import UserSchema
-from db.trails.schema import TrailSchema, TrailSummarySchema
-from db.database import db
+from db.trails.schema import TrailSummarySchema
 from db.createClient import get_supabase
 from utils.cache import cache_control
 
@@ -324,7 +319,32 @@ def submit_trail_review(trail_id):
     crowdiness = to_int(request.form.get("crowdiness"))
     review = request.form.get("review")
     uploaded_files = request.files.getlist("files")
+
+    print("REVIEW FILES: ", uploaded_files)
             
+    #1. upload files:
+    try:
+        media_urls = []
+        supabase = get_supabase()
+        for file in uploaded_files:
+            file_name = file.filename or f"trail_img_{int(time())}"
+            storage_path = f"trails/{trail_id}/{user_id}/{file_name}"
+            response = supabase.storage.from_("ride-images").upload(
+                path=storage_path,
+                file=file.read(),
+                file_options={"content-type": file.content_type or "image/jpeg"}
+            )
+            if response:
+                public_url = supabase.storage.from_("ride-images").get_public_url(storage_path)
+                media_urls.append(public_url)   
+    except Exception as e:
+        logging.error(f"Error uploading review images for trail {trail_id}: {e}")
+        return jsonify({
+            "success": False,
+            "message": "Error uploading review images",
+            "error": str(e)
+        }), 500
+
     # 1. Update title/description on trail if provided
     trail_updates = {}
     if title:
@@ -341,42 +361,12 @@ def submit_trail_review(trail_id):
     
 
     # 2. Add/update rating and difficulty
-    if any(v is not None for v in [rating, difficulty, flowiness, roughness, speedyness, has_jumps, crowdiness, review]):
-        add_or_update_review(db.session, trail_id, user_id, rating, difficulty, flowiness, roughness, speedyness, has_jumps, crowdiness, review)
-        # Recalculate averages
-        # TrailReviewOperations.update_trail_averages(trail_id) #TODO: Look into if we still need this
-        
-    # 3. Upload images
-    if uploaded_files:
-        supabase = get_supabase()
-        image_urls = []
-    
-    try:
-        for file in uploaded_files:
-            file_name = file.filename or f"trail_img_{int(time())}"
-            storage_path = f"trails/{trail_id}/{user_id}/{file_name}"
-            response = supabase.storage.from_("ride-images").upload(
-                path=storage_path,
-                file=file.read(),
-                file_options={"content-type": file.content_type or "image/jpeg"}
-            )
-            if response:
-                public_url = supabase.storage.from_("ride-images").get_public_url(storage_path)
-                image_urls.append(public_url)   
-        if image_urls:
-            add_images(db.session, trail_id, user_id, image_urls)
-        return jsonify({
-            "success": True,
-            "message": "Review submitted successfully"
-        }), 201
-    except Exception as e:
-        db.session.rollback()
-        logging.error(f"Error submitting trail review for {trail_id}: {e}")
-        return jsonify({
-            "success": False,
-            "message": "Error submitting review",
-            "error": str(e)
-        }), 500
+    add_review(db.session, trail_id, user_id, rating, difficulty, flowiness, roughness, speedyness, has_jumps, crowdiness, review, media_urls)
+
+    return jsonify({
+        "success": True,
+        "message": "Review submitted successfully"
+    }), 201
 
 @trails.route('/<trail_id>', methods=['DELETE'])
 @requireSupabaseAuth
@@ -454,7 +444,7 @@ def getTrailsIHaveRidden():
     limit = int(request.args.get('limit', 100))
     try:
         trails = get_trails_ridden_by_user(db.session, user_id, limit)
-        return jsonify(trails), 200
+        return list_response(trails, TrailSummarySchema)
     except Exception as e:
         logging.error(f"Error fetching trails ridden by user {user_id}: {e}")
         return jsonify({
@@ -621,72 +611,27 @@ def get_trail_tile_mvt(z, x, y):
 @trails.route('/at-point', methods=['GET'])
 @requireSupabaseAuth
 def get_trail_at_point():
-    """
-    Get the nearest trail to a point (for tap selection on map).
-
-    Query parameters:
-    - lat: latitude (required)
-    - lng: longitude (required)
-    - tolerance: search radius in meters (optional, default: 50)
-
-    Returns:
-        Trail data if found within tolerance, or 404 if no trail nearby
-    """
     try:
         lat = request.args.get('lat', type=float)
         lng = request.args.get('lng', type=float)
         tolerance = request.args.get('tolerance', 50.0, type=float)
-
         if lat is None or lng is None:
             return jsonify({
                 "success": False,
                 "message": "lat and lng parameters are required"
             }), 400
-
-        # Validate tolerance
         if tolerance <= 0 or tolerance > 1000:
             return jsonify({
                 "success": False,
                 "message": "tolerance must be between 1 and 1000 meters"
             }), 400
-
-        # Get nearest trail
-        with _db.Session() as session:
-            trail = db_get_trail_at_point(session, lat, lng, tolerance)
+        trail = db_get_trail_at_point(db.session, lat, lng, tolerance)
 
         if not trail:
             return jsonify({
                 "success": False,
                 "message": "No trail found within tolerance"
             }), 404
-
-        # Fetch ride statistics for this trail
-        trail_id = str(trail.id)
-        try:
-            supabase = get_supabase()
-
-            # Get rides at this trail with user info
-            rides_result = supabase.table('rides_at_trails') \
-                .select('ride_id, ride(user_id)') \
-                .eq('trail_id', trail_id) \
-                .execute()
-
-            rides_data = rides_result.data if rides_result.data else []
-
-            # Count total rides and unique riders
-            total_rides = len(rides_data)
-            unique_riders = set()
-            for ride_record in rides_data:
-                if ride_record.get('ride') and ride_record['ride'].get('user_id'):
-                    unique_riders.add(ride_record['ride']['user_id'])
-
-            # Add to trail data
-            trail.ridden_by = list(unique_riders)
-            trail.ride_count = total_rides
-
-        except Exception as stats_error:
-            logging.warning(f"Could not fetch ride stats for trail {trail_id}: {stats_error}")
-            trail.ridden_by = []
 
         return model_response(trail)
 

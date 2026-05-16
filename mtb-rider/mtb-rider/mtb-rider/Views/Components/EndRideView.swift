@@ -1,5 +1,4 @@
 import SwiftUI
-import PhotosUI
 
 struct EndRideView: View {
     let ride: Ride
@@ -9,8 +8,8 @@ struct EndRideView: View {
     @State private var rideTitle: String
     @State private var rideDescription = ""
     @State private var isPublic = true
-    @State private var selectedImages: [PhotosPickerItem] = []
     @State private var loadedImages: [UIImage] = []
+    @State private var loadedVideoURLs: [URL] = []
     @State private var isProcessing = false
     
     @State private var showTrailReview = false
@@ -66,43 +65,7 @@ struct EndRideView: View {
                             Text("Photos")
                                 .font(.headline)
 
-                            PhotosPicker(
-                                selection: $selectedImages,
-                                maxSelectionCount: 10,
-                                matching: .images
-                            ) {
-                                Label("Add Photos", systemImage: "photo.badge.plus")
-                                    .frame(maxWidth: .infinity)
-                                    .padding(Spacing.lg)
-                                    .background(Color(.secondarySystemBackground))
-                                    .cornerRadius(Spacing.radiusMedium)
-                            }
-
-                            if !loadedImages.isEmpty {
-                                ScrollView(.horizontal, showsIndicators: false) {
-                                    HStack(spacing: Spacing.md) {
-                                        ForEach(Array(loadedImages.enumerated()), id: \.offset) { index, image in
-                                            Image(uiImage: image)
-                                                .resizable()
-                                                .aspectRatio(contentMode: .fill)
-                                                .frame(width: 80, height: 80)
-                                                .clipped()
-                                                .cornerRadius(Spacing.radiusSmall)
-                                                .overlay(
-                                                    Button(action: { removeImage(at: index) }) {
-                                                        Image(systemName: "xmark.circle.fill")
-                                                            .foregroundColor(.white)
-                                                            .background(Color.black.opacity(0.6))
-                                                            .clipShape(Circle())
-                                                    }
-                                                    .padding(Spacing.xs),
-                                                    alignment: .topTrailing
-                                                )
-                                        }
-                                    }
-                                    .padding(.horizontal, Spacing.lg)
-                                }
-                            }
+                            ImagePickerView(images: $loadedImages, videoURLs: $loadedVideoURLs, maxCount: 10)
                         }
 
                         // Visibility Toggle
@@ -144,9 +107,6 @@ struct EndRideView: View {
             .navigationTitle("Complete Ride")
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden()
-            .onChange(of: selectedImages) { _, newItems in
-                loadImages(from: newItems)
-            }
         }
         .sheet(isPresented: $showMakeNewTrail, onDismiss: {
             if newTrailFlowFinished {
@@ -169,7 +129,7 @@ struct EndRideView: View {
             }
         }) {
             if !riddenTrails.isEmpty {
-                PostRideTrailReviewView(trails: riddenTrails) {
+                PostRideTrailReviewView(trails: riddenTrails, preloadedImages: loadedImages, preloadedVideoURLs: loadedVideoURLs) {
                     // Mark as finished, then close the sheet — onDismiss will dismiss EndRideView
                     trailReviewFlowFinished = true
                     showTrailReview = false
@@ -245,27 +205,6 @@ struct EndRideView: View {
         dismiss()
     }
 
-    private func loadImages(from items: [PhotosPickerItem]) {
-        Task {
-            var images: [UIImage] = []
-
-            for item in items {
-                if let data = try? await item.loadTransferable(type: Data.self),
-                   let image = UIImage(data: data) {
-                    images.append(image)
-                }
-            }
-
-            await MainActor.run {
-                self.loadedImages = images
-            }
-        }
-    }
-
-    private func removeImage(at index: Int) {
-        loadedImages.remove(at: index)
-        selectedImages.remove(at: index)
-    }
 }
 
 struct RideSummaryCard: View {

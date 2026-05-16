@@ -8,13 +8,11 @@ import markdown
 from flask import Blueprint, request, jsonify
 from openai import OpenAI
 from sqlalchemy import delete, func, select, update
-from db.database import Database
+from db.database import db
 from db.admin.database import (
     Answer, Questionnaire, Question, QuestionnaireResponse,
     QuestionnaireSend, Waitlist,
 )
-
-_db = Database()
 
 admin_questionnaires_bp = Blueprint('admin_questionnaires', __name__)
 
@@ -63,15 +61,14 @@ def _question_to_dict(q: Question) -> dict:
 
 @admin_questionnaires_bp.route("/admin/questionnaires", methods=["GET"])
 def list_questionnaires():
-    with _db.Session() as session:
-        try:
-            rows = session.scalars(
-                select(Questionnaire).order_by(Questionnaire.created_at.desc())
-            ).all()
-            return jsonify({"questionnaires": [_questionnaire_to_dict(r) for r in rows]}), 200
-        except Exception as e:
-            logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
-            return jsonify({"error": "Internal server error"}), 500
+    try:
+        rows = db.session.scalars(
+            select(Questionnaire).order_by(Questionnaire.created_at.desc())
+        ).all()
+        return jsonify({"questionnaires": [_questionnaire_to_dict(r) for r in rows]}), 200
+    except Exception as e:
+        logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
+        return jsonify({"error": "Internal server error"}), 500
 
 
 @admin_questionnaires_bp.route("/admin/questionnaires", methods=["POST"])
@@ -83,50 +80,48 @@ def create_questionnaire():
     if not title:
         return jsonify({"error": "Title required"}), 400
 
-    with _db.Session() as session:
-        try:
-            questionnaire = Questionnaire(title=title, description=description)
-            session.add(questionnaire)
-            session.flush()
+    try:
+        questionnaire = Questionnaire(title=title, description=description)
+        db.session.add(questionnaire)
+        db.session.flush()
 
-            for i, q in enumerate(questions):
-                session.add(Question(
-                    questionnaire_id=questionnaire.id,
-                    type=q.get("type"),
-                    prompt=q.get("prompt"),
-                    question_metadata=q.get("metadata", {}),
-                    order_index=i,
-                ))
+        for i, q in enumerate(questions):
+            db.session.add(Question(
+                questionnaire_id=questionnaire.id,
+                type=q.get("type"),
+                prompt=q.get("prompt"),
+                question_metadata=q.get("metadata", {}),
+                order_index=i,
+            ))
 
-            session.commit()
-            return jsonify({"success": True, "id": str(questionnaire.id)}), 201
-        except Exception as e:
-            session.rollback()
-            logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
-            return jsonify({"error": "Internal server error"}), 500
+        db.session.commit()
+        return jsonify({"success": True, "id": str(questionnaire.id)}), 201
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
+        return jsonify({"error": "Internal server error"}), 500
 
 
 @admin_questionnaires_bp.route("/admin/questionnaires/<questionnaire_id>", methods=["GET"])
 def get_questionnaire(questionnaire_id):
-    with _db.Session() as session:
-        try:
-            qid = uuid.UUID(questionnaire_id)
-            questionnaire = session.scalar(select(Questionnaire).where(Questionnaire.id == qid))
-            if not questionnaire:
-                return jsonify({"error": "Questionnaire not found"}), 404
+    try:
+        qid = uuid.UUID(questionnaire_id)
+        questionnaire = db.session.scalar(select(Questionnaire).where(Questionnaire.id == qid))
+        if not questionnaire:
+            return jsonify({"error": "Questionnaire not found"}), 404
 
-            questions = session.scalars(
-                select(Question)
-                .where(Question.questionnaire_id == qid)
-                .order_by(Question.order_index)
-            ).all()
+        questions = db.session.scalars(
+            select(Question)
+            .where(Question.questionnaire_id == qid)
+            .order_by(Question.order_index)
+        ).all()
 
-            result = _questionnaire_to_dict(questionnaire)
-            result["questions"] = [_question_to_dict(q) for q in questions]
-            return jsonify({"questionnaire": result}), 200
-        except Exception as e:
-            logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
-            return jsonify({"error": "Internal server error"}), 500
+        result = _questionnaire_to_dict(questionnaire)
+        result["questions"] = [_question_to_dict(q) for q in questions]
+        return jsonify({"questionnaire": result}), 200
+    except Exception as e:
+        logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
+        return jsonify({"error": "Internal server error"}), 500
 
 
 @admin_questionnaires_bp.route("/admin/questionnaires/<questionnaire_id>", methods=["PUT"])
@@ -138,94 +133,92 @@ def update_questionnaire(questionnaire_id):
     if not title:
         return jsonify({"error": "Title required"}), 400
 
-    with _db.Session() as session:
-        try:
-            qid = uuid.UUID(questionnaire_id)
+    try:
+        qid = uuid.UUID(questionnaire_id)
 
-            session.execute(
-                update(Questionnaire)
-                .where(Questionnaire.id == qid)
-                .values(title=title, description=description)
-            )
+        db.session.execute(
+            update(Questionnaire)
+            .where(Questionnaire.id == qid)
+            .values(title=title, description=description)
+        )
 
-            existing_ids = set(session.scalars(
-                select(Question.id).where(Question.questionnaire_id == qid)
-            ).all())
+        existing_ids = set(db.session.scalars(
+            select(Question.id).where(Question.questionnaire_id == qid)
+        ).all())
 
-            submitted_ids = set()
-            for i, q in enumerate(questions_data):
-                q_id = q.get("id")
-                if q_id:
-                    q_uuid = uuid.UUID(q_id)
-                    submitted_ids.add(q_uuid)
-                    session.execute(
-                        update(Question)
-                        .where(Question.id == q_uuid)
-                        .values(
-                            type=q.get("type"),
-                            prompt=q.get("prompt"),
-                            question_metadata=q.get("metadata", {}),
-                            order_index=i,
-                        )
-                    )
-                else:
-                    session.add(Question(
-                        questionnaire_id=qid,
+        submitted_ids = set()
+        for i, q in enumerate(questions_data):
+            q_id = q.get("id")
+            if q_id:
+                q_uuid = uuid.UUID(q_id)
+                submitted_ids.add(q_uuid)
+                db.session.execute(
+                    update(Question)
+                    .where(Question.id == q_uuid)
+                    .values(
                         type=q.get("type"),
                         prompt=q.get("prompt"),
                         question_metadata=q.get("metadata", {}),
                         order_index=i,
-                    ))
+                    )
+                )
+            else:
+                db.session.add(Question(
+                    questionnaire_id=qid,
+                    type=q.get("type"),
+                    prompt=q.get("prompt"),
+                    question_metadata=q.get("metadata", {}),
+                    order_index=i,
+                ))
 
-            ids_to_delete = existing_ids - submitted_ids
-            if ids_to_delete:
-                session.execute(delete(Question).where(Question.id.in_(ids_to_delete)))
+        ids_to_delete = existing_ids - submitted_ids
+        if ids_to_delete:
+            db.session.execute(delete(Question).where(Question.id.in_(ids_to_delete)))
 
-            session.commit()
-            return jsonify({"success": True}), 200
-        except Exception as e:
-            session.rollback()
-            logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
-            return jsonify({"error": "Internal server error"}), 500
+        db.session.commit()
+        return jsonify({"success": True}), 200
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
+        return jsonify({"error": "Internal server error"}), 500
 
 
 @admin_questionnaires_bp.route("/admin/questionnaires/<questionnaire_id>/results", methods=["GET"])
 def get_questionnaire_results(questionnaire_id):
-    with _db.Session() as session:
-        try:
-            qid = uuid.UUID(questionnaire_id)
+    try:
+        qid = uuid.UUID(questionnaire_id)
 
-            questions = session.scalars(
-                select(Question)
-                .where(Question.questionnaire_id == qid)
-                .order_by(Question.order_index)
-            ).all()
+        questions = db.session.scalars(
+            select(Question)
+            .where(Question.questionnaire_id == qid)
+            .order_by(Question.order_index)
+        ).all()
 
-            question_ids = [q.id for q in questions]
-            if not question_ids:
-                return jsonify({"metrics": {}, "questions": []}), 200
+        question_ids = [q.id for q in questions]
+        if not question_ids:
+            return jsonify({"metrics": {}, "questions": []}), 200
 
-            answers = session.scalars(
-                select(Answer).where(Answer.question_id.in_(question_ids))
-            ).all()
+        answers = db.session.scalars(
+            select(Answer).where(Answer.question_id.in_(question_ids))
+        ).all()
 
-            total_responses = session.scalar(
-                select(func.count()).select_from(QuestionnaireResponse)
-                .where(QuestionnaireResponse.questionnaire_id == qid)
-            ) or 0
+        total_responses = db.session.scalar(
+            select(func.count()).select_from(QuestionnaireResponse)
+            .where(QuestionnaireResponse.questionnaire_id == qid)
+        ) or 0
 
-            # Collect into plain structures before the session closes
-            q_data = [(q.id, _question_to_dict(q)) for q in questions]
-            answers_by_question: dict[uuid.UUID, list[dict]] = {}
-            for a in answers:
-                answers_by_question.setdefault(a.question_id, []).append({
-                    "text_value": a.text_value,
-                    "numeric_value": float(a.numeric_value) if a.numeric_value is not None else None,
-                    "array_value": a.array_value,
-                })
-        except Exception as e:
-            logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
-            return jsonify({"error": "Internal server error"}), 500
+        # Collect into plain structures before the session closes
+        q_data = [(q.id, _question_to_dict(q)) for q in questions]
+        answers_by_question: dict[uuid.UUID, list[dict]] = {}
+        for a in answers:
+            answers_by_question.setdefault(a.question_id, []).append({
+                "text_value": a.text_value,
+                "numeric_value": float(a.numeric_value) if a.numeric_value is not None else None,
+                "array_value": a.array_value,
+            })
+    except Exception as e:
+        logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
+        return jsonify({"error": "Internal server error"}), 500
 
     client = OpenAI(api_key=os.getenv("OPEN_AI_API_KEY"))
     results = []
@@ -300,52 +293,51 @@ def send_questionnaire():
     qid = uuid.UUID(questionnaire_id)
     selected_users: list[tuple[str, uuid.UUID]] = []  # (email, id)
 
-    with _db.Session() as session:
-        try:
-            if target_audience == "specific" or specific_emails:
-                if isinstance(specific_emails, list):
-                    for email_addr in specific_emails:
-                        email_addr = email_addr.lower().strip()
-                        user = session.scalar(select(Waitlist).where(Waitlist.email == email_addr))
-                        if not user:
-                            user = Waitlist(email=email_addr)
-                            session.add(user)
-                            session.flush()
-                        selected_users.append((user.email, user.id))
-                    session.commit()
+    try:
+        if target_audience == "specific" or specific_emails:
+            if isinstance(specific_emails, list):
+                for email_addr in specific_emails:
+                    email_addr = email_addr.lower().strip()
+                    user = db.session.scalar(select(Waitlist).where(Waitlist.email == email_addr))
+                    if not user:
+                        user = Waitlist(email=email_addr)
+                        db.session.add(user)
+                        db.session.flush()
+                    selected_users.append((user.email, user.id))
+                db.session.commit()
 
-            elif target_audience == "unanswered":
-                answered_ids = set(session.scalars(
-                    select(QuestionnaireResponse.waitlist_id)
-                    .where(QuestionnaireResponse.questionnaire_id == qid)
-                    .where(QuestionnaireResponse.waitlist_id.isnot(None))
-                ).all())
-                users = session.scalars(select(Waitlist)).all()
-                selected_users = [(u.email, u.id) for u in users if u.id not in answered_ids]
+        elif target_audience == "unanswered":
+            answered_ids = set(db.session.scalars(
+                select(QuestionnaireResponse.waitlist_id)
+                .where(QuestionnaireResponse.questionnaire_id == qid)
+                .where(QuestionnaireResponse.waitlist_id.isnot(None))
+            ).all())
+            users = db.session.scalars(select(Waitlist)).all()
+            selected_users = [(u.email, u.id) for u in users if u.id not in answered_ids]
 
-            elif target_audience == "unreceived":
-                received_ids = set(session.scalars(
-                    select(QuestionnaireSend.waitlist_id)
-                    .where(QuestionnaireSend.questionnaire_id == qid)
-                    .where(QuestionnaireSend.waitlist_id.isnot(None))
-                ).all())
-                users = session.scalars(select(Waitlist)).all()
-                selected_users = [(u.email, u.id) for u in users if u.id not in received_ids]
+        elif target_audience == "unreceived":
+            received_ids = set(db.session.scalars(
+                select(QuestionnaireSend.waitlist_id)
+                .where(QuestionnaireSend.questionnaire_id == qid)
+                .where(QuestionnaireSend.waitlist_id.isnot(None))
+            ).all())
+            users = db.session.scalars(select(Waitlist)).all()
+            selected_users = [(u.email, u.id) for u in users if u.id not in received_ids]
 
-            else:
-                if percentage is None:
-                    return jsonify({"error": "Missing percentage parameter"}), 400
-                users = list(session.scalars(select(Waitlist)).all())
-                if not users:
-                    return jsonify({"error": "No waitlist users found"}), 400
-                random.shuffle(users)
-                num = int(len(users) * float(percentage) / 100.0)
-                selected_users = [(u.email, u.id) for u in users[:num]]
+        else:
+            if percentage is None:
+                return jsonify({"error": "Missing percentage parameter"}), 400
+            users = list(db.session.scalars(select(Waitlist)).all())
+            if not users:
+                return jsonify({"error": "No waitlist users found"}), 400
+            random.shuffle(users)
+            num = int(len(users) * float(percentage) / 100.0)
+            selected_users = [(u.email, u.id) for u in users[:num]]
 
-        except Exception as e:
-            session.rollback()
-            logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
-            return jsonify({"error": "Internal server error"}), 500
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"[admin_questionnaires] Error: {e}", exc_info=True)
+        return jsonify({"error": "Internal server error"}), 500
 
     emails_sent = 0
 
@@ -452,13 +444,12 @@ def send_questionnaire():
             logging.info(f"[admin_questionnaires] Sent email {emails_sent + 1} to: {email}")
             emails_sent += 1
 
-            with _db.Session() as session:
-                try:
-                    session.add(QuestionnaireSend(questionnaire_id=qid, waitlist_id=uid))
-                    session.commit()
-                except Exception as e:
-                    session.rollback()
-                    logging.error(f"[admin_questionnaires] Failed to record send for {email}: {e}", exc_info=True)
+            try:
+                db.session.add(QuestionnaireSend(questionnaire_id=qid, waitlist_id=uid))
+                db.session.commit()
+            except Exception as e:
+                db.session.rollback()
+                logging.error(f"[admin_questionnaires] Failed to record send for {email}: {e}", exc_info=True)
 
         except Exception as e:
             logging.error(f"[admin_questionnaires] Failed to send to {email}: {e}", exc_info=True)

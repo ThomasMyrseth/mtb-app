@@ -120,4 +120,16 @@ struct UnitConverter {
         case .imperial: return "ft"
         }
     }
+    
+    // MARK: Time
+    static func formatTimeFromMilliseconds(milliseconds: TimeInterval, show_text_symbols :Bool = true) -> String {
+        let totalSeconds: Int = Int(milliseconds / 1000)
+        let hours: Int = totalSeconds / 3600
+        let minutes: Int = (totalSeconds % 3600) / 60
+        let seconds: Int = totalSeconds.remainderReportingOverflow(dividingBy: 60).partialValue
+        if (show_text_symbols) {
+            return "\(hours)h:\(String(format: "%02d", minutes))min:\(String(format: "%02d", seconds))s"
+        }
+        return "\(hours):\(String(format: "%02d", minutes)):\(String(format: "%02d", seconds))"
+    }
 }

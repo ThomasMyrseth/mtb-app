@@ -1,4 +1,5 @@
 from flask import request, jsonify, Blueprint, Response
+from db.trails.trailReviews import has_trail_review
 from utils.response import list_response
 import logging
 import math
@@ -120,7 +121,15 @@ def syncRidesRoute():
         except Exception as e:
             logging.error(f"Failed to fetch user data for userId {userId}: {e}")
             return jsonify({"msg": "Ride uploaded but failed to fetch user data", "error": str(e)}), 500
+        
+        reviewed_trail_ids = []
+        try:
+            reviewed_trail_ids = has_trail_review(db.session, trail_ids, userId)
+        except Exception as e:
+            logging.error(f"Failed to check trail reviews for userId {userId}: {e}")
 
+        reviewed_trail_ids = [str(uid) for uid in reviewed_trail_ids]
+        all_detected_trails = [trail for trail in all_detected_trails if trail["trail"]["id"] not in reviewed_trail_ids]
         notify_new_ride(userId, ride.get("id") if isinstance(ride, dict) else None)
         ride["imageUrls"] = image_urls
         return jsonify({
@@ -128,7 +137,7 @@ def syncRidesRoute():
             "ride_data": simplify_for_storage(ride_data),
             "trails": [trail["trail"] for trail in all_detected_trails],
             "total_likes": 0,
-            "user": user,
+            "user": user.model_dump(mode='json') if user else None,
             "comments": []
         }), 200
     except Exception as e:

@@ -4,34 +4,22 @@ from typing import List, Optional
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .database import Trail, TrailImage, TrailReview
+from .database import Trail, TrailReview
 
 
-def add_or_update_review(session: Session, trail_id: str, user_id: str,
+def add_review(session: Session, trail_id: str, user_id: str,
                           rating: Optional[int], difficulty: Optional[int],
                           flowiness: Optional[int], roughness: Optional[int],
                           speedyness: Optional[int], has_jumps: Optional[bool],
-                          crowdiness: Optional[int], review: Optional[str]) -> bool:
+                          crowdiness: Optional[int], review: Optional[str], media_urls: List[str] = []) -> bool:
     payload = {k: v for k, v in {
         'rating': rating, 'difficulty': difficulty, 'flowiness': flowiness,
         'roughness': roughness, 'speedyness': speedyness, 'has_jumps': has_jumps,
-        'crowdiness': crowdiness, 'review': review,
+        'crowdiness': crowdiness, 'review': review, 'media_urls': media_urls
     }.items() if v is not None}
     if not payload:
         return True
-
-    existing = session.execute(
-        select(TrailReview)
-        .where(TrailReview.trail_id == trail_id)
-        .where(TrailReview.user_id == user_id)
-    ).scalar_one_or_none()
-
-    if existing:
-        for key, value in payload.items():
-            setattr(existing, key, value)
-    else:
-        session.add(TrailReview(trail_id=trail_id, user_id=user_id, **payload))
-
+    session.add(TrailReview(trail_id=trail_id, user_id=user_id, **payload))
     session.commit()
     update_trail_averages(session, trail_id)
     return True
@@ -77,19 +65,8 @@ def update_trail_averages(session: Session, trail_id: str) -> None:
     session.commit()
 
 
-def add_images(session: Session, trail_id: str, user_id: str,
-               image_urls: List[str]) -> None:
-    for url in image_urls:
-        session.add(TrailImage(trail_id=trail_id, user_id=user_id, image_url=url))
-    session.commit()
-    update_trail_image_urls(session, trail_id)
-
-
-def update_trail_image_urls(session: Session, trail_id: str) -> None:
-    urls = session.execute(
-        select(TrailImage.image_url).where(TrailImage.trail_id == trail_id)
+def has_trail_review(session: Session, trail_ids: list[str], user_id: str) -> list[str]:
+    trail_ids_with_reviews = session.execute(
+        select(TrailReview.trail_id).where(TrailReview.trail_id.in_(trail_ids), TrailReview.user_id == user_id)
     ).scalars().all()
-    trail = session.execute(select(Trail).where(Trail.id == trail_id)).scalar_one_or_none()
-    if trail:
-        trail.image_urls = list(urls)
-        session.commit()
+    return trail_ids_with_reviews

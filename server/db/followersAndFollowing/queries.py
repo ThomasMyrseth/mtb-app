@@ -9,7 +9,6 @@ from .schema import FollowSchema
 
 
 def get_followers(session: Session, user_id: str) -> list[FollowSchema]:
-    """Users who follow user_id."""
     rows = session.execute(
         select(Follow).where(Follow.user_being_followed == uuid.UUID(user_id))
     ).scalars().all()
