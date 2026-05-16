@@ -1,4 +1,5 @@
 from flask import request, jsonify, Blueprint, Response
+from utils.response import list_response
 import logging
 import math
 import io
@@ -18,7 +19,6 @@ from services.trailDetectionService import TrailDetectionService
 from utils.cache import cache_control
 from db.rides.uploadRides import uploadRide
 from db.trails.trailOperations import get_trails_within_distance as db_get_trails_within_distance
-from datetime import datetime
 from db.user.getUser import getUser
 from db.createClient import get_supabase
 from db.downsample import simplify_for_storage
@@ -36,7 +36,7 @@ def getMyRidesRoute():
     
     try:
         rides :list[PostSchema] = getMyRides(db.session, userId)
-        return jsonify([ride.model_dump() for ride in rides]), 200
+        return list_response(rides, PostSchema)
     except Exception as e:
         logging.error(f"Error retrieving rides for user {userId}: {e}")
         return jsonify({"msg": "Error retrieving rides", "error": str(e)}), 500
@@ -132,6 +132,7 @@ def syncRidesRoute():
             "comments": []
         }), 200
     except Exception as e:
+        db.session.rollback()
         logging.error(f"Error syncing rides for user {userId}: {e}")
         return jsonify({"msg": "Error syncing rides", "error": str(e)}), 500
     

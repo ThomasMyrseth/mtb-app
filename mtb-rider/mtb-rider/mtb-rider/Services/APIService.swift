@@ -669,13 +669,11 @@ class APIService: ObservableObject {
         let endpoint = "/trails/at-point?lat=\(lat)&lng=\(lng)&tolerance=\(tolerance)"
 
         do {
-            let response = try await makeRequest(
+            return try await makeRequest(
                 endpoint: endpoint,
-                responseType: TrailAtPointResponse.self
+                responseType: Trail.self
             )
-            return response.trail
         } catch APIError.notFound {
-            // No trail found within tolerance - this is expected
             return nil
         }
     }

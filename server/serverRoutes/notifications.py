@@ -23,6 +23,7 @@ def register_token():
         upsert_push_token(db.session, user_id, user_email or '', token)
         return jsonify({"message": "Token registered successfully"}), 200
     except Exception as e:
+        db.session.rollback()
         logging.error(f"[notifications.py] Error details: {e}", exc_info=True)
         print(f"🔴 [notifications.py] CRITICAL ERROR:")
         traceback.print_exc()

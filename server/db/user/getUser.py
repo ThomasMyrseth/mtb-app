@@ -4,7 +4,7 @@ from typing import List, Dict
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from .schema import UserSchema, UserStatsSchema
+from .schema import UserSchema, UserSearchResultSchema, UserStatsSchema
 from .database import User
 
 
@@ -23,7 +23,7 @@ def getUserByEmail(session: Session, email: str) -> UserSchema | None:
     return UserSchema.model_validate(row) if row else None
 
 
-def search_users(session: Session, user_name: str, limit: int = 20) -> list[UserSchema]:
+def search_users(session: Session, user_name: str, limit: int = 20) -> list[UserSearchResultSchema]:
     rows = session.execute(
         text("""
             SELECT id, firstname, lastname

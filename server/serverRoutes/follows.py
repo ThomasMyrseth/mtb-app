@@ -5,6 +5,7 @@ from db.followersAndFollowing.queries import get_followers, get_following, follo
 from db.database import db
 from db.followersAndFollowing.schema import FollowSchema
 from services.notificationService import notify_follow
+from utils.response import list_response, model_response
 
 follow_bp = Blueprint('follow', __name__, url_prefix='/follow')
 
@@ -14,7 +15,7 @@ follow_bp = Blueprint('follow', __name__, url_prefix='/follow')
 def get_my_followers():
     try:
         followers = get_followers(db.session, request.uid)
-        return jsonify([follower.model_dump(mode='json') for follower in followers]), 200
+        return list_response(followers, FollowSchema)
     except Exception as e:
         logging.error(f"Error retrieving followers for user {request.uid}: {e}")
         return jsonify({"msg": "Error retrieving followers", "error": str(e)}), 500
@@ -25,7 +26,7 @@ def get_my_followers():
 def get_my_following():
     try:
         following = get_following(db.session, request.uid)
-        return jsonify([f.model_dump(mode='json') for f in following]), 200
+        return list_response(following, FollowSchema)
     except Exception as e:
         logging.error(f"Error retrieving following for user {request.uid}: {e}")
         return jsonify({"msg": "Error retrieving following", "error": str(e)}), 500
@@ -36,7 +37,7 @@ def get_my_following():
 def get_user_followers(user_id):
     try:
         followers = get_followers(db.session, user_id)
-        return jsonify([f.model_dump(mode='json') for f in followers]), 200
+        return list_response(followers, FollowSchema)
     except Exception as e:
         logging.error(f"Error retrieving followers for user {user_id}: {e}")
         return jsonify({"msg": "Error retrieving followers", "error": str(e)}), 500
@@ -47,7 +48,7 @@ def get_user_followers(user_id):
 def get_user_following(user_id):
     try:
         following = get_following(db.session, user_id)
-        return jsonify([f.model_dump(mode='json') for f in following]), 200
+        return list_response(following, FollowSchema)
     except Exception as e:
         logging.error(f"Error retrieving following for user {user_id}: {e}")
         return jsonify({"msg": "Error retrieving following", "error": str(e)}), 500
@@ -64,10 +65,11 @@ def follow_user():
             return jsonify({"msg": "user_id is required"}), 400
         result : FollowSchema = follow(db.session, request.uid, user_to_follow_id)
         notify_follow(request.uid, user_to_follow_id)
-        return jsonify({"msg": "Successfully followed user", "relationship": result.model_dump(mode='json')}), 201
+        return model_response(result, 201)
     except ValueError as e:
         return jsonify({"msg": str(e)}), 400
     except Exception as e:
+        db.session.rollback()
         logging.error(f"Error following user {user_to_follow_id}: {e}")
         return jsonify({"msg": "Error following user", "error": str(e)}), 500
 
@@ -85,6 +87,7 @@ def unfollow_user():
         result = unfollow(db.session, request.uid, user_to_unfollow_id)
         return jsonify(result), 200
     except Exception as e:
+        db.session.rollback()
         logging.error(f"Error unfollowing user {user_to_unfollow_id}: {e}")
         return jsonify({"msg": "Error unfollowing user", "error": str(e)}), 500
 
@@ -97,5 +100,6 @@ def remove_follower(follower_id):
         result = unfollow(db.session, follower_id, request.uid)
         return jsonify(result), 200
     except Exception as e:
+        db.session.rollback()
         logging.error(f"Error removing follower {follower_id}: {e}")
         return jsonify({"msg": "Error removing follower", "error": str(e)}), 500

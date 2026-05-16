@@ -4,6 +4,7 @@ from auth.requireSupabaseAuth import requireSupabaseAuth
 from db.leaderboard.schema import LeaderboardEntrySchema, LeaderboardViewForUserSchema
 from db.database import db
 from db.leaderboard.gets import getLeaderboardEntries, getLeaderboardViewForUser
+from utils.response import list_response, model_response
 
 leaderboard = Blueprint('leaderboard', __name__, url_prefix='/leaderboard')
 
@@ -18,11 +19,11 @@ def get_top_leaderboard():
 
     try:
         leaderboard_data :list[LeaderboardEntrySchema]= getLeaderboardEntries(db.session, trailId, limit, request.uid)
-        return jsonify([leaderboard.model_dump(mode='json') for leaderboard in leaderboard_data]), 200
+        return list_response(leaderboard_data, LeaderboardEntrySchema)
     except Exception as e:
         logging.error(f"Error retrieving leaderboard for trail {trailId}: {e}")
         return jsonify({"msg": "Error retrieving leaderboard", "error": str(e)}), 500
-    
+
 
 @leaderboard.route('/leaderboard-view-for', methods=['GET'])
 @requireSupabaseAuth
@@ -37,7 +38,7 @@ def get_leaderboard_view_for_user():
 
     try:
         leaderboard_view :LeaderboardViewForUserSchema= getLeaderboardViewForUser(db.session, user_id, limit, trail_id)
-        return jsonify(leaderboard_view.model_dump(mode='json')), 200
+        return model_response(leaderboard_view)
     except Exception as e:
         logging.error(f"Error retrieving leaderboard view for user {user_id} on trail {trail_id}: {e}")
         return jsonify({"msg": "Error retrieving leaderboard view", "error": str(e)}), 500

@@ -38,17 +38,19 @@ def add_comment():
         notify_comment(ride_id, user_id, userName)
         return jsonify({"success": True}), 201
     except Exception as e:
+        db.session.rollback()
         logging.error(f"Error adding comment: {e}")
         return jsonify({"error": str(e)}), 500
-    
+
 
 @comments.route('/<comment_id>', methods=['DELETE'])
 @requireSupabaseAuth
 def delete_comment(comment_id):
-    user_id = request.uid  # Get user_id from the auth decorator
+    user_id = request.uid
     try:
         deleteComment(db.session, comment_id, user_id)
         return jsonify({"success": True}), 200
     except Exception as e:
+        db.session.rollback()
         logging.error(f"Error deleting comment {comment_id}: {e}")
         return jsonify({"error": str(e)}), 500

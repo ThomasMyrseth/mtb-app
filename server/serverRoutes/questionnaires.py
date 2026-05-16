@@ -6,6 +6,7 @@ from sqlalchemy import select
 from db.database import db
 from db.admin.database import Questionnaire, Question, QuestionnaireResponse, Answer
 from db.admin.schema import QuestionnaireWithQuestions, QuestionSchema
+from utils.response import model_response
 
 questionnaires_bp = Blueprint('questionnaires', __name__)
 
@@ -28,10 +29,7 @@ def get_questionnaire(questionnaire_id):
         result = QuestionnaireWithQuestions.model_validate(questionnaire)
         result.questions = [QuestionSchema.model_validate(q) for q in questions]
 
-        return jsonify({
-            "questionnaire": result.model_dump(mode="json", exclude={"questions"}),
-            "questions": [q.model_dump(mode="json") for q in result.questions],
-        }), 200
+        return model_response(result)
     except Exception as e:
         logging.error(f"[questionnaires.py] Error details: {e}", exc_info=True)
         print(f"🔴 [questionnaires.py] CRITICAL ERROR:")

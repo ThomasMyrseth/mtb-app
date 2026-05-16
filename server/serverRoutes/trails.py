@@ -1,4 +1,5 @@
 from flask import request, jsonify, Blueprint, Response
+from utils.response import list_response, model_response, to_dict
 import logging
 import math
 from time import time
@@ -28,6 +29,7 @@ from db.database import Database
 from db.rides.uploadRides import uploadRide
 from db.user.getUser import getUser
 from db.user.schema import UserSchema
+from db.trails.schema import TrailSchema, TrailSummarySchema
 from db.database import db
 from db.createClient import get_supabase
 from utils.cache import cache_control
@@ -92,6 +94,7 @@ def sync_trails_in_bounds(explicit_bounds=None, min_trail_length_meters=0):
     try:
         result = db_insert_trails(db.session, osm_trails)
     except Exception as e:
+        db.session.rollback()
         logging.error(f"Error inserting trails: {e}")
         return jsonify({
             "success": False,
@@ -119,10 +122,7 @@ def get_trail(trail_id):
                 "success": False,
                 "message": "Trail not found"
             }), 404
-        return jsonify({
-            "success": True,
-            "trail": trail.model_dump(mode='json')
-        }), 200
+        return model_response(trail)
     except Exception as e:
         logging.error(f"Error fetching trail {trail_id}: {e}")
         return jsonify({
@@ -150,7 +150,7 @@ def get_nearby_trail_names():
                 "message": "lng and lat cannot be 0.0"
             }), 400
         trail_names = get_trail_names_within_distance(db.session, lng=lng, lat=lat, limit=50)
-        return jsonify([t.model_dump(mode='json') for t in trail_names]), 200
+        return list_response(trail_names, TrailSummarySchema)
 
     except Exception as e:
         logging.error(f"Error fetching nearby trail names at [{lng}, {lat}]: {e}")
@@ -192,13 +192,10 @@ def create_trail():
             coordinates=coordinates,
             created_by=user_id,
         )
-        return jsonify({
-            "success": True,
-            "trail": trail.model_dump(mode='json'),
-            "message": "Trail created successfully"
-        }), 201
+        return model_response(trail, 201)
 
     except Exception as e:
+        db.session.rollback()
         logging.error(f"Error creating trail: {e}")
         return jsonify({
             "success": False,
@@ -256,12 +253,13 @@ def _create_trail_with_ride(user_id):
         return jsonify({
             "ride": ride,
             "ride_data": ride_data,
-            "trails": [t.model_dump(mode='json') for t in created_trails],
+            "trails": [to_dict(t) for t in created_trails],
             "total_likes": 0,
-            "user": user.model_dump(mode='json') if user else None,
+            "user": to_dict(user) if user else None,
             "comments": []
         }), 201
     except Exception as e:
+        db.session.rollback()
         logging.error(f"Error creating trail with ride: {e}")
         traceback.print_exc()
         return jsonify({
@@ -287,12 +285,9 @@ def update_trail(trail_id):
                 "success": False,
                 "message": "Trail not found or update failed"
             }), 404
-        return jsonify({
-            "success": True,
-            "trail": trail.model_dump(mode='json'),
-            "message": "Trail updated successfully"
-        }), 200
+        return model_response(trail)
     except Exception as e:
+        db.session.rollback()
         logging.error(f"Error updating trail {trail_id}: {e}")
         return jsonify({
             "success": False,
@@ -340,6 +335,7 @@ def submit_trail_review(trail_id):
         if trail_updates:
             db_update_trail(db.session, trail_id, trail_updates)
     except Exception as e:
+        db.session.rollback()
         logging.error(f"Error updating trail info for review: {e}")
         return jsonify({"success": False, "message": "Error updating trail info", "error": str(e)}), 500
     
@@ -374,6 +370,7 @@ def submit_trail_review(trail_id):
             "message": "Review submitted successfully"
         }), 201
     except Exception as e:
+        db.session.rollback()
         logging.error(f"Error submitting trail review for {trail_id}: {e}")
         return jsonify({
             "success": False,
@@ -396,6 +393,7 @@ def delete_trail(trail_id):
             "message": "Trail deleted successfully"
         }), 200
     except Exception as e:
+        db.session.rollback()
         logging.error(f"Error deleting trail {trail_id}: {e}")
         return jsonify({
             "success": False,
@@ -434,8 +432,7 @@ def get_nearby_trails():
             logging.error(f"Error fetching rides at trails: {e}")
             rides_at_trails = []
         return jsonify({
-            "success": True,
-            "trails": [t.model_dump(mode='json') for t in trails_data],
+            "trails": [to_dict(t) for t in trails_data],
             "rides_at_trails": rides_at_trails,
             "count": len(trails_data),
             "search_center": {"lng": lng, "lat": lat},
@@ -474,7 +471,7 @@ def get_all_trail_names():
     lat = float(request.args.get('lat'))
     try:
         trail_names = get_all_trail_names_with_best_times(db.session, lon, lat)
-        return jsonify([t.model_dump(mode='json') for t in trail_names]), 200
+        return list_response(trail_names, TrailSummarySchema)
     except Exception as e:
         logging.error(f"Error fetching trail names: {e}")
         return jsonify({
@@ -691,10 +688,7 @@ def get_trail_at_point():
             logging.warning(f"Could not fetch ride stats for trail {trail_id}: {stats_error}")
             trail.ridden_by = []
 
-        return jsonify({
-            "success": True,
-            "trail": trail.model_dump(mode='json')
-        }), 200
+        return model_response(trail)
 
     except Exception as e:
         logging.error(f"Error getting trail at point lat={lat}, lng={lng}: {e}")

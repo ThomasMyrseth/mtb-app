@@ -23,6 +23,13 @@ class UserSchema(BaseModel):
     yearly_rides: int = Field(default=0, ge=0)
     streak: int = 0
 
+class UserSearchResultSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: Optional[uuid.UUID] = None
+    firstname: Optional[str] = None
+    lastname: Optional[str] = None
+
 
 class UserPushTokenSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)

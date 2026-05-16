@@ -1,20 +1,18 @@
 from flask import request, jsonify, Blueprint
-from flask import request, jsonify
 import logging
 from auth.requireSupabaseAuth import requireSupabaseAuth
-from db.user.getUser import getUsersStats
+from db.user.getUser import getUsersStats, getUser, search_users
 from db.database import db
 from db.rides.schema import PostSchema
-from db.user.schema import UserSchema, UserStatsSchema
+from db.user.schema import UserSchema, UserSearchResultSchema, UserStatsSchema
 from db.user.updateUser import updateUser
 from db.rides.getRides import getUserPublicRides
+from utils.response import model_response, list_response
 import os
 import tempfile
-from db.user.getUser import search_users
 
 user = Blueprint('user', __name__, url_prefix='/user')
 
-from db.user.getUser import getUser
 @user.route('/me', methods=['GET'])
 @requireSupabaseAuth
 def getUserRoute():
@@ -28,11 +26,10 @@ def getUserRoute():
             logging.warning(f"User {userId} not found in database")
             return jsonify({"msg": "User not found"}), 404
         stats_list = getUsersStats(db.session, [userId])
-        user_data = user.model_dump(mode="json")
         if stats_list:
-            user_data.update(stats_list[0].model_dump(mode="json"))
+            user.streak = stats_list[0].streak
         logging.info(f"Successfully retrieved user {userId}")
-        return jsonify(user_data), 200
+        return model_response(user)
     except Exception as e:
         logging.error(f"Error retrieving user {userId}: {e}")
         return jsonify({"msg": "Error retrieving user", "error": str(e)}), 500
@@ -45,10 +42,9 @@ def getSpecificUserRoute(target_user_id):
         if not user_profile:
             return jsonify({"msg": "User not found"}), 404
         stats_list :list[UserStatsSchema]= getUsersStats(db.session, [target_user_id])
-        user_data = user_profile.model_dump(mode="json")
         if stats_list:
-            user_data.update(stats_list[0].model_dump(mode="json"))
-        return jsonify(user_data), 200
+            user_profile.streak = stats_list[0].streak
+        return model_response(user_profile)
     except Exception as e:
         logging.error(f"Error retrieving user {target_user_id}: {e}")
         return jsonify({"msg": "Error retrieving user", "error": str(e)}), 500
@@ -58,7 +54,7 @@ def getSpecificUserRoute(target_user_id):
 def getUserRidesRoute(target_user_id):
     try:
         rides :list[PostSchema]= getUserPublicRides(db.session, target_user_id)
-        return jsonify(rides), 200
+        return list_response(rides, PostSchema)
     except Exception as e:
         logging.error(f"Error retrieving rides for user {target_user_id}: {e}")
         return jsonify({"msg": "Error retrieving user rides", "error": str(e)}), 500
@@ -93,8 +89,8 @@ def updateUserRoute():
         cover_image.save(coverImagePath)
 
     try:
-        updated = updateUser(db.session, userId, firstname=firstname, lastname=lastname, email=email, nationality=nationality, bio=bio, location=location, unit_system=unit_system, profileImage=profileImagePath, coverImage=coverImagePath)
-        return jsonify(updated.model_dump(mode="json")), 200
+        updated :UserSchema = updateUser(db.session, userId, firstname=firstname, lastname=lastname, email=email, nationality=nationality, bio=bio, location=location, unit_system=unit_system, profileImage=profileImagePath, coverImage=coverImagePath)
+        return model_response(updated)
     except Exception as e:
         db.session.rollback()
         logging.error(f"Error updating user {userId}: {e}")
@@ -109,8 +105,8 @@ def searchUsernamesRoute(query):
         return jsonify([])
 
     try:
-        results = search_users(db.session, query)
-        return jsonify(results), 200
+        results :list[UserSearchResultSchema] = search_users(db.session, query)
+        return list_response(results, UserSearchResultSchema)
     except Exception as e:
         logging.error(f"Error searching users with query '{query}': {e}")
         return jsonify({"msg": "Error searching users", "error": str(e)}), 500
