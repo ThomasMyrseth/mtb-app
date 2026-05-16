@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from db.createClient import get_supabase
 from db.user.database import User
 from sqlalchemy import select
@@ -5,12 +6,13 @@ from sqlalchemy.orm import Session
 from .schema import UserSchema
 import os
 
-def updateUser(session: Session, user_id: str, email=None, firstname=None, lastname=None, nationality=None, bio=None, location=None, unit_system=None, profileImage=None, coverImage=None) -> UserSchema | None:
+def updateUser(session: Session, user_id: str, email=None, firstname=None, lastname=None, nationality=None, bio=None, location=None, unit_system=None, profileImage=None, coverImage=None) -> UserSchema:
     supabase = get_supabase()
     user: User | None = session.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
 
     if user is None:
-        return None
+        user = User(id=user_id, created_at=datetime.now(timezone.utc))
+        session.add(user)
 
     if profileImage is not None:
         filename = os.path.basename(profileImage)

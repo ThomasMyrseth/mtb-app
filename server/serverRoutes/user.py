@@ -10,6 +10,7 @@ from db.user.updateUser import updateUser
 from db.rides.getRides import getUserPublicRides
 import os
 import tempfile
+from db.user.getUser import search_users
 
 user = Blueprint('user', __name__, url_prefix='/user')
 
@@ -26,11 +27,12 @@ def getUserRoute():
         if not user:
             logging.warning(f"User {userId} not found in database")
             return jsonify({"msg": "User not found"}), 404
-        stats_map = getUsersStats(db.session, [userId])
-        if userId in stats_map:
-            user.update(stats_map[userId])
+        stats_list = getUsersStats(db.session, [userId])
+        user_data = user.model_dump(mode="json")
+        if stats_list:
+            user_data.update(stats_list[0].model_dump(mode="json"))
         logging.info(f"Successfully retrieved user {userId}")
-        return jsonify(user), 200
+        return jsonify(user_data), 200
     except Exception as e:
         logging.error(f"Error retrieving user {userId}: {e}")
         return jsonify({"msg": "Error retrieving user", "error": str(e)}), 500
@@ -42,10 +44,11 @@ def getSpecificUserRoute(target_user_id):
         user_profile :UserSchema= getUser(db.session, target_user_id)
         if not user_profile:
             return jsonify({"msg": "User not found"}), 404
-        stats_map :list[UserStatsSchema]= getUsersStats(db.session, [target_user_id])
-        if target_user_id in stats_map:
-            user_profile.update(stats_map[target_user_id])
-        return jsonify(UserSchema.model_dump_json(user_profile)), 200
+        stats_list :list[UserStatsSchema]= getUsersStats(db.session, [target_user_id])
+        user_data = user_profile.model_dump(mode="json")
+        if stats_list:
+            user_data.update(stats_list[0].model_dump(mode="json"))
+        return jsonify(user_data), 200
     except Exception as e:
         logging.error(f"Error retrieving user {target_user_id}: {e}")
         return jsonify({"msg": "Error retrieving user", "error": str(e)}), 500
@@ -90,14 +93,14 @@ def updateUserRoute():
         cover_image.save(coverImagePath)
 
     try:
-        updateUser(db.session, userId, firstname=firstname, lastname=lastname, email=email, nationality=nationality, bio=bio, location=location, unit_system=unit_system, profileImage=profileImagePath, coverImage=coverImagePath)
-        return jsonify({"msg": "User updated successfully"}), 200
+        updated = updateUser(db.session, userId, firstname=firstname, lastname=lastname, email=email, nationality=nationality, bio=bio, location=location, unit_system=unit_system, profileImage=profileImagePath, coverImage=coverImagePath)
+        return jsonify(updated.model_dump(mode="json")), 200
     except Exception as e:
+        db.session.rollback()
         logging.error(f"Error updating user {userId}: {e}")
         return jsonify({"msg": "Error updating user", "error": str(e)}), 500
     
 
-from db.user.getUser import search_users
 @requireSupabaseAuth
 @user.route('/search/<query>', methods=['GET'])
 def searchUsernamesRoute(query):

@@ -59,7 +59,7 @@ def getUsersStats(session: Session, user_ids: List[str]) -> List[UserStatsSchema
             WITH ride_dates AS (
                 SELECT user_id, DATE(started_at AT TIME ZONE 'UTC') AS ride_date
                 FROM ride
-                WHERE user_id = ANY(:user_ids)
+                WHERE user_id = ANY(CAST(:user_ids AS uuid[]))
                   AND started_at IS NOT NULL
                 GROUP BY user_id, ride_date
             ),

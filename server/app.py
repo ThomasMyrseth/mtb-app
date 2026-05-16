@@ -1,7 +1,13 @@
+import os
+from dotenv import load_dotenv
+
+env = os.getenv("FLASK_ENV", "prod")
+load_dotenv(f".env.{env}")
+
 from flask import Flask, jsonify
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager, jwt_required, get_jwt_identity
-import os
+from authlib.integrations.flask_client import OAuth
 from serverRoutes.auth import authBP
 from serverRoutes.user import user
 from serverRoutes.rides import ride
@@ -16,13 +22,8 @@ from serverRoutes.notifications import notifications_bp
 from serverRoutes.waitlist import waitlist_bp
 from serverRoutes.questionnaires import questionnaires_bp
 from serverRoutes.admin_questionnaires import admin_questionnaires_bp
-
-from authlib.integrations.flask_client import OAuth
-from flask_cors import CORS
-
 from extensions import limiter
 from db.database import db as _db
-
 app = Flask(__name__)
 
 
