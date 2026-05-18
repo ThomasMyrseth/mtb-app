@@ -283,8 +283,9 @@ struct RideSummaryCard: View {
             }
         }
         .padding(Spacing.lg)
-        .background(Color(.secondarySystemBackground))
-        .cornerRadius(Spacing.radiusMedium)
+        .background(AppColors.backgroundSecondary)
+        .cornerRadius(Spacing.radiusLarge)
+        .shadow(color: .black.opacity(Spacing.shadowOpacity), radius: Spacing.shadowRadius, x: 0, y: Spacing.shadowY)
     }
 }
 
@@ -293,11 +294,27 @@ struct SummaryStatView: View {
     let label: String
     let value: String
 
+    private var iconColor: Color {
+        switch icon {
+        case "location", "location.fill": return AppColors.iconDistance
+        case "clock", "clock.fill": return AppColors.iconClock
+        case "speedometer", "gauge.with.needle.fill": return AppColors.iconSpeed
+        case "heart.fill", "flame.fill": return .red
+        case "airplane.departure": return .indigo
+        case "arrow.triangle.2.circlepath", "arrow.down.right.circle", "arrow.up.right.circle": return AppColors.accentPrimary
+        case "hourglass": return .blue
+        default: return AppColors.accentPrimary
+        }
+    }
+
     var body: some View {
         VStack(spacing: Spacing.sm) {
             Image(systemName: icon)
-                .font(.title2)
-                .foregroundColor(AppColors.accentPrimary)
+                .font(.title3)
+                .foregroundColor(iconColor)
+                .frame(width: 44, height: 44)
+                .background(iconColor.opacity(0.15))
+                .clipShape(Circle())
 
             VStack(spacing: Spacing.xxs) {
                 Text(value)
@@ -310,6 +327,9 @@ struct SummaryStatView: View {
             }
         }
         .frame(maxWidth: .infinity)
+        .padding(.vertical, Spacing.sm)
+        .background(iconColor.opacity(0.08))
+        .cornerRadius(Spacing.radiusMedium)
     }
 }
 

@@ -3,6 +3,7 @@ from dotenv import load_dotenv
 
 env = os.getenv("FLASK_ENV", "prod")
 load_dotenv(f".env.{env}")
+print("LOADED ENV: ", env)
 
 from flask import Flask, jsonify
 from flask_cors import CORS

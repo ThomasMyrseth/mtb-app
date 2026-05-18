@@ -40,18 +40,14 @@ struct AppColors {
     static let medal3rd = Color(hex: "CD7F32") // Bronze
 
     // MARK: - UI Element Colors
-    static let backgroundPrimary = Color(UIColor { traitCollection in
-        return traitCollection.userInterfaceStyle == .dark ? .black : .systemBackground
+    static let backgroundPrimary = Color(UIColor { tc in
+        tc.userInterfaceStyle == .dark ? UIColor(white: 0.05, alpha: 1) : UIColor.systemGroupedBackground
     })
-    
-    static let backgroundSecondary = Color(UIColor { traitCollection in
-        // Dark Mode: Very Dark Gray (almost black) | Light Mode: Very Light Gray/White
-        return traitCollection.userInterfaceStyle == .dark ? UIColor(white: 0.07, alpha: 1.0) : .secondarySystemBackground
+    static let backgroundSecondary = Color(UIColor { tc in
+        tc.userInterfaceStyle == .dark ? UIColor(white: 0.11, alpha: 1) : UIColor.secondarySystemGroupedBackground
     })
-    
-    static let backgroundTertiary = Color(UIColor { traitCollection in
-        // Dark Mode: Darker Gray | Light Mode: System Gray 6
-        return traitCollection.userInterfaceStyle == .dark ? UIColor(white: 0.12, alpha: 1.0) : .systemGray6
+    static let backgroundTertiary = Color(UIColor { tc in
+        tc.userInterfaceStyle == .dark ? UIColor(white: 0.17, alpha: 1) : UIColor.tertiarySystemGroupedBackground
     })
 
     static let textPrimary = Color.primary

@@ -278,16 +278,18 @@ struct RideStatsView: View {
         VStack(spacing: 12) {
             if ride.isBikeparkMode == true {
                 // Bikepark Mode Stats
-                HStack(spacing: 20) {
-                    StatView(icon: "arrow.triangle.2.circlepath", label: "Laps", value: "\(ride.laps ?? 1)")
-                    StatView(icon: "arrow.down.right.circle.fill", label: "Ridetime", value: RideService.shared.formatTime(ride.timeRidingDown ?? 0))
-                    StatView(icon: "arrow.up.right.circle.fill", label: "Lifttime", value: RideService.shared.formatTime(ride.timeRidingUp ?? 0))
+                if ride.isBikeparkMode == true {
+                    HStack(spacing: 20) {
+                        StatView(icon: "arrow.triangle.2.circlepath", label: "Laps", value: "\(ride.laps ?? 1)")
+                        StatView(icon: "arrow.down.right.circle.fill", label: "Ridetime", value: RideService.shared.formatTime(ride.timeRidingDown ?? 0))
+                        StatView(icon: "arrow.up.right.circle.fill", label: "Lifttime", value: RideService.shared.formatTime(ride.timeRidingUp ?? 0))
+                    }
                 }
                 HStack(spacing: 20) {
                     StatView(icon: "location.fill", label: "Total Distance", value: ride.formattedDistance)
                     StatView(icon: "gauge.with.needle.fill", label: "Top Speed", value: ride.formattedTopSpeed)
                     if let stillTime = ride.stillTime {
-                        StatView(icon: "hourglass", label: "Line time", value: RideService.shared.formatTime(stillTime))
+                        StatView(icon: "hourglass", label: ride.isBikeparkMode == true ? "Line time" : "Still time", value: RideService.shared.formatTime(stillTime))
                     }
                 }
             } else {
@@ -408,47 +410,46 @@ struct StatView: View {
     let value: String
 
     var body: some View {
-        HStack(spacing: 4) {
+        VStack(spacing: 4) {
             Image(systemName: icon)
                 .font(.caption)
                 .foregroundColor(iconColor)
+                .frame(width: 28, height: 28)
+                .background(iconColor.opacity(0.15))
+                .clipShape(Circle())
 
-            VStack(alignment: .leading, spacing: 1) {
-                Text(value)
-                    .font(.caption)
-                    .fontWeight(.semibold)
+            Text(value)
+                .font(.caption)
+                .fontWeight(.bold)
+                .foregroundColor(.primary)
 
-                Text(label)
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-            }
+            Text(label)
+                .font(.caption2)
+                .foregroundColor(.secondary)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Spacing.sm)
+        .padding(.horizontal, Spacing.xs)
+        .background(iconColor.opacity(0.08))
+        .cornerRadius(Spacing.radiusMedium)
     }
 
     private var iconColor: Color {
         switch icon {
-        case "location.fill":
-            return AppColors.iconDistance  // Tan for distance
-        case "clock.fill":
-            return AppColors.iconClock  // Tan for time
-        case "speedometer":
-            return AppColors.iconSpeed  // Dark green for speed
-        case "gauge.with.needle.fill":
-            return .orange  // Orange for top speed
-        case "airplane.departure":
-            return .indigo
-        case "heart.fill", "flame.fill":
-            return .red
-        case "arrow.triangle.2.circlepath":
-            return AppColors.accentPrimary
-        case "arrow.down.right.circle.fill":
-            return .green
-        case "arrow.up.right.circle.fill":
-            return .orange
-        case "hourglass":
-            return .blue
-        default:
-            return AppColors.accentPrimary
+        case "location.fill":               return AppColors.iconDistance   // neon pink
+        case "clock.fill":                  return AppColors.iconClock      // neon cyan
+        case "speedometer":                 return AppColors.iconSpeed      // neon green
+        case "gauge.with.needle.fill":      return AppColors.iconLocation   // neon orange (top speed)
+        case "airplane.departure":          return .indigo                  // airtime
+        case "chart.line.uptrend.xyaxis":   return .teal                   // airtime/km
+        case "heart.fill":                  return .red                     // avg HR
+        case "heart.circle.fill":           return .pink                    // max HR
+        case "flame.fill":                  return .orange                  // calories
+        case "arrow.triangle.2.circlepath": return .purple                  // laps
+        case "arrow.down.right.circle.fill": return .mint                   // ridetime down
+        case "arrow.up.right.circle.fill":  return .yellow                  // lifttime up
+        case "hourglass":                   return Color(hex: "8B5CF6")     // line time (violet)
+        default:                            return AppColors.accentPrimary
         }
     }
 }

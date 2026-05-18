@@ -14,7 +14,7 @@ struct CardModifier: ViewModifier {
     let shadowRadius: CGFloat
 
     init(
-        backgroundColor: Color = AppColors.backgroundPrimary,
+        backgroundColor: Color = AppColors.backgroundSecondary,
         cornerRadius: CGFloat = Spacing.radiusMedium,
         shadowRadius: CGFloat = Spacing.shadowRadius
     ) {

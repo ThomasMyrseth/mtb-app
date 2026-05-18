@@ -25,13 +25,14 @@ struct Spacing {
     static let iconSpacing: CGFloat = 8
 
     // MARK: - Corner Radius
-    static let radiusSmall: CGFloat = 8
-    static let radiusMedium: CGFloat = 12
-    static let radiusLarge: CGFloat = 16
-    static let radiusXLarge: CGFloat = 20
+    static let radiusSmall: CGFloat = 12
+    static let radiusMedium: CGFloat = 18
+    static let radiusLarge: CGFloat = 24
+    static let radiusXLarge: CGFloat = 32
+    static let radiusPill: CGFloat = 999
 
     // MARK: - Shadow
-    static let shadowRadius: CGFloat = 8
-    static let shadowOpacity: Double = 0.1
-    static let shadowY: CGFloat = 2
+    static let shadowRadius: CGFloat = 12
+    static let shadowOpacity: Double = 0.12
+    static let shadowY: CGFloat = 4
 }

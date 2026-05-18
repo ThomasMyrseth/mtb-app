@@ -320,10 +320,11 @@ struct CompactStatBox: View {
             }
             Spacer()
         }
-        .padding(.vertical, 8)
-        .padding(.horizontal, 12)
-        .background(AppColors.backgroundTertiary)
-        .cornerRadius(12)
+        .padding(.vertical, Spacing.sm)
+        .padding(.horizontal, Spacing.md)
+        .background(color.opacity(0.12))
+        .cornerRadius(Spacing.radiusLarge)
+        .shadow(color: color.opacity(0.15), radius: 6, x: 0, y: 2)
     }
 }
 

@@ -117,7 +117,23 @@ def get_trails_within_distance(session: Session, lng: float, lat: float,
                                 difficulty: Optional[str] = None,
                                 style: Optional[str] = None) -> List[TrailSchema]:
     rows = session.execute(
-        text("SELECT * FROM get_trails_within_distance(:start_lng, :start_lat, :distance_meters)"),
+        text("""
+            SELECT
+                t.id, t.name, t.description, t.style, t.coordinates,
+                t.created_at, t.created_by,
+                ST_Distance(
+                    ST_SetSRID(ST_MakePoint(:start_lng, :start_lat), 4326)::geography,
+                    t.geom::geography
+                ) AS distance_from_start
+            FROM trails t
+            WHERE t.geom IS NOT NULL
+              AND ST_DWithin(
+                    ST_SetSRID(ST_MakePoint(:start_lng, :start_lat), 4326)::geography,
+                    t.geom::geography,
+                    :distance_meters
+              )
+            ORDER BY distance_from_start ASC
+        """),
         {"start_lng": lng, "start_lat": lat, "distance_meters": distance_meters}
     ).mappings().all()
     raw = [dict(row) for row in rows]
@@ -133,7 +149,17 @@ def get_trails_in_bounds(session: Session, sw_lng: float, sw_lat: float,
                           difficulty: Optional[str] = None,
                           style: Optional[str] = None) -> List[TrailSchema]:
     rows = session.execute(
-        text("SELECT * FROM get_trails_in_bounds(:sw_lng, :sw_lat, :ne_lng, :ne_lat)"),
+        text("""
+            SELECT
+                t.id, t.name, t.description, t.average_difficulty,
+                t.style, t.coordinates, t.created_at, t.created_by::text
+            FROM trails t
+            WHERE t.geom IS NOT NULL
+              AND ST_Intersects(
+                    t.geom,
+                    ST_MakeEnvelope(:sw_lng, :sw_lat, :ne_lng, :ne_lat, 4326)
+              )
+        """),
         {"sw_lng": sw_lng, "sw_lat": sw_lat, "ne_lng": ne_lng, "ne_lat": ne_lat}
     ).mappings().all()
     raw = [dict(row) for row in rows]
@@ -158,7 +184,41 @@ def get_ridden_trails(session: Session, ride_coordinates: List[List[float]],
     sampled = downsample_coords(ride_coordinates)
     wkt = LineString(sampled).wkt
     rows = session.execute(
-        text("SELECT * FROM get_ridden_trails(:p_ride_geom, :p_min_coverage, :p_match_tolerance_meters)"),
+        text("""
+            WITH params AS (
+                SELECT
+                    ST_GeomFromText(:p_ride_geom, 4326) AS ride_geom_4326,
+                    ST_Buffer(
+                        ST_GeomFromText(:p_ride_geom, 4326)::geography,
+                        :p_match_tolerance_meters
+                    )::geometry AS ride_buffer_geom
+            ),
+            candidates AS (
+                SELECT
+                    t.id, t.name, t.description, t.style, t.coordinates,
+                    t.created_at, t.created_by, t.geom, t.geom_geog,
+                    ST_Length(t.geom_geog) AS total_length_m
+                FROM trails t
+                CROSS JOIN params p
+                WHERE p.ride_geom_4326 IS NOT NULL
+                  AND t.geom IS NOT NULL AND t.geom_geog IS NOT NULL
+                  AND ST_DWithin(t.geom_geog, p.ride_geom_4326::geography, :p_match_tolerance_meters)
+            ),
+            measured AS (
+                SELECT
+                    c.id, c.name, c.description, c.style, c.coordinates,
+                    c.created_at, c.created_by, c.total_length_m,
+                    COALESCE(ST_Length(ST_Intersection(c.geom, p.ride_buffer_geom)::geography), 0) AS matched_length_m
+                FROM candidates c CROSS JOIN params p
+            )
+            SELECT
+                m.id, m.name, m.description, m.style, m.coordinates,
+                m.created_at, m.created_by, m.matched_length_m, m.total_length_m,
+                CASE WHEN m.total_length_m > 0 THEN m.matched_length_m / m.total_length_m ELSE 0 END AS coverage_ratio
+            FROM measured m
+            WHERE CASE WHEN m.total_length_m > 0 THEN m.matched_length_m / m.total_length_m ELSE 0 END >= :p_min_coverage
+            ORDER BY coverage_ratio DESC, m.name
+        """),
         {"p_ride_geom": wkt, "p_min_coverage": min_coverage,
          "p_match_tolerance_meters": match_tolerance_meters}
     ).mappings().all()
@@ -168,7 +228,27 @@ def get_ridden_trails(session: Session, ride_coordinates: List[List[float]],
 def get_all_trail_names_with_best_times(session: Session, lon: float,
                                          lat: float) -> List[TrailSummarySchema]:
     rows = session.execute(
-        text("SELECT * FROM get_all_trails_with_best_times(:lon, :lat)"),
+        text("""
+            SELECT
+                t.id,
+                t.name,
+                false AS has_ridden,
+                NULL::integer AS my_position,
+                (EXTRACT(EPOCH FROM MIN(r.ended_at - r.started_at)) * 1000)::bigint AS best_time_ms,
+                NULL::integer AS my_time_ms
+            FROM trails t
+            LEFT JOIN rides_at_trails rat ON rat.trail_id = t.id
+            LEFT JOIN ride r ON rat.ride_id = r.id
+              AND r.started_at IS NOT NULL AND r.ended_at IS NOT NULL
+            WHERE t.geom IS NOT NULL
+              AND ST_DWithin(
+                    t.geom::geography,
+                    ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography,
+                    50000
+              )
+            GROUP BY t.id, t.name
+            ORDER BY t.name
+        """),
         {"lon": lon, "lat": lat}
     ).mappings().all()
     return [TrailSummarySchema.model_validate(dict(row)) for row in rows]
@@ -177,7 +257,16 @@ def get_all_trail_names_with_best_times(session: Session, lon: float,
 def get_trail_at_point(session: Session, lat: float, lng: float,
                         tolerance_meters: float = 50.0) -> Optional[TrailSchema]:
     rows = session.execute(
-        text("SELECT * FROM get_trail_at_point(:p_lat, :p_lng, :p_tolerance_meters)"),
+        text("""
+            SELECT
+                t.*,
+                ST_Distance(t.geom_geog, ST_SetSRID(ST_MakePoint(:p_lng, :p_lat), 4326)::geography) AS distance_meters
+            FROM trails t
+            WHERE t.geom_geog IS NOT NULL
+              AND ST_DWithin(t.geom_geog, ST_SetSRID(ST_MakePoint(:p_lng, :p_lat), 4326)::geography, :p_tolerance_meters)
+            ORDER BY distance_meters ASC
+            LIMIT 1
+        """),
         {"p_lat": lat, "p_lng": lng, "p_tolerance_meters": tolerance_meters}
     ).mappings().all()
     return TrailSchema.model_validate(dict(rows[0])) if rows else None

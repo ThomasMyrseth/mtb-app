@@ -12,7 +12,7 @@ class Comment(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    ride_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey('ride.id', ondelete='CASCADE'))
+    ride_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey('ride.id', ondelete='CASCADE'), index=True)
     user_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey('users.id', ondelete='CASCADE'))
     comment: Mapped[Optional[str]]
-    user_name: Mapped[str] = mapped_column(default='unknown')
+    user_name: Mapped[Optional[str]] = mapped_column(default='unknown')

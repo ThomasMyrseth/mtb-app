@@ -12,9 +12,9 @@ class User(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    firstname: Mapped[Optional[str]]
-    lastname: Mapped[Optional[str]]
-    email: Mapped[Optional[str]]
+    firstname: Mapped[str]
+    lastname: Mapped[str]
+    email: Mapped[Optional[str]] = mapped_column(index=True)
     nationality: Mapped[Optional[str]]
     profile_image_url: Mapped[Optional[str]]
     bio: Mapped[Optional[str]]
@@ -24,6 +24,6 @@ class User(Base):
         Computed("lower(TRIM((firstname || ' ' || lastname)))", persisted=True)
     )
     cover_image_url: Mapped[Optional[str]]
-    unit_system: Mapped[str] = mapped_column(default='metric')
+    unit_system: Mapped[Optional[str]] = mapped_column(default='metric')
     total_rides: Mapped[int] = mapped_column(Integer, default=0)
     yearly_rides: Mapped[int] = mapped_column(Integer, default=0)

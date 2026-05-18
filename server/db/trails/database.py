@@ -13,8 +13,8 @@ class Trail(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.now(timezone.utc))
-    name: Mapped[str] = mapped_column(default='')
-    description: Mapped[str] = mapped_column(default='')
+    name: Mapped[Optional[str]] = mapped_column(default='')
+    description: Mapped[Optional[str]] = mapped_column(default='')
     style: Mapped[Optional[str]]
     coordinates: Mapped[Optional[Any]] = mapped_column(JSONB)
     created_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey('users.id', ondelete='SET NULL'))
@@ -37,8 +37,8 @@ class TrailReview(Base):
     __tablename__ = 'trail_reviews'
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    trail_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey('trails.id', ondelete='CASCADE'))
-    user_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey('users.id', ondelete='SET NULL'))
+    trail_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey('trails.id', ondelete='CASCADE'), index=True)
+    user_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey('users.id', ondelete='SET NULL'), index=True)
     rating: Mapped[Optional[int]] = mapped_column(SmallInteger)
     difficulty: Mapped[Optional[str]]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.now(timezone.utc))
@@ -56,5 +56,5 @@ class RideAtTrail(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    ride_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey('ride.id', ondelete='CASCADE'))
-    trail_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey('trails.id', ondelete='CASCADE'))
+    ride_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey('ride.id', ondelete='CASCADE'), index=True)
+    trail_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey('trails.id', ondelete='CASCADE'), index=True)

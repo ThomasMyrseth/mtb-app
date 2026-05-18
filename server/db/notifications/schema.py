@@ -22,5 +22,6 @@ class NotificationSchema(BaseModel):
     title: str
     body: str
     data_json: Optional[dict] = None
+    read_status: bool = False
 
     model_config = {"from_attributes": True}

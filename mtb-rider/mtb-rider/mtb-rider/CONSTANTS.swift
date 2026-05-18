@@ -10,6 +10,8 @@ public enum Constants {
     #if DEBUG
     public static let BASEURL = "http://10.0.0.11:8080"
     #else
+    ///PROTOTTYPE SERVER + DEV DB: https://mtb-rider-prototype-server-165012395286.europe-north1.run.app
+    ///PRODUCTION SERVER + PROD DB: https://mtb-rider-server-165012395286.europe-north1.run.app
     public static let BASEURL = "https://mtb-rider-server-165012395286.europe-north1.run.app"
     #endif
 }

@@ -266,7 +266,7 @@ enum TrailDifficulty: String, CaseIterable {
     case easy = "🟢 Easy"
     case intermediate = "🟡 Intermediate"
     case hard = "🔴 Hard"
-    case extreme = "⚫️ You're warned"
+    case extreme = "⚫️ Extreme (You're warned)"
     case unknown = "❓Unknown"
     
     var color: String {
