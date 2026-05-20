@@ -146,11 +146,6 @@ struct FeedView: View {
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, Spacing.lg)
-
-                Button("Find Riders") {
-                    // Navigate to friends/discover view
-                }
-                .buttonStyle(.borderedProminent)
             }
             .padding(.vertical, 60)
         }

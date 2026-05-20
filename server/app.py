@@ -55,11 +55,7 @@ GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
 APPLE_SERVICE_ID = os.getenv("APPLE_SERVICE_ID")
 APPLE_CLIENT_SECRET = os.getenv("APPLE_CLIENT_SECRET")
-IS_DEV_ENVIRONMENT = os.getenv("IS_DEV_ENVIRONMENT", "false").lower() == "true"
-
 oauth = OAuth(app)
-
-print("IS DEV DATABASE; ", os.getenv("IS_DEV_DATABASE"))
 
 # OAuth configuration
 oauth.register(
@@ -91,4 +87,4 @@ def me():
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 8080))
-    app.run(host="0.0.0.0", port=port, debug=IS_DEV_ENVIRONMENT)  # Bind to all interfaces
+    app.run(host="0.0.0.0", port=port, debug=env=="dev")  # Bind to all interfaces

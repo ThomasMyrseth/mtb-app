@@ -725,8 +725,16 @@ class APIService: ObservableObject {
     }
 
     func checkIfFollowing(userId: String) async throws -> Bool {
-        let following = try await fetchFollowing(userId: "me")
-        return following.contains(where: { $0.id.uuidString == userId })
+        struct FollowRecord: Codable {
+            let user_being_followed: UUID
+        }
+        let following: [FollowRecord] = try await makeRequest(
+            endpoint: "/follow/following",
+            responseType: [FollowRecord].self
+        )
+        return following.contains(where: {
+            $0.user_being_followed.uuidString.lowercased() == userId.lowercased()
+        })
     }
 
     // MARK: - Image Upload

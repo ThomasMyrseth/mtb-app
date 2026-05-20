@@ -25,8 +25,6 @@ struct LoginView: View {
             return
         }
 
-        print("DEBUG LOGIN VIEW: onCompleteAppleSignin received firstName: \(String(describing: firstName)), lastName: \(String(describing: lastName))")
-
         if isNewUser {
             appleFirstName = firstName ?? ""
             appleLastName = lastName ?? ""

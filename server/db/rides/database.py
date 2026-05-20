@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from typing import Any, Optional
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, SmallInteger, String
+from sqlalchemy import BigInteger, Boolean, DateTime, Float, ForeignKey, SmallInteger, String
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 from geoalchemy2 import Geography, Geometry
@@ -52,8 +52,8 @@ class RideData(Base):
     longitude: Mapped[Optional[float]]
     altitude: Mapped[Optional[float]]
     altitude_accuracy: Mapped[Optional[float]]
-    heading: Mapped[Optional[float]]
-    speed: Mapped[Optional[float]]
+    heading: Mapped[Optional[float]] = mapped_column(Float(precision=24))
+    speed: Mapped[Optional[float]] = mapped_column(Float(precision=24))
     true_heading: Mapped[Optional[float]] = mapped_column(default=-1.0)
     heading_accuracy: Mapped[Optional[float]]
     acceleration_x: Mapped[Optional[float]] = mapped_column(default=-1.0)

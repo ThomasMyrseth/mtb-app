@@ -32,6 +32,13 @@ if db_url:
 
 target_metadata = Base.metadata
 
+POSTGIS_TABLES = {"spatial_ref_sys", "geometry_columns", "geography_columns", "raster_columns", "raster_overviews"}
+
+def include_object(object, name, type_, reflected, compare_to):
+    if type_ == "table" and name in POSTGIS_TABLES:
+        return False
+    return True
+
 
 def run_migrations_offline() -> None:
     url = config.get_main_option("sqlalchemy.url")
@@ -40,7 +47,8 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
-        include_schemas=False,  # only inspect 'public', ignore auth/storage/etc.
+        include_schemas=False,
+        include_object=include_object,
     )
 
     with context.begin_transaction():
@@ -58,7 +66,8 @@ def run_migrations_online() -> None:
         context.configure(
             connection=connection,
             target_metadata=target_metadata,
-            include_schemas=False,  # only inspect 'public', ignore auth/storage/etc.
+            include_schemas=False,
+            include_object=include_object,
         )
 
         with context.begin_transaction():
