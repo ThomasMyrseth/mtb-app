@@ -1,22 +1,21 @@
-from db.createClient import get_supabase
+from sqlalchemy.orm import Session
+from .schema import CommentSchema
+from .database import Comment
+import logging
+import traceback
 
-
-def insertCommentFor(rideId :str, userId: str, content: str, userName: str):
-    supabase = get_supabase()
-
+def insertCommentFor(session :Session, ride_id :str, user_id: str, content: str, user_name: str) -> CommentSchema:
     try:
-        response = supabase.table('comments').insert({
-            "ride_id": rideId,
-            "user_id": userId,
-            "comment": content,
-            "user_name": userName
-        }).execute()
-        data = response.data or []
-        return data
+        comment = Comment(
+            ride_id=ride_id,
+            user_id=user_id,
+            comment=content,
+            user_name=user_name
+        )
+        session.add(comment)
+        session.commit()
+        session.refresh(comment)
+        return CommentSchema.model_validate(comment)
     except Exception as e:
-        import logging
-        import traceback
         logging.error(f"[insertComments.py] Error details: {e}", exc_info=True)
-        print(f"🔴 [insertComments.py] CRITICAL ERROR:")
         traceback.print_exc()
-        raise Exception(f"Error getting likes for ride {rideId}: {e}")

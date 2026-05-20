@@ -1,12 +1,19 @@
+import os
+from dotenv import load_dotenv
+
+env = os.getenv("FLASK_ENV", "prod")
+load_dotenv(f".env.{env}")
+print("LOADED ENV: ", env)
+
 from flask import Flask, jsonify
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager, jwt_required, get_jwt_identity
-import os
+from authlib.integrations.flask_client import OAuth
 from serverRoutes.auth import authBP
 from serverRoutes.user import user
 from serverRoutes.rides import ride
 from serverRoutes.feed import feed
-from serverRoutes.follows import follow
+from serverRoutes.follows import follow_bp
 from serverRoutes.trails import trails
 from serverRoutes.likes import likes
 from serverRoutes.comments import comments
@@ -16,13 +23,14 @@ from serverRoutes.notifications import notifications_bp
 from serverRoutes.waitlist import waitlist_bp
 from serverRoutes.questionnaires import questionnaires_bp
 from serverRoutes.admin_questionnaires import admin_questionnaires_bp
-
-from authlib.integrations.flask_client import OAuth
-from flask_cors import CORS
-
 from extensions import limiter
-
+from db.database import db as _db
 app = Flask(__name__)
+
+
+@app.teardown_appcontext
+def shutdown_session(exception=None):
+    _db.session.remove()
 CORS(app)
 limiter.init_app(app)
 
@@ -31,7 +39,7 @@ app.register_blueprint(authBP)
 app.register_blueprint(user)
 app.register_blueprint(ride)
 app.register_blueprint(feed)
-app.register_blueprint(follow)
+app.register_blueprint(follow_bp)
 app.register_blueprint(trails)
 app.register_blueprint(likes)
 app.register_blueprint(comments)
@@ -50,6 +58,9 @@ APPLE_CLIENT_SECRET = os.getenv("APPLE_CLIENT_SECRET")
 IS_DEV_ENVIRONMENT = os.getenv("IS_DEV_ENVIRONMENT", "false").lower() == "true"
 
 oauth = OAuth(app)
+
+print("IS DEV DATABASE; ", os.getenv("IS_DEV_DATABASE"))
+
 # OAuth configuration
 oauth.register(
     name='google',

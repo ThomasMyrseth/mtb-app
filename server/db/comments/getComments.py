@@ -1,17 +1,25 @@
-from db.createClient import get_supabase
+from sqlalchemy.orm import Session
+from sqlalchemy import select
+from .schema import CommentSchema
+from db.user.database import User
+from db.user.schema import UserSchema
+from .database import Comment
+import logging
+import traceback
 
-
-def getCommentsFor(rideId :str):
-    supabase = get_supabase()
-
+def getCommentsFor(session: Session, ride_id: str):
     try:
-        response = supabase.table('comments').select('*').eq('ride_id', rideId).execute()
-        data = response.data or []
-        return data
+        rows = session.execute(
+            select(Comment, User)
+            .join(User, Comment.user_id == User.id)
+            .where(Comment.ride_id == ride_id)
+        ).all()
+        result = []
+        for comment, user in rows:
+            schema = CommentSchema.model_validate(comment)
+            schema.user = UserSchema.model_validate(user)
+            result.append(schema)
+        return result
     except Exception as e:
-        import logging
-        import traceback
         logging.error(f"[getComments.py] Error details: {e}", exc_info=True)
-        print(f"🔴 [getComments.py] CRITICAL ERROR:")
         traceback.print_exc()
-        raise Exception(f"Error getting likes for ride {rideId}: {e}")

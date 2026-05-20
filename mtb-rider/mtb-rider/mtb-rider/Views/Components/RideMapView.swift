@@ -124,8 +124,8 @@ struct RideMapView: UIViewRepresentable {
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             if let polyline = overlay as? MKPolyline {
                 let renderer = MKPolylineRenderer(polyline: polyline)
-                renderer.strokeColor = .systemBlue
-                renderer.lineWidth = 4
+                renderer.strokeColor = UIColor(red: 50/255, green: 214/255, blue: 24/255, alpha: 1) // neon green
+                renderer.lineWidth = 5
                 renderer.lineCap = .round
                 renderer.lineJoin = .round
                 return renderer
@@ -155,9 +155,15 @@ struct RideMapView: UIViewRepresentable {
             // Customize appearance based on point type
             switch rideAnnotation.pointType {
             case .start:
-                annotationView?.image = createMarkerImage(color: .green, text: "S")
+                annotationView?.image = createMarkerImage(
+                    color: UIColor(red: 50/255, green: 214/255, blue: 24/255, alpha: 1), // neon green
+                    text: "S"
+                )
             case .end:
-                annotationView?.image = createMarkerImage(color: .red, text: "E")
+                annotationView?.image = createMarkerImage(
+                    color: UIColor(red: 255/255, green: 49/255, blue: 49/255, alpha: 1), // neon red
+                    text: "E"
+                )
             }
 
             return annotationView

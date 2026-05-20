@@ -1,18 +1,17 @@
-from db.createClient import get_supabase
+from sqlalchemy.orm import Session
+from sqlalchemy import select
+from .schema import LikeSchema
+from .database import Like
+import logging
+import traceback
 
-
-def getLikesFor(rideId :str):
-
-    supabase = get_supabase()
-
+def getLikesFor(session :Session, ride_id :str):
     try:
-        response = supabase.table('likes').select('*').eq('ride_id', rideId).execute()
-        data = response.data or []
-        return data
+        likes = session.execute(
+            select(Like)
+            .where(Like.ride_id == ride_id)
+        ).scalars().all()
+        return [LikeSchema.model_validate(like) for like in likes]
     except Exception as e:
-        import logging
-        import traceback
         logging.error(f"[getLikes.py] Error details: {e}", exc_info=True)
-        print(f"🔴 [getLikes.py] CRITICAL ERROR:")
         traceback.print_exc()
-        raise Exception(f"Error getting likes for ride {rideId}: {e}")

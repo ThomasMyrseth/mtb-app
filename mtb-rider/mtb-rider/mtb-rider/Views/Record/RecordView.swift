@@ -143,10 +143,12 @@ struct ManageRideView: View {
                     Spacer()
                     
                     // Map View (Bottom Half)
-                    MapView()
-                        .cornerRadius(16)
-                        .frame(height: 300)
-                        .shadow(radius: 4)
+                    if !showingEndRideModal {
+                        MapView()
+                            .cornerRadius(16)
+                            .frame(height: 300)
+                            .shadow(radius: 4)
+                    }
                     
                     // Control buttons (Always visible at bottom)
                     HStack(spacing: Spacing.xl) {
@@ -318,10 +320,11 @@ struct CompactStatBox: View {
             }
             Spacer()
         }
-        .padding(.vertical, 8)
-        .padding(.horizontal, 12)
-        .background(AppColors.backgroundTertiary)
-        .cornerRadius(12)
+        .padding(.vertical, Spacing.sm)
+        .padding(.horizontal, Spacing.md)
+        .background(color.opacity(0.12))
+        .cornerRadius(Spacing.radiusLarge)
+        .shadow(color: color.opacity(0.15), radius: 6, x: 0, y: 2)
     }
 }
 
@@ -400,15 +403,12 @@ struct EndRideModal: View {
     @State private var title: String = "Crazy send"
     @State private var description: String = "I know you are watching Redbull"
     @State private var isPublic: Bool = true
-    @State private var imageUris: [String] = []
+    @State private var loadedImages: [UIImage] = []
+    @State private var loadedVideoURLs: [URL] = []
     @State private var endRideModalError: String = ""
-    @State private var showMediaPicker: Bool = false
     @State private var errorMessage: String = ""
     @State private var showMakeNewTrail: Bool = false
     @State private var rideUploadContext: RideUploadContext?
-
-    @State private var selectedMediaImage: UIImage?
-    @State private var selectedMediaVideoURL: URL?
     @State private var path = [String]()
     
     @State private var showTrailReview = false
@@ -450,49 +450,14 @@ struct EndRideModal: View {
             Toggle("Make this a public post", isOn: $isPublic)
                 .padding(.horizontal, Spacing.lg)
 
-            // Media picker button (images + videos, with built-in edit/crop/trim)
-            Button(action: {
-                showMediaPicker = true
-            }) {
-                HStack {
-                    Image(systemName: "photo.on.rectangle.angled")
-                    Text("Document the ride")
-                }
-                .frame(maxWidth: .infinity)
-                .padding(Spacing.lg)
-                .background(imageUris.count >= 5 ? AppColors.accentPrimary.opacity(0.5) : AppColors.accentPrimary)
-                .foregroundColor(.white)
-                .cornerRadius(Spacing.radiusSmall)
+            // Media picker (images + videos)
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                Text("Document the ride")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                ImagePickerView(images: $loadedImages, videoURLs: $loadedVideoURLs, maxCount: 5)
             }
-            .disabled(imageUris.count >= 5)
             .padding(.horizontal, Spacing.lg)
-            .sheet(isPresented: $showMediaPicker) {
-                MediaPickerController(image: $selectedMediaImage, videoURL: $selectedMediaVideoURL)
-            }
-            .onChange(of: selectedMediaImage) { _, newImage in
-                guard let image = newImage, imageUris.count < 5 else {
-                    selectedMediaImage = nil
-                    return
-                }
-                if let compressed = image.jpegData(compressionQuality: 0.8) {
-                    let tempURL = FileManager.default.temporaryDirectory
-                        .appendingPathComponent(UUID().uuidString + ".jpg")
-                    try? compressed.write(to: tempURL)
-                    imageUris.append(tempURL.absoluteString)
-                }
-                selectedMediaImage = nil
-            }
-            .onChange(of: selectedMediaVideoURL) { _, newURL in
-                guard let url = newURL, imageUris.count < 5 else {
-                    selectedMediaVideoURL = nil
-                    return
-                }
-                Task {
-                    let finalURL = await compressVideo(at: url) ?? url
-                    await MainActor.run { imageUris.append(finalURL.absoluteString) }
-                }
-                selectedMediaVideoURL = nil
-            }
             
             // Display error if any
             if !endRideModalError.isEmpty {
@@ -502,37 +467,6 @@ struct EndRideModal: View {
                     .padding(.horizontal, Spacing.lg)
             }
 
-            // Media grid
-            if !imageUris.isEmpty {
-                ScrollView {
-                    LazyVGrid(columns: [
-                        GridItem(.flexible()),
-                        GridItem(.flexible()),
-                        GridItem(.flexible())
-                    ], spacing: Spacing.sm) {
-                        ForEach(imageUris, id: \.self) { uri in
-                            ZStack(alignment: .topTrailing) {
-                                MediaThumbnailView(uri: uri)
-                                    .frame(height: 100)
-                                    .clipped()
-                                    .cornerRadius(Spacing.radiusSmall)
-
-                                Button {
-                                    imageUris.removeAll { $0 == uri }
-                                } label: {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .font(.title3)
-                                        .foregroundColor(.white)
-                                        .shadow(radius: 2)
-                                }
-                                .padding(4)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, Spacing.lg)
-                }
-            }
-            
             Spacer()
             
             if !networkMonitor.isConnected {
@@ -546,6 +480,19 @@ struct EndRideModal: View {
             Button(isLoading ? "Saving..." : "Save") {
                 Task {
                     isLoading = true
+                    var imageUris: [String] = []
+                    for image in loadedImages {
+                        if let data = image.jpegData(compressionQuality: 0.8) {
+                            let url = FileManager.default.temporaryDirectory
+                                .appendingPathComponent(UUID().uuidString)
+                                .appendingPathExtension("jpg")
+                            try? data.write(to: url)
+                            imageUris.append(url.path)
+                        }
+                    }
+                    for url in loadedVideoURLs {
+                        imageUris.append(url.path)
+                    }
                     do {
                         let uploadedTrails = try await rideService.saveAndPublishRide(
                             title: title,
@@ -600,29 +547,8 @@ struct EndRideModal: View {
         }
         .padding(.vertical, Spacing.lg)
         .fullScreenCover(isPresented: $showTrailReview) {
-            PostRideTrailReviewView(trails: riddenTrails) {
+            PostRideTrailReviewView(trails: riddenTrails, preloadedImages: loadedImages, preloadedVideoURLs: loadedVideoURLs) {
                 onComplete()
-            }
-        }
-    }
-
-    private func compressVideo(at sourceURL: URL) async -> URL? {
-        let asset = AVAsset(url: sourceURL)
-        let outputURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString + ".mp4")
-
-        guard let exportSession = AVAssetExportSession(
-            asset: asset,
-            presetName: AVAssetExportPresetMediumQuality
-        ) else { return nil }
-
-        exportSession.outputURL = outputURL
-        exportSession.outputFileType = .mp4
-        exportSession.shouldOptimizeForNetworkUse = true
-
-        return await withCheckedContinuation { continuation in
-            exportSession.exportAsynchronously {
-                continuation.resume(returning: exportSession.status == .completed ? outputURL : nil)
             }
         }
     }
@@ -679,109 +605,6 @@ struct ImagePicker: UIViewControllerRepresentable {
 
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
             parent.dismiss()
-        }
-    }
-}
-
-struct MediaPickerController: UIViewControllerRepresentable {
-    @Binding var image: UIImage?
-    @Binding var videoURL: URL?
-    @Environment(\.dismiss) private var dismiss
-
-    func makeUIViewController(context: Context) -> UIImagePickerController {
-        let picker = UIImagePickerController()
-        picker.delegate = context.coordinator
-        picker.allowsEditing = true
-        picker.sourceType = .photoLibrary
-        picker.mediaTypes = ["public.image", "public.movie"]
-        return picker
-    }
-
-    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
-
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
-
-    class Coordinator: NSObject, UINavigationControllerDelegate, UIImagePickerControllerDelegate {
-        let parent: MediaPickerController
-
-        init(_ parent: MediaPickerController) { self.parent = parent }
-
-        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
-            if let editedImage = info[.editedImage] as? UIImage {
-                parent.image = editedImage
-            } else if let originalImage = info[.originalImage] as? UIImage {
-                parent.image = originalImage
-            } else if let mediaURL = info[.mediaURL] as? URL {
-                // Copy immediately — the source temp file may be cleaned up after dismiss
-                let destURL = FileManager.default.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString + ".mov")
-                try? FileManager.default.copyItem(at: mediaURL, to: destURL)
-                parent.videoURL = destURL
-            }
-            parent.dismiss()
-        }
-
-        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
-            parent.dismiss()
-        }
-    }
-}
-
-struct MediaThumbnailView: View {
-    let uri: String
-
-    private var url: URL? {
-        uri.hasPrefix("file://") ? URL(string: uri) : URL(fileURLWithPath: uri)
-    }
-
-    private var isVideo: Bool {
-        let lower = uri.lowercased()
-        return lower.hasSuffix(".mov") || lower.hasSuffix(".mp4") || lower.hasSuffix(".m4v")
-    }
-
-    var body: some View {
-        if let url {
-            if isVideo {
-                VideoThumbnailView(url: url)
-            } else {
-                AsyncImage(url: url) { image in
-                    image.resizable().aspectRatio(contentMode: .fill)
-                } placeholder: {
-                    ProgressView()
-                }
-            }
-        }
-    }
-}
-
-struct VideoThumbnailView: View {
-    let url: URL
-    @State private var thumbnail: UIImage?
-
-    var body: some View {
-        ZStack {
-            if let thumbnail {
-                Image(uiImage: thumbnail)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-            } else {
-                Color(.systemGray5)
-            }
-            Image(systemName: "play.circle.fill")
-                .font(.title2)
-                .foregroundColor(.white)
-                .shadow(radius: 2)
-        }
-        .onAppear {
-            Task {
-                let asset = AVAsset(url: url)
-                let generator = AVAssetImageGenerator(asset: asset)
-                generator.appliesPreferredTrackTransform = true
-                let time = CMTime(seconds: 0, preferredTimescale: 1)
-                if let cgImage = try? await generator.image(at: time).image {
-                    thumbnail = UIImage(cgImage: cgImage)
-                }
-            }
         }
     }
 }

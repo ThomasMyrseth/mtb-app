@@ -167,7 +167,8 @@ export default function PublicQuestionnaire() {
     );
   }
 
-  const { questionnaire, questions } = data;
+  const questionnaire = data;
+  const questions = data.questions;
 
   return (
     <div className="min-h-screen bg-zinc-950 py-12 px-4 font-sans text-white">

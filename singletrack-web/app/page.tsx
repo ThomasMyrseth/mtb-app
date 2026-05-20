@@ -94,6 +94,25 @@ export default function LandingPage() {
             User generated maps - no more fake trails. Real-time analytics. Community driven.
             Experience your trails like never before.
           </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.8, duration: 1 }}
+          >
+            <a
+              href="https://apps.apple.com/us/app/singletrack-mtb/id6757099859"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg"
+                alt="Download on the App Store"
+                className="h-14 mx-auto hover:opacity-80 transition-opacity"
+              />
+            </a>
+          </motion.div>
         </div>
         
         <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-neutral-500 animate-bounce">

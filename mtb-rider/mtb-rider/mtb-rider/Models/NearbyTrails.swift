@@ -8,7 +8,6 @@
 
 //used in API-service fecthNearbyTrails()
 struct NearbyTrailsResponse: Codable {
-    let success: Bool
     let trails: [Trail]
     let ridesAtTrails: [RideAtTrail]
     let count: Int
@@ -16,7 +15,6 @@ struct NearbyTrailsResponse: Codable {
     let searchRadiusMeters: Double
 
     enum CodingKeys: String, CodingKey {
-        case success
         case trails
         case ridesAtTrails = "rides_at_trails"
         case count
@@ -28,10 +26,4 @@ struct NearbyTrailsResponse: Codable {
         let lng: Double
         let lat: Double
     }
-}
-
-/// Response for /trails/at-point endpoint
-struct TrailAtPointResponse: Codable {
-    let success: Bool
-    let trail: Trail
 }

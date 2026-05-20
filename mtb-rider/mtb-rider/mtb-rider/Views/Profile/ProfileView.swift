@@ -328,8 +328,11 @@ struct ProfileStatsView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: Spacing.sm) {
                     Image(systemName: "bicycle")
-                        .font(.system(size: 32))
+                        .font(.system(size: 28))
                         .foregroundColor(AppColors.accentPrimary)
+                        .frame(width: 52, height: 52)
+                        .background(AppColors.accentPrimary.opacity(0.12))
+                        .clipShape(Circle())
 
                     Text("\(user.totalRides ?? posts.count)")
                         .font(.system(size: 48, weight: .bold))
@@ -354,7 +357,7 @@ struct ProfileStatsView: View {
             }
             .padding(Spacing.cardPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AppColors.backgroundPrimary)
+            .background(AppColors.accentPrimary.opacity(0.07))
             .cornerRadius(Spacing.radiusLarge)
 
             // Bottom row - Two smaller stats
@@ -362,8 +365,11 @@ struct ProfileStatsView: View {
                 // Distance stat
                 VStack(alignment: .leading, spacing: Spacing.sm) {
                     Image(systemName: "location.fill")
-                        .font(.system(size: 24))
+                        .font(.system(size: 20))
                         .foregroundColor(AppColors.iconLocation)
+                        .frame(width: 44, height: 44)
+                        .background(AppColors.iconLocation.opacity(0.12))
+                        .clipShape(Circle())
 
                     Text(formatTotalDistance(posts: posts))
                         .font(.system(size: 28, weight: .bold))
@@ -375,14 +381,17 @@ struct ProfileStatsView: View {
                 }
                 .padding(Spacing.cardPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(AppColors.backgroundPrimary)
+                .background(AppColors.iconLocation.opacity(0.07))
                 .cornerRadius(Spacing.radiusLarge)
 
                 // Time stat
                 VStack(alignment: .leading, spacing: Spacing.sm) {
                     Image(systemName: "clock.fill")
-                        .font(.system(size: 24))
+                        .font(.system(size: 20))
                         .foregroundColor(AppColors.iconClock)
+                        .frame(width: 44, height: 44)
+                        .background(AppColors.iconClock.opacity(0.12))
+                        .clipShape(Circle())
 
                     Text(formatTotalTime(posts: posts))
                         .font(.system(size: 28, weight: .bold))
@@ -394,7 +403,7 @@ struct ProfileStatsView: View {
                 }
                 .padding(Spacing.cardPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(AppColors.backgroundPrimary)
+                .background(AppColors.iconClock.opacity(0.07))
                 .cornerRadius(Spacing.radiusLarge)
             }
         }
