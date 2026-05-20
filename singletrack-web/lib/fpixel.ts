@@ -18,7 +18,3 @@ export const pageview = () => {
 export const event = (name: string, options = {}) => {
   window.fbq?.("track", name, options);
 };
-
-export const customEvent = (name: string, options = {}) => {
-  window.fbq?.("trackCustom", name, options);
-};

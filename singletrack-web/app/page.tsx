@@ -5,7 +5,7 @@ import { DitherShader } from "@/components/ui/dither-shader";
 import { AnimatedTestimonials } from "@/components/ui/animated-testimonials";
 import { WaitlistForm } from "@/components/WaitlistForm";
 import { motion } from "framer-motion";
-import { customEvent } from "@/lib/fpixel";
+import { event } from "@/lib/fpixel";
 
 const MOUNTAIN_IMAGE = "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&q=80&w=3540";
 
@@ -105,7 +105,7 @@ export default function LandingPage() {
               href="https://apps.apple.com/us/app/singletrack-mtb/id6757099859"
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => customEvent("download-from-app-store")}
+              onClick={() => event("Lead")}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
