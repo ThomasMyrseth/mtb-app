@@ -60,21 +60,17 @@ struct ContinueSignupWithAppleView: View {
             } else {
                 Form {
                     Section("Personal Information") {
-                        TextField("First Name (Optional)", text: $firstname)
+                        TextField("First Name", text: $firstname)
                             .textContentType(.givenName)
 
-                        TextField("Last Name (Optional)", text: $lastname)
+                        TextField("Last Name", text: $lastname)
                             .textContentType(.familyName)
-                    }
-
-                    if email.isEmpty {
-                        Section("Contact") {
-                            TextField("Email (Optional)", text: $email)
-                                .textContentType(.emailAddress)
-                                .keyboardType(.emailAddress)
-                                .autocorrectionDisabled()
-                                .textInputAutocapitalization(.never)
-                        }
+                        
+                        TextField("Email", text: $email)
+                            .textContentType(.emailAddress)
+                            .keyboardType(.emailAddress)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
                     }
 
                     Section("Profile") {

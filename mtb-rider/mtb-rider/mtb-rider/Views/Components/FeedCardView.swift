@@ -5,7 +5,6 @@ struct FeedCardView: View {
     @Binding var post: Post
     let currentUser: User
     let onUserTap: (User) -> Void
-    @State private var currentImageIndex = 0
     @State private var isLiked = false
     @State private var fullScreenMap = false
     @State private var likeCount: Int
@@ -36,7 +35,6 @@ struct FeedCardView: View {
             if !post.ride.images.isEmpty {
                 ImageCarouselView(
                     imageUrls: post.ride.images,
-                    currentIndex: $currentImageIndex
                 )
                 .frame(height: 300)
             }
@@ -233,124 +231,6 @@ struct UserHeaderView: View {
     }
 }
 
-struct ImageCarouselView: View {
-    let imageUrls: [String]
-    @Binding var currentIndex: Int
-
-    var body: some View {
-        TabView(selection: $currentIndex) {
-            ForEach(Array(imageUrls.enumerated()), id: \.offset) { index, urlString in
-                Group {
-                    if isVideoURL(urlString), let url = URL(string: urlString) {
-                        AutoplayVideoView(url: url, isActive: currentIndex == index)
-                    } else {
-                        AsyncImage(url: URL(string: urlString)) { image in
-                            image
-                                .resizable()
-                                .aspectRatio(contentMode: .fill)
-                        } placeholder: {
-                            Rectangle()
-                                .fill(Color.gray.opacity(0.3))
-                                .overlay { ProgressView() }
-                        }
-                    }
-                }
-                .clipped()
-                .tag(index)
-            }
-        }
-        .tabViewStyle(PageTabViewStyle(indexDisplayMode: imageUrls.count > 1 ? .always : .never))
-    }
-
-    private func isVideoURL(_ urlString: String) -> Bool {
-        guard let url = URL(string: urlString) else { return false }
-        return ["mov", "mp4", "m4v"].contains(url.pathExtension.lowercased())
-    }
-}
-
-struct AutoplayVideoView: View {
-    let url: URL
-    let isActive: Bool
-    @State private var player: AVQueuePlayer?
-    @State private var looper: AVPlayerLooper?
-    @State private var isMuted = true
-
-    var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            if let player {
-                VideoPlayerLayerView(player: player)
-            } else {
-                Rectangle()
-                    .fill(Color.black)
-                    .overlay { ProgressView().tint(.white) }
-            }
-
-            Button {
-                isMuted.toggle()
-                player?.isMuted = isMuted
-            } label: {
-                Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.fill")
-                    .font(.caption)
-                    .foregroundColor(.white)
-                    .padding(6)
-                    .background(Color.black.opacity(0.6))
-                    .clipShape(Circle())
-            }
-            .padding(8)
-        }
-        .onAppear { setupPlayer() }
-        .onChange(of: isActive) { _, active in
-            if active {
-                player?.seek(to: .zero)
-                player?.play()
-            } else {
-                player?.pause()
-            }
-        }
-        .onDisappear {
-            player?.pause()
-            looper = nil
-            player = nil
-        }
-    }
-
-    private func setupPlayer() {
-        let item = AVPlayerItem(url: url)
-        let queuePlayer = AVQueuePlayer(playerItem: item)
-        looper = AVPlayerLooper(player: queuePlayer, templateItem: item)
-        queuePlayer.isMuted = isMuted
-        player = queuePlayer
-        if isActive { queuePlayer.play() }
-    }
-}
-
-struct VideoPlayerLayerView: UIViewRepresentable {
-    let player: AVQueuePlayer
-
-    func makeUIView(context: Context) -> PlayerUIView {
-        let view = PlayerUIView()
-        view.player = player
-        return view
-    }
-
-    func updateUIView(_ uiView: PlayerUIView, context: Context) {
-        uiView.player = player
-    }
-
-    class PlayerUIView: UIView {
-        override class var layerClass: AnyClass { AVPlayerLayer.self }
-
-        private var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
-
-        var player: AVQueuePlayer? {
-            get { playerLayer.player as? AVQueuePlayer }
-            set {
-                playerLayer.player = newValue
-                playerLayer.videoGravity = .resizeAspectFill
-            }
-        }
-    }
-}
 
 struct ActionButtonsView: View {
     @Binding var isLiked: Bool
@@ -398,16 +278,18 @@ struct RideStatsView: View {
         VStack(spacing: 12) {
             if ride.isBikeparkMode == true {
                 // Bikepark Mode Stats
-                HStack(spacing: 20) {
-                    StatView(icon: "arrow.triangle.2.circlepath", label: "Laps", value: "\(ride.laps ?? 1)")
-                    StatView(icon: "arrow.down.right.circle.fill", label: "Ridetime", value: RideService.shared.formatTime(ride.timeRidingDown ?? 0))
-                    StatView(icon: "arrow.up.right.circle.fill", label: "Lifttime", value: RideService.shared.formatTime(ride.timeRidingUp ?? 0))
+                if ride.isBikeparkMode == true {
+                    HStack(spacing: 20) {
+                        StatView(icon: "arrow.triangle.2.circlepath", label: "Laps", value: "\(ride.laps ?? 1)")
+                        StatView(icon: "arrow.down.right.circle.fill", label: "Ridetime", value: RideService.shared.formatTime(ride.timeRidingDown ?? 0))
+                        StatView(icon: "arrow.up.right.circle.fill", label: "Lifttime", value: RideService.shared.formatTime(ride.timeRidingUp ?? 0))
+                    }
                 }
                 HStack(spacing: 20) {
                     StatView(icon: "location.fill", label: "Total Distance", value: ride.formattedDistance)
                     StatView(icon: "gauge.with.needle.fill", label: "Top Speed", value: ride.formattedTopSpeed)
                     if let stillTime = ride.stillTime {
-                        StatView(icon: "hourglass", label: "Line time", value: RideService.shared.formatTime(stillTime))
+                        StatView(icon: "hourglass", label: ride.isBikeparkMode == true ? "Line time" : "Still time", value: RideService.shared.formatTime(stillTime))
                     }
                 }
             } else {
@@ -528,47 +410,46 @@ struct StatView: View {
     let value: String
 
     var body: some View {
-        HStack(spacing: 4) {
+        VStack(spacing: 4) {
             Image(systemName: icon)
                 .font(.caption)
                 .foregroundColor(iconColor)
+                .frame(width: 28, height: 28)
+                .background(iconColor.opacity(0.15))
+                .clipShape(Circle())
 
-            VStack(alignment: .leading, spacing: 1) {
-                Text(value)
-                    .font(.caption)
-                    .fontWeight(.semibold)
+            Text(value)
+                .font(.caption)
+                .fontWeight(.bold)
+                .foregroundColor(.primary)
 
-                Text(label)
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-            }
+            Text(label)
+                .font(.caption2)
+                .foregroundColor(.secondary)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Spacing.sm)
+        .padding(.horizontal, Spacing.xs)
+        .background(iconColor.opacity(0.08))
+        .cornerRadius(Spacing.radiusMedium)
     }
 
     private var iconColor: Color {
         switch icon {
-        case "location.fill":
-            return AppColors.iconDistance  // Tan for distance
-        case "clock.fill":
-            return AppColors.iconClock  // Tan for time
-        case "speedometer":
-            return AppColors.iconSpeed  // Dark green for speed
-        case "gauge.with.needle.fill":
-            return .orange  // Orange for top speed
-        case "airplane.departure":
-            return .indigo
-        case "heart.fill", "flame.fill":
-            return .red
-        case "arrow.triangle.2.circlepath":
-            return AppColors.accentPrimary
-        case "arrow.down.right.circle.fill":
-            return .green
-        case "arrow.up.right.circle.fill":
-            return .orange
-        case "hourglass":
-            return .blue
-        default:
-            return AppColors.accentPrimary
+        case "location.fill":               return AppColors.iconDistance   // neon pink
+        case "clock.fill":                  return AppColors.iconClock      // neon cyan
+        case "speedometer":                 return AppColors.iconSpeed      // neon green
+        case "gauge.with.needle.fill":      return AppColors.iconLocation   // neon orange (top speed)
+        case "airplane.departure":          return .indigo                  // airtime
+        case "chart.line.uptrend.xyaxis":   return .teal                   // airtime/km
+        case "heart.fill":                  return .red                     // avg HR
+        case "heart.circle.fill":           return .pink                    // max HR
+        case "flame.fill":                  return .orange                  // calories
+        case "arrow.triangle.2.circlepath": return .purple                  // laps
+        case "arrow.down.right.circle.fill": return .mint                   // ridetime down
+        case "arrow.up.right.circle.fill":  return .yellow                  // lifttime up
+        case "hourglass":                   return Color(hex: "8B5CF6")     // line time (violet)
+        default:                            return AppColors.accentPrimary
         }
     }
 }
@@ -614,9 +495,11 @@ struct TrailInfoView: View {
                 .foregroundColor(.secondary)
                 .frame(maxWidth: .infinity, alignment: .center)
 
-            HStack(alignment: .center, spacing: 8) {
-                ForEach(trails.prefix(4)) { trail in
-                    TrailBadge(trail: trail)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .center, spacing: 8) {
+                    ForEach(trails.prefix(4)) { trail in
+                        TrailBadge(trail: trail)
+                    }
                 }
             }
         }
@@ -640,7 +523,7 @@ struct TrailBadge: View {
             }
             .padding(.horizontal, Spacing.sm)
             .padding(.vertical, Spacing.xs)
-            .background(AppColors.backgroundTertiary)
+            .background(AppColors.backgroundPrimary)
             .cornerRadius(Spacing.radiusSmall)
         }
     }

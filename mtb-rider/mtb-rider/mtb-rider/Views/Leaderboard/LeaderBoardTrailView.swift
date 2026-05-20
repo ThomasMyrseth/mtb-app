@@ -111,7 +111,7 @@ private struct LoadedLeaderBoardTrailView: View {
         case .easy: return .green
         case .intermediate: return .yellow
         case .hard: return .red
-        case .extreme: return .black
+        case .extreme: return Color(hex: "#360B00")
         case .unknown: return .gray
         }
     }
@@ -173,25 +173,42 @@ private struct LoadedLeaderBoardTrailView: View {
                     .padding(.horizontal)
                     .frame(maxWidth: .infinity, alignment: .center)
 
+                    //MEDIA
+                    if let imageUrls = trailInfo.trail.imageUrls, !imageUrls.isEmpty {
+                        ImageCarouselView(imageUrls: imageUrls)
+                            .frame(height: 300)
+                    }
+                    
+                    
                     // Stats Cards
-                    HStack(spacing: 12) {
+                    VStack(spacing: 16) {
                         LeaderboardTrailStatCard(
-                            icon: "ruler",
-                            title: "Length",
-                            value: formattedLength
+                            icon: "stopwatch.fill",
+                            title: "Best Time",
+                            value: UnitConverter.formatTimeFromMilliseconds(milliseconds: TimeInterval(trailInfo.bestTimeMs ?? 0)),
+                            color: AppColors.accentPrimary,
+                            isXl: true
                         )
-
-                        LeaderboardTrailStatCard(
-                            icon: "person.2.fill",
-                            title: "Riders",
-                            value: "\(trailInfo.trail.riddenBy.count)"
-                        )
-
-                        LeaderboardTrailStatCard(
-                            icon: "bicycle",
-                            title: "Rides",
-                            value: "\(trailInfo.trail.rideCount)"
-                        )
+                        HStack(spacing: 12) {
+                            LeaderboardTrailStatCard(
+                                icon: "ruler",
+                                title: "Length",
+                                value: formattedLength,
+                                color: AppColors.iconClock
+                            )
+                            LeaderboardTrailStatCard(
+                                icon: "person.2.fill",
+                                title: "Riders",
+                                value: "\(trailInfo.trail.riddenBy.count)",
+                                color: .purple
+                            )
+                            LeaderboardTrailStatCard(
+                                icon: "bicycle",
+                                title: "Rides",
+                                value: "\(trailInfo.trail.rideCount)",
+                                color: AppColors.iconLocation
+                            )
+                        }
                     }
                     .padding(.horizontal)
                     
@@ -216,8 +233,9 @@ private struct LoadedLeaderBoardTrailView: View {
                         }
                     }
                     .padding()
-                    .background(Color(.systemGray6))
-                    .cornerRadius(12)
+                    .background(AppColors.backgroundSecondary)
+                    .cornerRadius(Spacing.radiusLarge)
+                    .shadow(color: .black.opacity(Spacing.shadowOpacity), radius: Spacing.shadowRadius, x: 0, y: Spacing.shadowY)
                     .padding(.horizontal)
 
 
@@ -233,8 +251,9 @@ private struct LoadedLeaderBoardTrailView: View {
                         }
                         .padding()
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color(.systemGray6))
-                        .cornerRadius(12)
+                        .background(AppColors.backgroundSecondary)
+                        .cornerRadius(Spacing.radiusLarge)
+                        .shadow(color: .black.opacity(Spacing.shadowOpacity), radius: Spacing.shadowRadius, x: 0, y: Spacing.shadowY)
                         .padding(.horizontal)
                     }
                 }
@@ -256,13 +275,19 @@ private struct LoadedLeaderBoardTrailView: View {
                 // MARK: - My Run Section
                 if myRidePost != nil, let currentUser = authService.currentUser {
                     VStack(alignment: .leading, spacing: 12) {
-                        HStack(alignment: .center) {
+                        HStack(spacing: Spacing.xs) {
                             Image(systemName: "chart.xyaxis.line")
-                                .foregroundColor(AppColors.accentPrimary)
+                                .font(.caption)
+                                .foregroundColor(.black)
                             Text("Your Run")
-                                .font(.headline)
+                                .font(.subheadline)
+                                .fontWeight(.bold)
+                                .foregroundColor(.black)
                         }
-                        .padding(.horizontal)
+                        .padding(.vertical, Spacing.xs)
+                        .padding(.horizontal, Spacing.md)
+                        .background(AppColors.accentPrimary)
+                        .clipShape(Capsule())
                         .frame(maxWidth: .infinity, alignment: .center)
 
                         FeedCardView(
@@ -277,23 +302,28 @@ private struct LoadedLeaderBoardTrailView: View {
                             }
                         )
                     }
-                    .padding(.vertical, 12)
-                    .background(Color(.systemBackground)) // Or clear if FeedCardView handles its own background well
-                    .cornerRadius(12)
-                    // .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2) // FeedCardView has its own shadow
+                    .padding(.vertical, Spacing.md)
+                    .background(AppColors.backgroundSecondary)
+                    .cornerRadius(Spacing.radiusLarge)
                     .padding(.horizontal)
                 }
 
                 // MARK: - Best Run Section
                 if fastestPost != nil, let currentUser = authService.currentUser {
                     VStack(alignment: .leading, spacing: 12) {
-                        HStack {
+                        HStack(spacing: Spacing.xs) {
                             Image(systemName: "crown.fill")
-                                .foregroundColor(.yellow)
+                                .font(.caption)
+                                .foregroundColor(.black)
                             Text("Best Run")
-                                .font(.headline)
+                                .font(.subheadline)
+                                .fontWeight(.bold)
+                                .foregroundColor(.black)
                         }
-                        .padding(.horizontal)
+                        .padding(.vertical, Spacing.xs)
+                        .padding(.horizontal, Spacing.md)
+                        .background(Color(hex: "FFD700"))
+                        .clipShape(Capsule())
                         .frame(maxWidth: .infinity, alignment: .center)
 
                         FeedCardView(
@@ -308,9 +338,9 @@ private struct LoadedLeaderBoardTrailView: View {
                             }
                         )
                     }
-                    .padding(.vertical, 12)
-                    .background(Color(.systemBackground))
-                    .cornerRadius(12)
+                    .padding(.vertical, Spacing.md)
+                    .background(AppColors.backgroundSecondary)
+                    .cornerRadius(Spacing.radiusLarge)
                     .padding(.horizontal)
                 } else if trailInfo.rides.isEmpty {
                     // No rides yet - Be the first!
@@ -337,27 +367,48 @@ private struct LeaderboardTrailStatCard: View {
     let icon: String
     let title: String
     let value: String
+    var color: Color = AppColors.accentPrimary
+    var isXl: Bool = false
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Spacing.sm) {
             Image(systemName: icon)
-                .font(.title2)
-                .foregroundColor(AppColors.accentPrimary)
+                .font(isXl ? .title : .title2)
+                .foregroundColor(isXl ? .white : color)
+                .frame(width: isXl ? 56 : 44, height: isXl ? 56 : 44)
+                .background(isXl ? .white.opacity(0.25) : color.opacity(0.15))
+                .clipShape(Circle())
 
             Text(value)
-                .font(.headline)
+                .font(isXl ? .largeTitle : .headline)
                 .fontWeight(.bold)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+                .foregroundColor(isXl ? .white : .primary)
 
             Text(title)
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(isXl ? .white.opacity(0.75) : .secondary)
+                .fontWeight(isXl ? .semibold : .regular)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 16)
-        .background(Color(.systemGray6))
-        .cornerRadius(12)
+        .padding(.vertical, isXl ? Spacing.xl : Spacing.lg)
+        .background(
+            isXl
+                ? AnyView(LinearGradient(
+                    colors: [color.opacity(0.85), color.opacity(0.4)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ))
+                : AnyView(color.opacity(0.08))
+        )
+        .cornerRadius(Spacing.radiusLarge)
+        .shadow(
+            color: isXl ? color.opacity(0.4) : .black.opacity(Spacing.shadowOpacity),
+            radius: isXl ? 16 : Spacing.shadowRadius,
+            x: 0,
+            y: isXl ? 6 : Spacing.shadowY
+        )
     }
 }
 
@@ -402,10 +453,10 @@ private struct BeTheFirstCard: View {
             }
             .padding(.horizontal)
         }
-        .padding(.vertical, 20)
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
-        .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
+        .padding(.vertical, Spacing.xl)
+        .background(AppColors.backgroundSecondary)
+        .cornerRadius(Spacing.radiusLarge)
+        .shadow(color: .black.opacity(Spacing.shadowOpacity), radius: Spacing.shadowRadius, x: 0, y: Spacing.shadowY)
         .padding(.horizontal)
     }
 

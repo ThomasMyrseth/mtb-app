@@ -81,7 +81,6 @@ struct UnmappedLapDetails: Identifiable {
     
     var trailName: String = ""
     var trailDescription: String = ""
-    var difficulty: TrailDifficulty = .intermediate
     var style: TrailStyle = .trail
     var skip: Bool = false
 }
@@ -193,7 +192,6 @@ struct MakeNewTrailPublicView: View {
                     name: detail.trailName,
                     style: detail.style.rawValue,
                     coordinates: coordinates,
-                    averageDifficulty: Double(detail.difficulty.intValue),
                 )
             }
 
@@ -243,6 +241,7 @@ struct LapDetailsFormView: View {
     let totalLaps: Int
     let currentIndex: Int
     let context: RideUploadContext
+    @FocusState private var focusedField: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -279,22 +278,15 @@ struct LapDetailsFormView: View {
                 if !details.skip {
                     Section(header: Text("Trail Details")) {
                         TextField("Trail name (e.g. Whistler Blue Line)", text: $details.trailName)
+                            .focused($focusedField)
 
                         TextField("Description", text: $details.trailDescription, axis: .vertical)
                             .lineLimit(3...6)
+                            .focused($focusedField)
                     }
-
-                    Section(header: Text("Difficulty & Style")) {
-                        Picker("Difficulty", selection: $details.difficulty) {
-                            ForEach(TrailDifficulty.allCases.filter { $0 != .unknown }, id: \.self) { level in
-                                Text(level.displayName).tag(level)
-                            }
-                        }
-
-                        Picker("Style", selection: $details.style) {
-                            ForEach(TrailStyle.allCases.filter { $0 != .unknown }, id: \.self) { s in
-                                Text(s.displayName).tag(s)
-                            }
+                    Picker("Style", selection: $details.style) {
+                        ForEach(TrailStyle.allCases.filter { $0 != .unknown }, id: \.self) { s in
+                            Text(s.displayName).tag(s)
                         }
                     }
                 }
@@ -312,7 +304,14 @@ struct LapDetailsFormView: View {
                     }
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .opacity(details.skip ? 0.5 : 1.0)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { focusedField = false }
+                }
+            }
         }
     }
 }

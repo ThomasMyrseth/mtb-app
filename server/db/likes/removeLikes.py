@@ -1,20 +1,21 @@
-from db.createClient import get_supabase
+from .database import Like
+from sqlalchemy.orm import Session
+from db.rides.database import Ride
+from sqlalchemy import delete, select, update
+import logging
+import traceback
 
-
-def removeLikeFromPost(rideId :str, likedByUserId: str):
-
-    supabase = get_supabase()
-    
+def removeLikeFromPost(session: Session, ride_id: str, liked_by_user_id: str):
     try:
-        response = supabase.rpc("remove_like", { #will also update totalLikes correctly
-            "liked_by_user_id": likedByUserId,
-            "liked_post_ride_id": rideId  # Pass as-is, SQL function will handle it
-        }).execute()
-        return True
+        session.execute(
+            delete(Like).where(Like.ride_id == ride_id, Like.liked_by == liked_by_user_id)
+        )
+        session.execute(
+            update(Ride).where(Ride.id == ride_id).values(likes=Ride.likes - 1)
+        )
+        session.commit()
+        return session.execute(select(Ride).where(Ride.id == ride_id)).scalar_one()
     except Exception as e:
-        import logging
-        import traceback
+        session.rollback()
         logging.error(f"[removeLikes.py] Error details: {e}", exc_info=True)
-        print(f"🔴 [removeLikes.py] CRITICAL ERROR:")
         traceback.print_exc()
-        raise Exception(f"Error removing like from ride {rideId} by user {likedByUserId}: {e}")

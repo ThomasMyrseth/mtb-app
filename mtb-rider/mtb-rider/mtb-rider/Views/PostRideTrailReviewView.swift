@@ -1,22 +1,25 @@
 import SwiftUI
-import PhotosUI
 import MapKit
 
 struct PostRideTrailReviewView: View {
     let trails: [Trail]
+    let preloadedImages: [UIImage]
+    let preloadedVideoURLs: [URL]
     @Environment(\.dismiss) private var dismiss
-    
+
     // We maintain a state for each trail we want to review
     @State private var reviews: [UUID: TrailReviewDraft] = [:]
     @State private var isSubmitting = false
-    
+
     var onComplete: () -> Void
-    
+
     // Initialize view state
-    init(trails: [Trail], onComplete: @escaping () -> Void) {
+    init(trails: [Trail], preloadedImages: [UIImage] = [], preloadedVideoURLs: [URL] = [], onComplete: @escaping () -> Void) {
         self.trails = trails
+        self.preloadedImages = preloadedImages
+        self.preloadedVideoURLs = preloadedVideoURLs
         self.onComplete = onComplete
-        
+
         var initialReviews: [UUID: TrailReviewDraft] = [:]
         for trail in trails {
             initialReviews[trail.id] = TrailReviewDraft(
@@ -31,8 +34,8 @@ struct PostRideTrailReviewView: View {
                 review: "",
                 title: trail.name,
                 description: trail.description,
-                selectedImages: [],
-                loadedImages: []
+                loadedImages: preloadedImages,
+                preloadedVideoURLs: preloadedVideoURLs
             )
         }
         self._reviews = State(initialValue: initialReviews)
@@ -56,8 +59,8 @@ struct PostRideTrailReviewView: View {
                 review: "",
                 title: trail.name,
                 description: trail.description,
-                selectedImages: [],
-                loadedImages: []
+                loadedImages: preloadedImages,
+                preloadedVideoURLs: preloadedVideoURLs
             )
         }
         self.reviews = initialReviews
@@ -132,7 +135,6 @@ struct PostRideTrailReviewView: View {
                 for (trailId, draft) in reviews {
                     // Only submit if they provided a rating
                     guard draft.rating > 0 else { continue }
-                        print("\n\n SUBMITTING REVIEW")
                         var imageUris: [String] = []
                         for image in draft.loadedImages {
                             if let jpegData = image.jpegData(compressionQuality: 0.8) {
@@ -154,9 +156,10 @@ struct PostRideTrailReviewView: View {
                             crowdiness: draft.crowdiness,
                             hasJumps: draft.has_jumps,
                             title: draft.title != draft.trail.name ? draft.title : nil,
-                            description: draft.description != (draft.trail.description ?? "") ? draft.description : nil,
+                            description: draft.description != (draft.trail.description) ? draft.description : nil,
                             review: draft.review.isEmpty ? nil : draft.review,
-                            imageUris: imageUris
+                            imageUris: imageUris,
+                            videoURLs: draft.preloadedVideoURLs
                         )
                     }
                 
@@ -191,8 +194,8 @@ struct TrailReviewDraft {
     var review :String
     var title: String
     var description: String
-    var selectedImages: [PhotosPickerItem]
     var loadedImages: [UIImage]
+    var preloadedVideoURLs: [URL]
 }
 
 struct TrailReviewCard: View {
@@ -326,7 +329,17 @@ struct TrailReviewCard: View {
                     .textFieldStyle(RoundedBorderTextFieldStyle())
                     .lineLimit(2...4)
             }
-            
+
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text("Add photos or videos")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                ImagePickerView(
+                    images: $draft.loadedImages,
+                    videoURLs: $draft.preloadedVideoURLs
+                )
+            }
+
             // Name/Desc Edit
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(
@@ -349,70 +362,10 @@ struct TrailReviewCard: View {
                     .textFieldStyle(RoundedBorderTextFieldStyle())
                     .lineLimit(2...4)
             }
-            
-            // Images
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text("Add Photos")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                
-                PhotosPicker(
-                    selection: $draft.selectedImages,
-                    maxSelectionCount: 5,
-                    matching: .images
-                ) {
-                    Label("Upload Photos", systemImage: "photo.on.rectangle")
-                        .padding(Spacing.sm)
-                        .background(Color(.systemGray5))
-                        .cornerRadius(Spacing.radiusSmall)
-                }
-                .onChange(of: draft.selectedImages) { _, newItems in
-                    loadImages(from: newItems)
-                }
-                
-                if !draft.loadedImages.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack {
-                            ForEach(Array(draft.loadedImages.enumerated()), id: \.offset) { index, image in
-                                Image(uiImage: image)
-                                    .resizable()
-                                    .aspectRatio(contentMode: .fill)
-                                    .frame(width: 60, height: 60)
-                                    .clipped()
-                                    .cornerRadius(Spacing.radiusSmall)
-                                    .overlay(
-                                        Button(action: { draft.loadedImages.remove(at: index); draft.selectedImages.remove(at: index) }) {
-                                            Image(systemName: "xmark.circle.fill")
-                                                .foregroundColor(.white)
-                                                .background(Color.black.opacity(0.6))
-                                                .clipShape(Circle())
-                                        }
-                                        .padding(4),
-                                        alignment: .topTrailing
-                                    )
-                            }
-                        }
-                    }
-                }
-            }
         }
         .padding()
         .background(Color(.secondarySystemBackground))
         .cornerRadius(Spacing.radiusMedium)
     }
     
-    private func loadImages(from items: [PhotosPickerItem]) {
-        Task {
-            var images: [UIImage] = []
-            for item in items {
-                if let data = try? await item.loadTransferable(type: Data.self),
-                   let image = UIImage(data: data) {
-                    images.append(image)
-                }
-            }
-            await MainActor.run {
-                draft.loadedImages = images
-            }
-        }
-    }
 }

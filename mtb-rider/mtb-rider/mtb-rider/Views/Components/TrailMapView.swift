@@ -11,11 +11,13 @@ struct TrailMapView: View {
             _TrailMapRepresentable(trail: trail)
             Button { isFullscreen = true } label: {
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
-                    .padding(8)
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .padding(Spacing.sm)
                     .background(.ultraThinMaterial)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .clipShape(RoundedRectangle(cornerRadius: Spacing.radiusSmall))
             }
-            .padding(12)
+            .padding(Spacing.md)
         }
         .fullScreenCover(isPresented: $isFullscreen) {
             ZStack(alignment: .topTrailing) {
@@ -23,11 +25,13 @@ struct TrailMapView: View {
                     .ignoresSafeArea()
                 Button { isFullscreen = false } label: {
                     Image(systemName: "xmark")
-                        .padding(8)
+                        .font(.caption)
+                        .fontWeight(.semibold)
+                        .padding(Spacing.sm)
                         .background(.ultraThinMaterial)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .clipShape(RoundedRectangle(cornerRadius: Spacing.radiusSmall))
                 }
-                .padding()
+                .padding(Spacing.md)
             }
         }
     }
