@@ -42,12 +42,8 @@ struct PostRideTrailReviewView: View {
     }
 
     private func populateInitialReviews() {
-        guard reviews.isEmpty else { return }
-        print("trail", trails)
-        
-        var initialReviews: [UUID: TrailReviewDraft] = [:]
-        for trail in trails {
-            initialReviews[trail.id] = TrailReviewDraft(
+        for trail in trails where reviews[trail.id] == nil {
+            reviews[trail.id] = TrailReviewDraft(
                 trail: trail,
                 rating: 0,
                 difficulty: trail.averageDifficulty.map { Int($0.rounded()) } ?? 1,
@@ -58,12 +54,11 @@ struct PostRideTrailReviewView: View {
                 crowdiness: 1,
                 review: "",
                 title: trail.name,
-                description: trail.description,
+                description: trail.description ?? "",
                 loadedImages: preloadedImages,
                 preloadedVideoURLs: preloadedVideoURLs
             )
         }
-        self.reviews = initialReviews
     }
 
     var body: some View {

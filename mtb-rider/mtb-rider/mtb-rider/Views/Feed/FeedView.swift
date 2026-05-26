@@ -12,6 +12,16 @@ struct FeedView: View {
         NavigationView {
             ScrollView {
                 VStack(spacing: 0) {
+                    VStack(spacing: 4) {
+                        Text("Issues with the app?")
+                            .font(.footnote)
+                            .foregroundColor(.secondary)
+                        Link("Email us on thomas@singletrackmtb.app", destination: URL(string: "mailto:thomas@singletrackmtb.app")!)
+                            .font(.footnote)
+                    }
+                    .padding(.horizontal, Spacing.lg)
+                    .padding(.top, Spacing.md)
+
                     // Search bar
                     SearchBarView(namespace: searchNamespace) {
                         withAnimation(.spring()) {

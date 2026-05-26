@@ -1,4 +1,5 @@
 import uuid
+import sqlalchemy as sa
 from datetime import datetime
 from typing import Any, Optional
 from sqlalchemy import BigInteger, Boolean, DateTime, Float, ForeignKey, SmallInteger, String
@@ -39,6 +40,10 @@ class Ride(Base):
     is_bikepark_mode: Mapped[Optional[bool]] = mapped_column(Boolean, default=False)
     laps: Mapped[Optional[int]] = mapped_column(SmallInteger, default=0)
     simplified_ride_data: Mapped[Optional[dict]] = mapped_column(JSONB)
+    trail_detection_status: Mapped[Optional[list[str]]] = mapped_column(
+        ARRAY(String), server_default=sa.text("ARRAY['pending']::varchar[]")
+    )
+    unmapped_laps: Mapped[Optional[list]] = mapped_column(JSONB, nullable=True)
 
 
 class RideData(Base):

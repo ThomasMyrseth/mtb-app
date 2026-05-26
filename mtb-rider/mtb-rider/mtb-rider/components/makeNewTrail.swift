@@ -202,7 +202,6 @@ struct MakeNewTrailPublicView: View {
                 isPublic: context.isPublic,
                 imageUrls: context.uploadedImageUrls,
                 ride: context.ride,
-                rideData: context.rideData,
                 newTrails: newTrails,
                 detectedTrailIds: context.detectedTrailIds
             )

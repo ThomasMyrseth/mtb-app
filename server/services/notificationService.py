@@ -182,6 +182,31 @@ def notify_follow(actor_id: str, target_id: str):
     except Exception as e:
         print(f"Failed to send push notification for follow: {e}")
 
+def notify_trails_need_mapping(user_id: str, ride_id: str):
+    try:
+        send_push_notification(
+            user_id,
+            "Trails need mapping",
+            "Some trails on your ride aren't mapped yet. Tap to add them.",
+            {"type": "trails_need_mapping", "ride_id": ride_id}
+        )
+    except Exception as e:
+        print(f"Failed to send trails_need_mapping notification: {e}")
+
+def notify_trail_review_ready(user_id: str, ride_id: str, trail_ids: list, trail_names: list):
+    try:
+        names_str = ", ".join(trail_names[:2])
+        if len(trail_names) > 2:
+            names_str += f" +{len(trail_names) - 2} more"
+        send_push_notification(
+            user_id,
+            "How was the trail?",
+            f"Leave a review for {names_str}.",
+            {"type": "trail_review_ready", "ride_id": ride_id, "trail_ids": trail_ids}
+        )
+    except Exception as e:
+        print(f"Failed to send trail_review_ready notification: {e}")
+
 def notify_new_ride(actor_id: str, ride_id: str):
     try:
         actor :UserSchema= getUser(db.session, actor_id)

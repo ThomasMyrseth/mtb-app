@@ -12,8 +12,8 @@ class User(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    firstname: Mapped[str]
-    lastname: Mapped[str]
+    firstname: Mapped[str] = mapped_column(Text)
+    lastname: Mapped[str] = mapped_column(Text)
     email: Mapped[Optional[str]] = mapped_column(index=True)
     nationality: Mapped[Optional[str]]
     profile_image_url: Mapped[Optional[str]]

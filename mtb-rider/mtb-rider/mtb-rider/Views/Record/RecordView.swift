@@ -113,7 +113,7 @@ struct ManageRideView: View {
                             CompactStatBox(
                                 label: "Distance",
                                 value: String(format: "%.2f", UnitConverter.distanceValue(rideService.totalDistance, system: system)),
-                                unit: UnitConverter.dynamicDistanceUnitLabel(rideService.totalDistance, system: system),
+                                unit: UnitConverter.dynamicDistanceUnitLabel(rideService.totalDistance, system: system, useKmOrMile: true),
                                 icon: "location.fill",
                                 color: AppColors.iconDistance
                             )
@@ -405,14 +405,7 @@ struct EndRideModal: View {
     @State private var isPublic: Bool = true
     @State private var loadedImages: [UIImage] = []
     @State private var loadedVideoURLs: [URL] = []
-    @State private var endRideModalError: String = ""
     @State private var errorMessage: String = ""
-    @State private var showMakeNewTrail: Bool = false
-    @State private var rideUploadContext: RideUploadContext?
-    @State private var path = [String]()
-    
-    @State private var showTrailReview = false
-    @State private var riddenTrails: [Trail] = []
 
     let onComplete: () -> Void
 
@@ -455,20 +448,10 @@ struct EndRideModal: View {
                 Text("Document the ride")
                     .font(.caption)
                     .foregroundColor(.secondary)
-                ImagePickerView(images: $loadedImages, videoURLs: $loadedVideoURLs, maxCount: 5)
+                ImagePickerView(images: $loadedImages, videoURLs: $loadedVideoURLs)
             }
             .padding(.horizontal, Spacing.lg)
-            
-            // Display error if any
-            if !endRideModalError.isEmpty {
-                Text(endRideModalError)
-                    .font(.caption)
-                    .foregroundColor(AppColors.danger)
-                    .padding(.horizontal, Spacing.lg)
-            }
-
             Spacer()
-            
             if !networkMonitor.isConnected {
                 Text("You are offline. Your ride will be saved locally and can be uploaded later.")
                     .font(.caption)
@@ -494,29 +477,13 @@ struct EndRideModal: View {
                         imageUris.append(url.path)
                     }
                     do {
-                        let uploadedTrails = try await rideService.saveAndPublishRide(
+                        try await rideService.saveAndPublishRide(
                             title: title,
                             description: description,
                             isPublic: isPublic,
                             imageUris: imageUris
                         )
-                        // Success - determine next step
-                        await MainActor.run {
-                            isLoading = false
-                            if uploadedTrails.isEmpty {
-                                onComplete()
-                            } else {
-                                self.riddenTrails = uploadedTrails
-                                self.showTrailReview = true
-                            }
-                        }
-                    } catch RideServiceError.noTrailsDetected(let context) {
-                        // No trails detected - show MakeNewTrailView
-                        await MainActor.run {
-                            rideUploadContext = context
-                            showMakeNewTrail = true
-                            isLoading = false
-                        }
+                        onComplete()
                     } catch {
                         await MainActor.run {
                             errorMessage = error.localizedDescription
@@ -526,18 +493,7 @@ struct EndRideModal: View {
                 }
             }
             .disabled(isLoading)
-            .sheet(isPresented: $showMakeNewTrail) {
-                if let context = rideUploadContext {
-                    NavigationView {
-                        MakeNewTrailView(context: context, onFinished: {
-                            // Close the MakeNewTrail sheet and then close EndRideModal
-                            showMakeNewTrail = false
-                            onComplete()
-                        })
-                    }
-                }
-            }
-            
+
             if !errorMessage.isEmpty {
                 Text(errorMessage)
                     .font(.headline)
@@ -546,11 +502,6 @@ struct EndRideModal: View {
             }
         }
         .padding(.vertical, Spacing.lg)
-        .fullScreenCover(isPresented: $showTrailReview) {
-            PostRideTrailReviewView(trails: riddenTrails, preloadedImages: loadedImages, preloadedVideoURLs: loadedVideoURLs) {
-                onComplete()
-            }
-        }
     }
 
 }

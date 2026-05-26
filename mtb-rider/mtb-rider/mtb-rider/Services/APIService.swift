@@ -453,7 +453,6 @@ class APIService: ObservableObject {
 
     private struct TrailSyncBody: Encodable {
         let ride: Ride
-        let rideData: [RideData]
         let trails: [Trail]
         let detectedTrailIds: [String]
         let imageUrls: [String]
@@ -523,20 +522,16 @@ class APIService: ObservableObject {
         }
     }
 
-    func uploadRideWithNewTrails(title: String, description: String, isPublic: Bool, imageUrls: [String], ride: Ride, rideData: [RideData], newTrails: [Trail], detectedTrailIds: [String]? = nil) async throws -> Post {
+    func uploadRideWithNewTrails(title: String, description: String, isPublic: Bool, imageUrls: [String], ride: Ride, newTrails: [Trail], detectedTrailIds: [String]? = nil) async throws -> Post {
         var ride = ride
         ride.title = title
         ride.description = description
         ride.isPublic = isPublic
 
-        let sampledRideData = MultiChannelDownsampler.downsample(rideData)
-        print("📍 Downsampled ride data: \(rideData.count) → \(sampledRideData.count) points")
-
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         let body = try encoder.encode(TrailSyncBody(
             ride: ride,
-            rideData: sampledRideData,
             trails: newTrails,
             detectedTrailIds: detectedTrailIds ?? [],
             imageUrls: imageUrls
@@ -550,6 +545,14 @@ class APIService: ObservableObject {
         )
     }
     
+    func fetchUnmappedLaps(rideId: String) async throws -> Ride {
+        let response = try await makeRequest(
+            endpoint: "/ride/\(rideId)/unmapped-laps",
+            responseType: Ride.self
+        )
+        return response
+    }
+
     func fetchNearbyRides(latitude: Double, longitude: Double, radius: Double = 10000, policy: CachePolicy = .cached) async throws -> [NearbyRidesResponse] {
         let endpoint = "/ride/nearby?lat=\(latitude)&lng=\(longitude)&radius=\(radius)"
         let response = try await makeRequest(
@@ -576,6 +579,14 @@ class APIService: ObservableObject {
     }
 
     // MARK: - Trail Methods
+
+    func fetchTrail(trailId: String) async throws -> Trail? {
+        do {
+            return try await makeRequest(endpoint: "/trails/\(trailId)", responseType: Trail.self)
+        } catch APIError.notFound {
+            return nil
+        }
+    }
 
     func fetchNearbyTrails(latitude: Double, longitude: Double, radius: Double = 10000, policy: CachePolicy = .cached) async throws -> NearbyTrailsResponse {
         let endpoint = "/trails/nearby?lat=\(latitude)&lng=\(longitude)&radius=\(radius)"
@@ -890,11 +901,6 @@ struct UnmappedTrailsResponse: Codable {
     let detected_trail_ids: [String]?
 }
 
-struct UnmappedLap: Codable, Identifiable {
-    let id: UUID = UUID()
-    let lap: Int
-    let coordinates: [[Double]]
-}
 
 
 struct EmptyResponse: Codable {}

@@ -1,6 +1,5 @@
 from flask import request, jsonify, Blueprint, Response
-from db.trails.trailReviews import has_trail_review
-from utils.response import list_response
+from utils.response import list_response, model_response
 import logging
 import math
 import io
@@ -15,8 +14,9 @@ from services.notificationService import notify_new_ride
 from db.database import db
 from db.rides.getRides import getMyRides
 from db.rides.schema import PostSchema
+from db.rides.schema import RideSchema
+from db.rides.database import Ride
 from db.user.schema import UserSchema
-from services.trailDetectionService import TrailDetectionService
 from utils.cache import cache_control
 from db.rides.uploadRides import uploadRide
 from db.trails.trailOperations import get_trails_within_distance as db_get_trails_within_distance
@@ -24,6 +24,7 @@ from db.user.getUser import getUser
 from db.createClient import get_supabase
 from db.downsample import simplify_for_storage
 from db.rides.getRides import get_public_rides_within_distance, get_rides_for_heatmap
+from serverRoutes.cloudTasks import enqueue_trail_detection
 
 ride = Blueprint('ride', __name__, url_prefix='/ride')
 
@@ -79,14 +80,14 @@ def syncRidesRoute():
     data = request.get_json()
     if not data:
         return jsonify({"msg": "Missing JSON body"}), 400
-    ride       = data.get("ride", {})
+    ride_dict  = data.get("ride", {})
     ride_data  = data.get("rideData", [])
     image_urls = data.get("imageUrls", [])
-    dont_ask_to_upload_new_trail = data.get("dontAskToUploadNewTrail", False)
-    if not ride:
+    if not ride_dict:
         return jsonify({"msg": "Missing ride data"}), 400
     if not ride_data:
         return jsonify({"msg": "Missing rideData"}), 400
+
     laps_coordinates = {}
     for rd in ride_data:
         lng = rd.get("longitude")
@@ -95,57 +96,43 @@ def syncRidesRoute():
         if lng is not None and lat is not None:
             laps_coordinates.setdefault(lap, []).append([lng, lat])
 
-    unmapped_laps = []
-    all_detected_trails = []
     try:
-        for lap, coords in laps_coordinates.items():
-            if len(coords) < 2:
-                continue
-            trails = TrailDetectionService.detect_trails_for_ride(coords)
-            if trails:
-                all_detected_trails.extend(trails)
-            else:
-                unmapped_laps.append({"lap": lap, "coordinates": coords})
-
-        trail_ids = [trail["trail"]["id"] for trail in all_detected_trails]
-        if unmapped_laps and not dont_ask_to_upload_new_trail:
-            return jsonify({
-                "message": "Some laps are in uncharted territory, please specify new trails",
-                "unmapped_laps": unmapped_laps,
-                "detected_trail_ids": trail_ids
-            }), 300
-        uploadRide(userId, ride, ride_data, image_urls, trail_ids) #TODO: make sqlaclhemy
-
-        try:
-            user :UserSchema = getUser(db.session, userId)
-        except Exception as e:
-            logging.error(f"Failed to fetch user data for userId {userId}: {e}")
-            return jsonify({"msg": "Ride uploaded but failed to fetch user data", "error": str(e)}), 500
-        
-        reviewed_trail_ids = []
-        try:
-            reviewed_trail_ids = has_trail_review(db.session, trail_ids, userId)
-        except Exception as e:
-            logging.error(f"Failed to check trail reviews for userId {userId}: {e}")
-
-        reviewed_trail_ids = [str(uid) for uid in reviewed_trail_ids]
-        all_detected_trails = [trail for trail in all_detected_trails if trail["trail"]["id"] not in reviewed_trail_ids]
-        notify_new_ride(userId, ride.get("id") if isinstance(ride, dict) else None)
-        ride["imageUrls"] = image_urls
-        return jsonify({
-            "ride": ride,
-            "ride_data": simplify_for_storage(ride_data),
-            "trails": [trail["trail"] for trail in all_detected_trails],
-            "total_likes": 0,
-            "user": user.model_dump(mode='json') if user else None,
-            "comments": []
-        }), 200
+        uploadRide(userId, ride_dict, ride_data, image_urls)
     except Exception as e:
         db.session.rollback()
-        logging.error(f"Error syncing rides for user {userId}: {e}")
-        return jsonify({"msg": "Error syncing rides", "error": str(e)}), 500
+        logging.error(f"Error uploading ride for user {userId}: {e}")
+        return jsonify({"msg": "Error uploading ride", "error": str(e)}), 500
+
+    enqueue_trail_detection(userId, ride_dict.get("id"), laps_coordinates)
+    notify_new_ride(userId, ride_dict.get("id"))
+
+    try:
+        user: UserSchema = getUser(db.session, userId)
+    except Exception as e:
+        logging.error(f"Failed to fetch user data for userId {userId}: {e}")
+        user = None
+
+    ride_dict["imageUrls"] = image_urls
+    return jsonify({
+        "ride": ride_dict,
+        "ride_data": simplify_for_storage(ride_data),
+        "trails": [],
+        "total_likes": 0,
+        "user": user.model_dump(mode='json') if user else None,
+        "comments": []
+    }), 200
     
 
+
+
+@ride.route('/<ride_id>/unmapped-laps', methods=['GET'])
+@requireSupabaseAuth
+def get_unmapped_laps(ride_id):
+    ride = db.session.get(Ride, ride_id)
+    print("ride ", ride)
+    if not ride or str(ride.user_id) != request.uid:
+        return jsonify({"msg": "Not found"}), 404
+    return model_response(RideSchema.model_validate(ride))
 
 
 @ride.route('/heatmap', methods=['GET'])

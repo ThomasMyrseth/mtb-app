@@ -2,7 +2,6 @@ from dotenv import load_dotenv
 import os
 import requests
 from jose import jwt
-from functools import lru_cache
 from cachetools import TTLCache, cached
 
 load_dotenv()

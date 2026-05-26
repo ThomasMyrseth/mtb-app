@@ -22,7 +22,8 @@ from db.trails.trailOperations import (
     update_trail as db_update_trail,
 )
 from db.trails.trailReviews import add_review
-from db.rides.uploadRides import uploadRide
+from db.rides.uploadRides import uploadRide, upsert_ride_trail_associations
+from db.rides.database import Ride as RideModel
 from db.user.getUser import getUser
 from db.user.schema import UserSchema
 from db.trails.schema import TrailSummarySchema
@@ -212,8 +213,6 @@ def _create_trail_with_ride(user_id):
         return jsonify({"msg": "Missing trail data"}), 400
     if not ride:
         return jsonify({"msg": "Missing ride data"}), 400
-    if not ride_data:
-        return jsonify({"msg": "Missing ride data points"}), 400
     created_trails = []
     created_trail_ids = []
     try:
@@ -238,7 +237,14 @@ def _create_trail_with_ride(user_id):
         if not created_trails:
             return jsonify({"msg": "Failed to create any valid trails"}), 500
         all_trail_ids = created_trail_ids + detected_trail_ids
-        uploadRide(user_id, ride, ride_data, image_urls, all_trail_ids) #TODO: Use sqalchmey
+        ride_id = ride.get("id")
+        existing_ride = db.session.get(RideModel, ride_id) if ride_id else None
+        if existing_ride:
+            upsert_ride_trail_associations(ride_id, all_trail_ids)
+        elif not ride_data:
+            return jsonify({"msg": "Missing ride data points for new ride"}), 400
+        else:
+            uploadRide(user_id, ride, ride_data, image_urls, all_trail_ids)
         try:
             user :UserSchema = getUser(db.session, user_id)
         except Exception as e:

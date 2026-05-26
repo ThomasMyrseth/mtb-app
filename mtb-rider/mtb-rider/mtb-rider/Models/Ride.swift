@@ -1,5 +1,18 @@
 import Foundation
 
+
+struct UnmappedLap: Codable, Identifiable {
+    let id: UUID = UUID()
+    let lap: Int
+    let coordinates: [[Double]]
+
+    enum CodingKeys: String, CodingKey {
+        case lap
+        case coordinates
+    }
+}
+
+
 struct Ride: Codable, Identifiable {
     let id: String
     let startTime: Date?
@@ -22,6 +35,7 @@ struct Ride: Codable, Identifiable {
     var maxHeartRate: Double?
     var isBikeparkMode: Bool?
     var laps: Int?
+    var unmappedLaps: [UnmappedLap]?
     
     enum CodingKeys: String, CodingKey {
         case id
@@ -45,6 +59,7 @@ struct Ride: Codable, Identifiable {
         case maxHeartRate = "max_heart_rate"
         case isBikeparkMode = "is_bikepark_mode"
         case laps
+        case unmappedLaps = "unmapped_laps"
     }
 
     // Custom decoder to handle null images
@@ -71,6 +86,7 @@ struct Ride: Codable, Identifiable {
         maxHeartRate = try container.decodeIfPresent(Double.self, forKey: .maxHeartRate)
         isBikeparkMode = try container.decodeIfPresent(Bool.self, forKey: .isBikeparkMode)
         laps = try container.decodeIfPresent(Int.self, forKey: .laps)
+        unmappedLaps = try container.decodeIfPresent([UnmappedLap].self, forKey: .unmappedLaps)
         
         // Handle images - could be null, string, or array
         if let imagesArray = try? container.decodeIfPresent([String].self, forKey: .images) {

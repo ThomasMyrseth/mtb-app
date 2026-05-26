@@ -7,9 +7,7 @@ struct ImagePickerView: View {
     @Binding var images: [UIImage]
     @Binding var videoURLs: [URL]
     var maxCount: Int = 10
-
     @State private var showPicker = false
-
     private var totalCount: Int { images.count + videoURLs.count }
 
     var body: some View {
@@ -94,15 +92,26 @@ struct PHPickerWrapper: UIViewControllerRepresentable {
         static func compressVideo(at sourceURL: URL) async -> URL? {
             let outputURL = FileManager.default.temporaryDirectory
                 .appendingPathComponent(UUID().uuidString + ".mp4")
-            let asset = AVAsset(url: sourceURL)
+            let asset = AVURLAsset(url: sourceURL)
             guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetMediumQuality) else { return nil }
-            session.outputURL = outputURL
-            session.outputFileType = .mp4
             session.shouldOptimizeForNetworkUse = true
-            await withCheckedContinuation { continuation in
-                session.exportAsynchronously { continuation.resume() }
+            do {
+                try await session.export(to: outputURL, as: .mp4)
+                return outputURL
+            } catch {
+                return nil
             }
-            return session.status == .completed ? outputURL : nil
+        }
+
+        static func compressImage(_ image: UIImage, maxDimension: CGFloat = 1920) -> UIImage {
+            let size = image.size
+            let scale = min(maxDimension / size.width, maxDimension / size.height, 1)
+            let targetSize = CGSize(width: size.width * scale, height: size.height * scale)
+            let renderer = UIGraphicsImageRenderer(size: targetSize)
+            let resized = renderer.image { _ in image.draw(in: CGRect(origin: .zero, size: targetSize)) }
+            guard let data = resized.jpegData(compressionQuality: 0.8),
+                  let compressed = UIImage(data: data) else { return resized }
+            return compressed
         }
 
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
@@ -110,20 +119,28 @@ struct PHPickerWrapper: UIViewControllerRepresentable {
             for result in results {
                 let provider = result.itemProvider
                 if provider.hasItemConformingToTypeIdentifier("public.movie") {
-                    provider.loadFileRepresentation(forTypeIdentifier: "public.movie") { [weak self] url, _ in
+                    // Strong capture keeps coordinator alive until async video loading completes.
+                    // [weak self] would be nil by then — the picker VC (which owns this coordinator)
+                    // is deallocated after dismiss, well before a video file finishes loading.
+                    provider.loadFileRepresentation(forTypeIdentifier: "public.movie") { url, _ in
                         guard let url else { return }
                         let staging = FileManager.default.temporaryDirectory
                             .appendingPathComponent(UUID().uuidString + ".mov")
-                        try? FileManager.default.copyItem(at: url, to: staging)
+                        do {
+                            try FileManager.default.copyItem(at: url, to: staging)
+                        } catch {
+                            return
+                        }
                         Task {
                             let compressed = await Self.compressVideo(at: staging)
-                            await MainActor.run { self?.parent.videoURLs.append(compressed ?? staging) }
+                            await MainActor.run { self.parent.videoURLs.append(compressed ?? staging) }
                         }
                     }
                 } else if provider.canLoadObject(ofClass: UIImage.self) {
-                    provider.loadObject(ofClass: UIImage.self) { [weak self] object, _ in
-                        guard let image = object as? UIImage else { return }
-                        DispatchQueue.main.async { self?.parent.images.append(image) }
+                    provider.loadObject(ofClass: UIImage.self) { image, _ in
+                        guard let image = image as? UIImage else { return }
+                        let compressed = Self.compressImage(image)
+                        DispatchQueue.main.async { self.parent.images.append(compressed) }
                     }
                 }
             }

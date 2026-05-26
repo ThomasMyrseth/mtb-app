@@ -27,9 +27,19 @@ struct ContentView: View {
     }
 }
 
+private struct TrailReviewSheetData: Identifiable {
+    let id = UUID()
+    let trails: [Trail]
+}
+
 struct MainTabView: View {
     @State private var selectedTab = 0
     @EnvironmentObject var networkMonitor: NetworkMonitor
+    @EnvironmentObject var rideService: RideService
+    @ObservedObject private var pushManager = PushNotificationManager.shared
+
+    @State private var trailReviewSheetData: TrailReviewSheetData?
+    @State private var unmappedLapContext: RideUploadContext?
 
     var body: some View {
         Group {
@@ -73,6 +83,62 @@ struct MainTabView: View {
         .accentColor(AppColors.accentPrimary)
             } else {
                 RecordView()
+            }
+        }
+        .sheet(item: $trailReviewSheetData) { data in
+            PostRideTrailReviewView(trails: data.trails, preloadedImages: [], preloadedVideoURLs: []) {
+                trailReviewSheetData = nil
+            }
+        }
+        .sheet(item: $unmappedLapContext) { context in
+            NavigationView {
+                MakeNewTrailView(context: context, onFinished: {
+                    unmappedLapContext = nil
+                })
+            }
+        }
+        .onChange(of: pushManager.pendingNotificationAction) { _, action in
+            guard let action else { return }
+            pushManager.pendingNotificationAction = nil
+            Task { await handleNotificationAction(action) }
+        }
+    }
+
+    @MainActor
+    private func handleNotificationAction(_ action: NotificationAction) async {
+        switch action {
+        case .trailReviewReady(_, let trailIds):
+            var trails: [Trail] = []
+            for id in trailIds {
+                if let trail = try? await APIService.shared.fetchTrail(trailId: id) {
+                    trails.append(trail)
+                }
+            }
+            if !trails.isEmpty {
+                trailReviewSheetData = TrailReviewSheetData(trails: trails)
+            }
+
+        case .trailsNeedMapping(let rideId):
+            do {
+                let unmappedRide :Ride = try await APIService.shared.fetchUnmappedLaps(rideId: rideId)
+                print("Unmapped laps for rideId: \(rideId): \(unmappedRide)")
+                let rideData = try await DatabaseService.shared.getRideData(rideId: rideId)
+                unmappedLapContext = RideUploadContext(
+                    title: unmappedRide.title,
+                    description: unmappedRide.description ?? "",
+                    isPublic: unmappedRide.isPublic,
+                    imageUris: unmappedRide.images,
+                    uploadedImageUrls: [],
+                    ride: unmappedRide,
+                    rideData: rideData,
+                    unmappedLaps: unmappedRide.unmappedLaps ?? [],
+                    detectedTrailIds: [],
+                    totalAirtime: unmappedRide.totalAirtime ?? 0,
+                    totalDistance: unmappedRide.totalDistance ?? 0,
+                    topSpeed: unmappedRide.topSpeed ?? 0
+                )
+            } catch {
+                print("❌ Failed to load unmapped laps for ride \(rideId): \(error)")
             }
         }
     }

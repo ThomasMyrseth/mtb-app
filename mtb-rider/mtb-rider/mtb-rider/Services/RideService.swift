@@ -10,7 +10,8 @@ enum RideServiceError: Error {
     case uploadFailed(Error)
 }
 
-struct RideUploadContext {
+struct RideUploadContext: Identifiable {
+    let id = UUID()
     let title: String
     let description: String
     let isPublic: Bool
@@ -152,7 +153,7 @@ class RideService: ObservableObject {
     }
     
     @MainActor
-    func saveAndPublishRide(rideToPublish: Ride? = nil, title: String, description: String, isPublic: Bool, imageUris: [String]) async throws -> [Trail] {
+    func saveAndPublishRide(rideToPublish: Ride? = nil, title: String, description: String, isPublic: Bool, imageUris: [String]) async throws {
         let isPending = rideToPublish != nil
         guard var ride = rideToPublish ?? self.currentRide else {
             throw RideServiceError.noCurrentRide
@@ -170,7 +171,7 @@ class RideService: ObservableObject {
             }
             CacheManager.invalidateAllCaches()
             await self.updateWidgetData()
-            return [] // Exit successfully, no trails fetched offline
+            return
         }
         let rideData = try await DatabaseService.shared.getRideData(rideId: ride.id)
         do {
@@ -184,45 +185,22 @@ class RideService: ObservableObject {
             )
 
             switch result {
-            case .success(let post):
-                print("✅ Ride uploaded successfully")
-                
+            case .success(_):
+                print("✅ Ride uploaded successfully — trail detection running in background")
                 ride.synced = true
                 try await databaseService.updateRide(ride)
-                
                 if !isPending {
                     self.currentRide = nil
                 }
-
-                // Invalidate all caches so new ride appears immediately
-                //RideTileOverlay.invalidateCache()
-                //TrailTileOverlay.invalidateCache()
                 CacheManager.invalidateAllCaches()
-                
                 await self.updateWidgetData()
-                return post.trails
-            case .noTrailsDetected(let response, let imageUrls):
-                print("⚠️ No trails detected - keeping ride data for trail creation")
-                // Keep currentRide intact and throw error with context
-                let context = RideUploadContext(
-                    title: title,
-                    description: description,
-                    isPublic: isPublic,
-                    imageUris: imageUris,
-                    uploadedImageUrls: imageUrls,
-                    ride: ride,
-                    rideData: rideData,
-                    unmappedLaps: response?.unmapped_laps ?? [],
-                    detectedTrailIds: response?.detected_trail_ids ?? [],
-                    totalAirtime: ride.totalAirtime ?? 0,
-                    totalDistance: ride.totalDistance ?? 0,
-                    topSpeed: ride.topSpeed ?? 0
-                )
-                throw RideServiceError.noTrailsDetected(context)
+            case .noTrailsDetected(_, _):
+                // Server no longer returns this — kept for old-build compatibility
+                ride.synced = true
+                try await databaseService.updateRide(ride)
+                if !isPending { self.currentRide = nil }
             }
-
         } catch let error as RideServiceError {
-            // Re-throw RideServiceError as-is
             throw error
         } catch {
             print("❌ Error uploading ride: \(error)")

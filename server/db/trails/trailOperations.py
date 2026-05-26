@@ -70,6 +70,7 @@ def get_all_trails(session: Session, limit: int = 100, offset: int = 0) -> List[
 
 def get_trail_by_id(session: Session, trail_id: str) -> Optional[TrailSchema]:
     row = session.execute(select(Trail).where(Trail.id == trail_id)).scalar_one_or_none()
+    print("Queried trail by id, got row: ", row)
     return TrailSchema.model_validate(row) if row else None
 
 

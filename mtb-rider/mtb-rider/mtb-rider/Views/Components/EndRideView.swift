@@ -11,16 +11,7 @@ struct EndRideView: View {
     @State private var loadedImages: [UIImage] = []
     @State private var loadedVideoURLs: [URL] = []
     @State private var isProcessing = false
-    
-    @State private var showTrailReview = false
-    @State private var riddenTrails: [Trail] = []
-    
-    @State private var pendingRideUploadContext: RideUploadContext?
-    @State private var showMakeNewTrail = false
-    @State private var newTrailFlowFinished = false
-    @State private var trailReviewFlowFinished = false
-    
-    
+
     var isPendingUpload: Bool = false
 
     init(ride: Ride, isPendingUpload: Bool = false) {
@@ -81,9 +72,12 @@ struct EndRideView: View {
                         Button(action: saveRide) {
                             HStack {
                                 if isProcessing {
-                                    ProgressView()
-                                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                                        .scaleEffect(0.8)
+                                    HStack(spacing: 1) {
+                                        ProgressView()
+                                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                                            .scaleEffect(0.8)
+                                        Text("this might take a minute")
+                                    }
                                 } else {
                                     Text("Save Ride")
                                 }
@@ -108,36 +102,6 @@ struct EndRideView: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden()
         }
-        .sheet(isPresented: $showMakeNewTrail, onDismiss: {
-            if newTrailFlowFinished {
-                dismiss()
-            }
-        }) {
-            if let context = pendingRideUploadContext {
-                NavigationView {
-                    MakeNewTrailView(context: context, onFinished: {
-                        // Mark as finished, then close the sheet — onDismiss will dismiss EndRideView
-                        newTrailFlowFinished = true
-                        showMakeNewTrail = false
-                    })
-                }
-            }
-        }
-        .sheet(isPresented: $showTrailReview, onDismiss: {
-            if trailReviewFlowFinished {
-                dismiss()
-            }
-        }) {
-            if !riddenTrails.isEmpty {
-                PostRideTrailReviewView(trails: riddenTrails, preloadedImages: loadedImages, preloadedVideoURLs: loadedVideoURLs) {
-                    // Mark as finished, then close the sheet — onDismiss will dismiss EndRideView
-                    trailReviewFlowFinished = true
-                    showTrailReview = false
-                }
-            } else {
-                ProgressView("Loading trails...")
-            }
-        }
     }
 
     private func saveRide() {
@@ -159,7 +123,7 @@ struct EndRideView: View {
                    }
                }
 
-                let uploadedRides = try await rideService.saveAndPublishRide(
+                try await rideService.saveAndPublishRide(
                     rideToPublish: isPendingUpload ? ride : nil,
                     title: rideTitle.isEmpty ? "My ride" : rideTitle,
                     description: rideDescription.isEmpty ? "Had an amazing time on the trails" : rideDescription,
@@ -168,27 +132,13 @@ struct EndRideView: View {
                 )
                 await MainActor.run {
                     self.isProcessing = false
-                    self.riddenTrails = uploadedRides
-                    
-                    if !uploadedRides.isEmpty {
-                        self.showTrailReview = true
-                    } else {
-                        // If no trails were detected but we succeeded, just finish
-                        dismiss()
-                    }
+                    dismiss()
                 }
             }
             catch let error as RideServiceError {
                 await MainActor.run {
                     self.isProcessing = false
-                    
-                    switch error {
-                        case .noTrailsDetected(let context):
-                            self.pendingRideUploadContext = context
-                            self.showMakeNewTrail = true
-                        default:
-                            print("❌ Failed to save ride: \(error)")
-                    }
+                    print("❌ Failed to save ride: \(error)")
                 }
             }
             catch {

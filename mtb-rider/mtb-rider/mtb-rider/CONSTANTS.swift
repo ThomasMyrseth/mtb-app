@@ -12,6 +12,8 @@ public enum Constants {
     #else
     ///PROTOTTYPE SERVER + DEV DB: https://mtb-rider-prototype-server-165012395286.europe-north1.run.app
     ///PRODUCTION SERVER + PROD DB: https://mtb-rider-server-165012395286.europe-north1.run.app
-    public static let BASEURL = "https://mtb-rider-server-165012395286.europe-north1.run.app"
+    
+    //CURRENTLY ON DEV
+    public static let BASEURL = "https://mtb-rider-prototype-server-165012395286.europe-north1.run.app"
     #endif
 }

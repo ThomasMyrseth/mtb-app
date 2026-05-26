@@ -1,50 +1,41 @@
-//
-//  PushNotificationManager.swift
-//  mtb-rider
-//
-//  Created by Thomas Myrseth on 22/02/2026.
-//
-
 import Foundation
 import UserNotifications
 import UIKit
 import Combine
 
-class PushNotificationManager: NSObject,ObservableObject {
+enum NotificationAction: Equatable {
+    case trailReviewReady(rideId: String, trailIds: [String])
+    case trailsNeedMapping(rideId: String)
+}
+
+class PushNotificationManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
     static let shared = PushNotificationManager()
 
     @Published var deviceToken: String?
+    @Published var pendingNotificationAction: NotificationAction?
 
     private override init() {
         super.init()
+        UNUserNotificationCenter.current().delegate = self
     }
 
-    /// Request notification permission and register for remote notifications
     func requestPermission() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
             if let error = error {
                 print("❌ Push notification permission error: \(error)")
                 return
             }
-
             if granted {
-                print("✅ Push notification permission granted")
                 DispatchQueue.main.async {
                     UIApplication.shared.registerForRemoteNotifications()
                 }
-            } else {
-                print("⚠️ Push notification permission denied")
             }
         }
     }
 
-    /// Called from AppDelegate when APNs returns a device token
     func handleDeviceToken(_ deviceToken: Data) {
         let token = deviceToken.map { String(format: "%02.2hhx", $0) }.joined()
         self.deviceToken = token
-        print("🔔 APNs device token: \(token)")
-
-        // Send to server
         Task {
             do {
                 try await APIService.shared.registerPushToken(token)
@@ -55,8 +46,49 @@ class PushNotificationManager: NSObject,ObservableObject {
         }
     }
 
-    /// Called from AppDelegate when registration fails
     func handleRegistrationError(_ error: Error) {
         print("❌ Failed to register for remote notifications: \(error)")
+    }
+
+    // MARK: - UNUserNotificationCenterDelegate
+
+    // Show notification banner even when app is in foreground
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .sound, .badge])
+    }
+
+    // Handle tap on notification
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let userInfo = response.notification.request.content.userInfo
+        handleNotificationPayload(userInfo)
+        completionHandler()
+    }
+
+    private func handleNotificationPayload(_ userInfo: [AnyHashable: Any]) {
+        guard let type = userInfo["type"] as? String else { return }
+
+        switch type {
+        case "trail_review_ready":
+            guard let rideId = userInfo["ride_id"] as? String else { return }
+            let trailIds = (userInfo["trail_ids"] as? [Any])?.compactMap { $0 as? String } ?? []
+            DispatchQueue.main.async {
+                self.pendingNotificationAction = .trailReviewReady(rideId: rideId, trailIds: trailIds)
+            }
+        case "trails_need_mapping":
+            guard let rideId = userInfo["ride_id"] as? String else { return }
+            DispatchQueue.main.async {
+                self.pendingNotificationAction = .trailsNeedMapping(rideId: rideId)
+            }
+        default:
+            break
+        }
     }
 }
