@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     reels_per_creator: int = 10
 
 
-@lru_cache
+@lru_cache(maxsize=1)
 def get_settings() -> Settings:
     """Return cached settings instance."""
     return Settings()
