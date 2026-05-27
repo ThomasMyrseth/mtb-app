@@ -31,5 +31,7 @@
     <true/>
     <key>NSUserTrackingUsageDescription</key>
     <string>We are keeping track of who downloads our apps so that we can improve our advertising</string>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>Save your ride share card to your photo library.</string>
 </dict>
 </plist>

@@ -839,6 +839,47 @@ class APIService: ObservableObject {
 
     // MARK: - Push Notifications
 
+    // MARK: - Gear Methods
+
+    func fetchMyGear() async throws -> [Gear] {
+        let session = try await SupabaseManager.shared.client.auth.session
+        let userId = session.user.id.uuidString.lowercased()
+        return try await makeRequest(endpoint: "/gear/user/\(userId)", responseType: [Gear].self)
+    }
+
+    func fetchGearForUser(userId: UUID) async throws -> [Gear] {
+        return try await makeRequest(endpoint: "/gear/user/\(userId.uuidString.lowercased())", responseType: [Gear].self)
+    }
+
+    func upsertGear(_ gear: Gear) async throws -> Gear {
+        let body = try JSONEncoder().encode(gear)
+        return try await makeRequest(
+            endpoint: "/gear/\(gear.id.uuidString.lowercased())",
+            method: .POST,
+            body: body,
+            responseType: Gear.self
+        )
+    }
+
+    func deleteGear(gearId: UUID) async throws {
+        let _: EmptyResponse = try await makeRequest(
+            endpoint: "/gear/\(gearId.uuidString.lowercased())",
+            method: .DELETE,
+            responseType: EmptyResponse.self
+        )
+    }
+
+    func fetchOGPreview(url: String) async throws -> OGPreview {
+        guard let encoded = url.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else {
+            throw APIError.invalidURL
+        }
+        return try await makeRequest(
+            endpoint: "/gear/og-preview?url=\(encoded)",
+            responseType: OGPreview.self,
+            cachePolicy: .cached
+        )
+    }
+
     func registerPushToken(_ token: String) async throws {
         let endpoint = "/notifications/register-token"
         let body = ["token": token]

@@ -11,6 +11,8 @@ struct EndRideView: View {
     @State private var loadedImages: [UIImage] = []
     @State private var loadedVideoURLs: [URL] = []
     @State private var isProcessing = false
+    @State private var myBikes: [Gear] = []
+    @State private var selectedBikeId: UUID? = nil
 
     var isPendingUpload: Bool = false
 
@@ -49,6 +51,26 @@ struct EndRideView: View {
                             TextField("Describe your ride...", text: $rideDescription, axis: .vertical)
                                 .textFieldStyle(RoundedBorderTextFieldStyle())
                                 .lineLimit(3...6)
+                        }
+
+                        // Bike Used
+                        if !myBikes.isEmpty {
+                            VStack(alignment: .leading, spacing: Spacing.sm) {
+                                Text("Bike Used")
+                                    .font(.headline)
+
+                                Picker("Bike Used", selection: $selectedBikeId) {
+                                    Text("None").tag(UUID?.none)
+                                    ForEach(myBikes) { bike in
+                                        Text(bike.name).tag(Optional(bike.id))
+                                    }
+                                }
+                                .pickerStyle(.menu)
+                                .padding(.horizontal, Spacing.sm)
+                                .padding(.vertical, Spacing.xs)
+                                .background(Color(.tertiarySystemBackground))
+                                .cornerRadius(Spacing.radiusSmall)
+                            }
                         }
 
                         // Photo Selection
@@ -101,6 +123,11 @@ struct EndRideView: View {
             .navigationTitle("Complete Ride")
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden()
+            .task {
+                if let all = try? await APIService.shared.fetchMyGear() {
+                    myBikes = all.filter { $0.type == "bikes" }
+                }
+            }
         }
     }
 
@@ -123,12 +150,15 @@ struct EndRideView: View {
                    }
                }
 
+                let selectedBike = myBikes.first { $0.id == selectedBikeId }
                 try await rideService.saveAndPublishRide(
                     rideToPublish: isPendingUpload ? ride : nil,
                     title: rideTitle.isEmpty ? "My ride" : rideTitle,
                     description: rideDescription.isEmpty ? "Had an amazing time on the trails" : rideDescription,
                     isPublic: isPublic,
-                    imageUris: imageUris
+                    imageUris: imageUris,
+                    bikeId: selectedBike?.id,
+                    bikeName: selectedBike?.name
                 )
                 await MainActor.run {
                     self.isProcessing = false

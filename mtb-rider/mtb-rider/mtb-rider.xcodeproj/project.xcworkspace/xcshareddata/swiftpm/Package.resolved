@@ -1,5 +1,5 @@
 {
-  "originHash" : "9eabcce9a3eff6451b87ee2231fa4fe912b9c661dafbed53ef1585affe208eb2",
+  "originHash" : "d7a0b496fbc1717d69204a5bc889d7b9200d326bb1b1dc3139af168f19dc7de9",
   "pins" : [
     {
       "identity" : "facebook-ios-sdk",
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/supabase/supabase-swift",
       "state" : {
-        "revision" : "17261e93c60aa721e3c17312bfeb2ae6de3d6f8a",
-        "version" : "2.43.1"
+        "revision" : "dd29b624b9ceea87612d0b00457e1400f7d22c2e",
+        "version" : "2.46.0"
       }
     },
     {
@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-crypto.git",
       "state" : {
-        "revision" : "476538ccb827f2dd18efc5de754cc87d77127a47",
-        "version" : "4.4.0"
+        "revision" : "1b6b2e274e85105bfa155183145a1dcfd63331f1",
+        "version" : "4.5.0"
       }
     },
     {

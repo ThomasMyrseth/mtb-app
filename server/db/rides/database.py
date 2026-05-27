@@ -44,6 +44,8 @@ class Ride(Base):
         ARRAY(String), server_default=sa.text("ARRAY['pending']::varchar[]")
     )
     unmapped_laps: Mapped[Optional[list]] = mapped_column(JSONB, nullable=True)
+    bike_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey('Gear.id', ondelete='SET NULL'), nullable=True)
+    bike_name: Mapped[Optional[str]] = mapped_column(nullable=True)
 
 
 class RideData(Base):

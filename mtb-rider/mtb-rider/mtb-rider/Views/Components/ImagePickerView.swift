@@ -114,33 +114,59 @@ struct PHPickerWrapper: UIViewControllerRepresentable {
             return compressed
         }
 
-        func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        func picker(_ picker: PHPickerViewController, didFinishPicking pickerResults: [PHPickerResult]) {
             parent.dismiss()
-            for result in results {
-                let provider = result.itemProvider
-                if provider.hasItemConformingToTypeIdentifier("public.movie") {
-                    // Strong capture keeps coordinator alive until async video loading completes.
-                    // [weak self] would be nil by then — the picker VC (which owns this coordinator)
-                    // is deallocated after dismiss, well before a video file finishes loading.
-                    provider.loadFileRepresentation(forTypeIdentifier: "public.movie") { url, _ in
-                        guard let url else { return }
-                        let staging = FileManager.default.temporaryDirectory
-                            .appendingPathComponent(UUID().uuidString + ".mov")
-                        do {
-                            try FileManager.default.copyItem(at: url, to: staging)
-                        } catch {
-                            return
+            guard !pickerResults.isEmpty else { return }
+
+            Task {
+                // Load and compress all images concurrently, then batch-append
+                let newImages: [UIImage] = await withTaskGroup(of: UIImage?.self) { group in
+                    for result in pickerResults
+                        where !result.itemProvider.hasItemConformingToTypeIdentifier("public.movie")
+                        && result.itemProvider.canLoadObject(ofClass: UIImage.self)
+                    {
+                        group.addTask {
+                            let raw = await withCheckedContinuation { (cont: CheckedContinuation<UIImage?, Never>) in
+                                result.itemProvider.loadObject(ofClass: UIImage.self) { obj, _ in
+                                    cont.resume(returning: obj as? UIImage)
+                                }
+                            }
+                            guard let raw else { return nil }
+                            return Self.compressImage(raw)
                         }
-                        Task {
+                    }
+                    var collected: [UIImage] = []
+                    for await img in group { if let img { collected.append(img) } }
+                    return collected
+                }
+
+                if !newImages.isEmpty {
+                    await MainActor.run { self.parent.images.append(contentsOf: newImages) }
+                }
+
+                // Load and compress all videos concurrently
+                await withTaskGroup(of: Void.self) { group in
+                    for result in pickerResults
+                        where result.itemProvider.hasItemConformingToTypeIdentifier("public.movie")
+                    {
+                        group.addTask {
+                            let staging: URL? = await withCheckedContinuation { cont in
+                                result.itemProvider.loadFileRepresentation(forTypeIdentifier: "public.movie") { url, _ in
+                                    guard let url else { cont.resume(returning: nil); return }
+                                    let dest = FileManager.default.temporaryDirectory
+                                        .appendingPathComponent(UUID().uuidString + ".mov")
+                                    do {
+                                        try FileManager.default.copyItem(at: url, to: dest)
+                                        cont.resume(returning: dest)
+                                    } catch {
+                                        cont.resume(returning: nil)
+                                    }
+                                }
+                            }
+                            guard let staging else { return }
                             let compressed = await Self.compressVideo(at: staging)
                             await MainActor.run { self.parent.videoURLs.append(compressed ?? staging) }
                         }
-                    }
-                } else if provider.canLoadObject(ofClass: UIImage.self) {
-                    provider.loadObject(ofClass: UIImage.self) { image, _ in
-                        guard let image = image as? UIImage else { return }
-                        let compressed = Self.compressImage(image)
-                        DispatchQueue.main.async { self.parent.images.append(compressed) }
                     }
                 }
             }

@@ -24,6 +24,7 @@ from serverRoutes.waitlist import waitlist_bp
 from serverRoutes.questionnaires import questionnaires_bp
 from serverRoutes.admin_questionnaires import admin_questionnaires_bp
 from serverRoutes.cloudTasks import tasks_bp
+from serverRoutes.gear import gear_bp
 from extensions import limiter
 from db.database import db as _db
 app = Flask(__name__)
@@ -51,6 +52,7 @@ app.register_blueprint(waitlist_bp)
 app.register_blueprint(questionnaires_bp)
 app.register_blueprint(admin_questionnaires_bp)
 app.register_blueprint(tasks_bp)
+app.register_blueprint(gear_bp)
 
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")

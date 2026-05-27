@@ -37,6 +37,8 @@ class RideSchema(BaseModel):
     simplified_ride_data: Optional[list[dict]] = None
     trail_detection_status: Optional[list[str]] = None
     unmapped_laps: Optional[list[dict]] = None
+    bike_id: Optional[uuid.UUID] = None
+    bike_name: Optional[str] = None
 
 
 class RideDataSchema(BaseModel):

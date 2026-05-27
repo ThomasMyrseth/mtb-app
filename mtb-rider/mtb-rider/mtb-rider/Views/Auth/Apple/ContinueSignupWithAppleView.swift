@@ -25,6 +25,8 @@ struct ContinueSignupWithAppleView: View {
     @State private var error: Error?
     @State private var showValidationError: Bool = false
     @State private var validationMessage: String = ""
+    @State private var showGearSetup: Bool = false
+    @State private var savedUser: User?
 
     var body: some View {
         NavigationView {
@@ -233,6 +235,11 @@ struct ContinueSignupWithAppleView: View {
                 }
             }
         }
+        .fullScreenCover(isPresented: $showGearSetup) {
+            if let user = savedUser {
+                GearSetupView(user: user, onComplete: { })
+            }
+        }
     }
 
     private func completeSignup() {
@@ -255,11 +262,13 @@ struct ContinueSignupWithAppleView: View {
                     coverImageURI: selectedCoverImageURL
                 )
 
-                // Now set authenticated with complete profile
-                await AuthService.shared.refreshUser()
+                // Fetch the user so GearSetupView has a valid User object
+                let user = try await APIService.shared.getCurrentUser(policy: .force)
 
                 await MainActor.run {
                     isLoading = false
+                    savedUser = user
+                    showGearSetup = true
                 }
             } catch {
                 await MainActor.run {

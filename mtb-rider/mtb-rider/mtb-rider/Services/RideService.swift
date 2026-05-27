@@ -153,7 +153,7 @@ class RideService: ObservableObject {
     }
     
     @MainActor
-    func saveAndPublishRide(rideToPublish: Ride? = nil, title: String, description: String, isPublic: Bool, imageUris: [String]) async throws {
+    func saveAndPublishRide(rideToPublish: Ride? = nil, title: String, description: String, isPublic: Bool, imageUris: [String], bikeId: UUID? = nil, bikeName: String? = nil) async throws {
         let isPending = rideToPublish != nil
         guard var ride = rideToPublish ?? self.currentRide else {
             throw RideServiceError.noCurrentRide
@@ -162,6 +162,8 @@ class RideService: ObservableObject {
         ride.description = description
         ride.isPublic = isPublic
         ride.images = imageUris
+        ride.bikeId = bikeId
+        ride.bikeName = bikeName
         if !NetworkMonitor.shared.isConnected {
             ride.synced = false
             try await databaseService.updateRide(ride)

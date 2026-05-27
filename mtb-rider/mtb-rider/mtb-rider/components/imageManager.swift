@@ -35,6 +35,8 @@ struct ImageCarouselView: View {
             }
         }
         .tabViewStyle(PageTabViewStyle(indexDisplayMode: imageUrls.count > 1 ? .always : .never))
+        .aspectRatio(CGSize(width: 9, height: 16), contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 
     private func isVideoURL(_ urlString: String) -> Bool {

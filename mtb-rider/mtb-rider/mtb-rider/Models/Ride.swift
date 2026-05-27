@@ -36,7 +36,9 @@ struct Ride: Codable, Identifiable {
     var isBikeparkMode: Bool?
     var laps: Int?
     var unmappedLaps: [UnmappedLap]?
-    
+    var bikeId: UUID?
+    var bikeName: String?
+
     enum CodingKeys: String, CodingKey {
         case id
         case startTime = "started_at"
@@ -60,6 +62,8 @@ struct Ride: Codable, Identifiable {
         case isBikeparkMode = "is_bikepark_mode"
         case laps
         case unmappedLaps = "unmapped_laps"
+        case bikeId = "bike_id"
+        case bikeName = "bike_name"
     }
 
     // Custom decoder to handle null images
@@ -87,6 +91,12 @@ struct Ride: Codable, Identifiable {
         isBikeparkMode = try container.decodeIfPresent(Bool.self, forKey: .isBikeparkMode)
         laps = try container.decodeIfPresent(Int.self, forKey: .laps)
         unmappedLaps = try container.decodeIfPresent([UnmappedLap].self, forKey: .unmappedLaps)
+        if let bikeIdString = try? container.decodeIfPresent(String.self, forKey: .bikeId) {
+            bikeId = UUID(uuidString: bikeIdString ?? "")
+        } else {
+            bikeId = try container.decodeIfPresent(UUID.self, forKey: .bikeId)
+        }
+        bikeName = try container.decodeIfPresent(String.self, forKey: .bikeName)
         
         // Handle images - could be null, string, or array
         if let imagesArray = try? container.decodeIfPresent([String].self, forKey: .images) {
@@ -120,7 +130,9 @@ struct Ride: Codable, Identifiable {
             activeEnergyBurned: Double? = nil,
             maxHeartRate: Double? = nil,
             isBikeparkMode: Bool? = nil,
-            laps: Int? = nil) {
+            laps: Int? = nil,
+            bikeId: UUID? = nil,
+            bikeName: String? = nil) {
         self.id = id
         self.startTime = startTime
         self.endTime = endTime
@@ -142,6 +154,8 @@ struct Ride: Codable, Identifiable {
         self.maxHeartRate = maxHeartRate
         self.isBikeparkMode = isBikeparkMode
         self.laps = laps
+        self.bikeId = bikeId
+        self.bikeName = bikeName
     }
 }
 

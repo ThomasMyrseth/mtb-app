@@ -69,6 +69,7 @@ struct ProfileView: View {
     @EnvironmentObject var rideService: RideService
     @StateObject private var viewModel = ProfileViewModel()
     @State private var showingSettings = false
+    @State private var showingGear = false
     @State private var pendingRides: [Ride] = []
     @State private var isUploadingPending = false
     @State private var selectedPendingRide: Ride?
@@ -143,6 +144,26 @@ struct ProfileView: View {
                             .padding(.horizontal, Spacing.lg)
                             .padding(.top, Spacing.lg)
 
+                        // Gear button
+                        Button(action: { showingGear = true }) {
+                            HStack {
+                                Image(systemName: "bicycle")
+                                    .foregroundColor(AppColors.accentPrimary)
+                                Text("My Gear")
+                                    .fontWeight(.semibold)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                            .padding(Spacing.cardPadding)
+                            .background(AppColors.backgroundSecondary)
+                            .cornerRadius(Spacing.radiusLarge)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, Spacing.lg)
+                        .padding(.top, Spacing.md)
+
                         RecentRidesSection(
                             posts: $viewModel.posts,
                             currentUser: user,
@@ -196,6 +217,23 @@ struct ProfileView: View {
             }
             .sheet(isPresented: $showingSettings) {
                 SettingsView()
+            }
+            .sheet(isPresented: $showingGear) {
+                if let user = authService.currentUser {
+                    NavigationView {
+                        ScrollView {
+                            GearList(user: user, isEditing: true)
+                                .padding(Spacing.lg)
+                        }
+                        .navigationTitle("My Gear")
+                        .navigationBarTitleDisplayMode(.large)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { showingGear = false }
+                            }
+                        }
+                    }
+                }
             }
             .fullScreenCover(item: $selectedPendingRide, onDismiss: {
                 Task {

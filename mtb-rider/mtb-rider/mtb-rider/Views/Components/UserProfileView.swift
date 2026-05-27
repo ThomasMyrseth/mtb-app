@@ -110,6 +110,16 @@ struct UserProfileView: View {
                             .padding(.horizontal, Spacing.lg)
                     }
 
+                    // Gear Section
+                    VStack(alignment: .leading, spacing: Spacing.sm) {
+                        Text("Gear")
+                            .font(.title2)
+                            .fontWeight(.bold)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        GearList(user: user, isEditing: false)
+                    }
+                    .padding(.horizontal, Spacing.lg)
+
                     // Recent Rides
                     Text("Recent Rides")
                         .font(.title2)

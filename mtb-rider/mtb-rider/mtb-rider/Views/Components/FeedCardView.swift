@@ -8,7 +8,9 @@ struct FeedCardView: View {
     @State private var isLiked = false
     @State private var fullScreenMap = false
     @State private var likeCount: Int
-    @State private var showComments :Bool = false
+    @State private var showComments: Bool = false
+    @State private var isExporting = false
+    @State private var sharePreviewItem: IdentifiableImage? = nil
 
     init(post: Binding<Post>, currentUser: User, onUserTap: @escaping (User) -> Void) {
         self._post = post
@@ -36,7 +38,7 @@ struct FeedCardView: View {
                 ImageCarouselView(
                     imageUrls: post.ride.images,
                 )
-                .frame(height: 300)
+                .padding(.horizontal, Spacing.lg)
             }
 
             // Ride Info
@@ -44,6 +46,27 @@ struct FeedCardView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.horizontal, Spacing.lg)
                 .padding(.vertical, Spacing.xs)
+
+            // Bike pill
+            if let bikeName = post.ride.bikeName, !bikeName.isEmpty {
+                NavigationLink(destination: UserProfileView(user: post.user)) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "bicycle")
+                            .font(.caption2)
+                        Text(bikeName)
+                            .font(.caption)
+                            .fontWeight(.semibold)
+                    }
+                    .padding(.horizontal, Spacing.sm)
+                    .padding(.vertical, Spacing.xs)
+                    .background(AppColors.accentPrimary.opacity(0.12))
+                    .foregroundColor(AppColors.accentPrimary)
+                    .cornerRadius(Spacing.radiusSmall)
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.horizontal, Spacing.lg)
+            }
 
             // Ride Stats
             RideStatsView(ride: post.ride)
@@ -103,18 +126,33 @@ struct FeedCardView: View {
                 ActionButtonsView(
                     isLiked: $isLiked,
                     onLike: { likePost() },
-                    onComment: { self.showComments = !self.showComments}, //toggle
+                    onComment: { self.showComments = !self.showComments },
+                    onShare: {
+                        isExporting = true
+                        Task {
+                            let image = await renderShareCard(post: post)
+                            isExporting = false
+                            sharePreviewItem = IdentifiableImage(image: image)
+                        }
+                    },
                     likeCount: likeCount
                 )
                 .padding(.horizontal, Spacing.lg)
                 .padding(.top, Spacing.sm)
 
-                if (showComments) { //user has to press the comment icon to see and engange
+                if (showComments) {
                     CommentsView(post: $post, currentUser: currentUser)
                         .padding(.horizontal, Spacing.lg)
                 }
             }
             .padding(.bottom, Spacing.sm)
+        }
+        .overlay {
+            if isExporting {
+                RoundedRectangle(cornerRadius: Spacing.radiusMedium)
+                    .fill(Color.black.opacity(0.4))
+                    .overlay { ProgressView().tint(.white) }
+            }
         }
         .background(AppColors.backgroundSecondary)
         .cornerRadius(Spacing.radiusMedium)
@@ -129,6 +167,9 @@ struct FeedCardView: View {
                 .stroke(AppColors.accentPrimary.opacity(0.15), lineWidth: 1)
         )
         .padding(Spacing.md)
+        .sheet(item: $sharePreviewItem) { item in
+            SharePreviewSheet(image: item.image)
+        }
     }
 
     private func likePost() {
@@ -236,6 +277,7 @@ struct ActionButtonsView: View {
     @Binding var isLiked: Bool
     let onLike: () -> Void
     let onComment: () -> Void
+    let onShare: () -> Void
     let likeCount: Int
 
     var body: some View {
@@ -252,6 +294,14 @@ struct ActionButtonsView: View {
 
             Button(action: onComment) {
                 Image(systemName: "bubble.right")
+                    .font(.title2)
+                    .foregroundColor(.primary)
+            }
+
+            Spacer()
+
+            Button(action: onShare) {
+                Image(systemName: "square.and.arrow.up")
                     .font(.title2)
                     .foregroundColor(.primary)
             }

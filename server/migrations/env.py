@@ -19,6 +19,7 @@ import db.notifications.database
 import db.rides.database
 import db.trails.database
 import db.user.database
+import db.gear.database
 
 config = context.config
 

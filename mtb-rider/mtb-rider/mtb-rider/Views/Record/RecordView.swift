@@ -406,6 +406,8 @@ struct EndRideModal: View {
     @State private var loadedImages: [UIImage] = []
     @State private var loadedVideoURLs: [URL] = []
     @State private var errorMessage: String = ""
+    @State private var myBikes: [Gear] = []
+    @State private var selectedBikeId: UUID? = nil
 
     let onComplete: () -> Void
 
@@ -439,6 +441,36 @@ struct EndRideModal: View {
             .background(Color(.systemGray6))
             .cornerRadius(Spacing.radiusSmall)
 
+            // Bike Used
+            if !myBikes.isEmpty {
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    Text("Bike Used")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .padding(.horizontal, Spacing.lg)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: Spacing.sm) {
+                            ForEach(myBikes) { bike in
+                                Button {
+                                    selectedBikeId = bike.id
+                                } label: {
+                                    Text(bike.name)
+                                        .font(.subheadline)
+                                        .fontWeight(.medium)
+                                        .padding(.horizontal, 16)
+                                        .padding(.vertical, 8)
+                                        .background(selectedBikeId == bike.id ? AppColors.accentPrimary : Color.clear)
+                                        .foregroundColor(selectedBikeId == bike.id ? .white : .primary)
+                                        .clipShape(Capsule())
+                                        .overlay(Capsule().stroke(selectedBikeId == bike.id ? AppColors.accentPrimary : Color.secondary.opacity(0.35), lineWidth: 1))
+                                }
+                            }
+                        }
+                        .padding(.horizontal, Spacing.lg)
+                    }
+                }
+            }
+
             // Public post toggle
             Toggle("Make this a public post", isOn: $isPublic)
                 .padding(.horizontal, Spacing.lg)
@@ -460,7 +492,7 @@ struct EndRideModal: View {
                     .padding(.horizontal, Spacing.lg)
             }
 
-            Button(isLoading ? "Saving..." : "Save") {
+            Button(isLoading ? "Saving... (this might take a minute)" : "Save") {
                 Task {
                     isLoading = true
                     var imageUris: [String] = []
@@ -477,11 +509,14 @@ struct EndRideModal: View {
                         imageUris.append(url.path)
                     }
                     do {
+                        let selectedBike = myBikes.first { $0.id == selectedBikeId }
                         try await rideService.saveAndPublishRide(
                             title: title,
                             description: description,
                             isPublic: isPublic,
-                            imageUris: imageUris
+                            imageUris: imageUris,
+                            bikeId: selectedBike?.id,
+                            bikeName: selectedBike?.name
                         )
                         onComplete()
                     } catch {
@@ -502,6 +537,12 @@ struct EndRideModal: View {
             }
         }
         .padding(.vertical, Spacing.lg)
+        .task {
+            if let all = try? await APIService.shared.fetchMyGear() {
+                myBikes = all.filter { $0.type == "bikes" }
+                selectedBikeId = myBikes.first?.id
+            }
+        }
     }
 
 }

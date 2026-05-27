@@ -63,13 +63,15 @@ def uploadRide(userId: str, ride: Dict[str, Any], rideData: List[Dict[str, Any]]
                         likes, title, started_at, ended_at, is_public,
                         total_airtime, time_riding_down, time_riding_up, still_time,
                         laps, is_bikepark_mode,
-                        average_heart_rate, active_energy_burned, max_heart_rate
+                        average_heart_rate, active_energy_burned, max_heart_rate,
+                        bike_id, bike_name
                     ) VALUES (
                         %s, %s, %s, %s, %s, %s,
                         %s, %s, %s, %s, %s,
                         %s, %s, %s, %s,
                         %s, %s,
-                        %s, %s, %s
+                        %s, %s, %s,
+                        %s, %s
                     ) ON CONFLICT (id) DO NOTHING
                     """,
                     (
@@ -93,6 +95,8 @@ def uploadRide(userId: str, ride: Dict[str, Any], rideData: List[Dict[str, Any]]
                         ride.get("average_heart_rate") or None,
                         ride.get("active_energy_burned") or None,
                         ride.get("max_heart_rate") or None,
+                        ride.get("bike_id") or ride.get("bikeId") or None,
+                        ride.get("bike_name") or ride.get("bikeName") or None,
                     )
                 )
             except Exception as e:
