@@ -918,6 +918,7 @@ class APIService: ObservableObject {
             enum CodingKeys: String, CodingKey {
                 case name, coordinates
                 case trailId = "trail_id"
+                case createdBy = "created_by"
             }
         }
 
@@ -988,7 +989,7 @@ class APIService: ObservableObject {
 
     func fetchSegmentsRiddenByUser(policy: CachePolicy = .cached) async throws -> [SegmentWithRides] {
         let session = try await SupabaseManager.shared.client.auth.session
-        let userId = session.user.id.uuidString
+        let userId = session.user.id.uuidString.lowercased()
         return try await makeRequest(
             endpoint: "/segments/ridden_by/\(userId)",
             responseType: [SegmentWithRides].self,

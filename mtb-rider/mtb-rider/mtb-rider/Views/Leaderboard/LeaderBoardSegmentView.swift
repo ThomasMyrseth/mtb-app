@@ -28,6 +28,7 @@ struct LeaderBoardSegmentView: View {
 
     private func load() async {
         isLoading = true
+        errorMessage = nil
         do {
             segment = try await APIService.shared.fetchSegment(segmentId: segmentId, policy: .force)
         } catch {
