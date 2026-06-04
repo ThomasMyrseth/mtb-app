@@ -83,6 +83,7 @@ def main() -> None:
             downloader=downloader,
             storage_service=storage_service,
             caption_service=caption_service,
+            sample_size=settings.creators_sample_size,
         )
 
     scheduler = BlockingScheduler(timezone="UTC")
@@ -104,6 +105,11 @@ def main() -> None:
     logger.info("Running initial queue check...")
     _refill()
 
+    if settings.post_now:
+        logger.info("POST_NOW enabled — publishing one post immediately.")
+        _publish()
+
+    logger.info("Scheduler started — waiting for next job trigger.")
     try:
         scheduler.start()
     except (KeyboardInterrupt, SystemExit):

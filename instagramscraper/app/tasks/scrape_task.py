@@ -14,6 +14,7 @@ If queue >= threshold → skip entirely (no-op).
 """
 from __future__ import annotations
 
+import random
 from datetime import datetime, timezone
 
 from loguru import logger
@@ -36,6 +37,7 @@ def check_and_refill_queue(
     downloader: Downloader,
     storage_service: SupabaseStorageService,
     caption_service: CaptionService,
+    sample_size: int = 3,
 ) -> None:
     """
     Check the unpublished queue. If below threshold, scrape and process new reels.
@@ -49,8 +51,14 @@ def check_and_refill_queue(
         logger.info("Queue is full — skipping scrape.")
         return
 
-    logger.info("Queue is low — starting scrape for all creators.")
-    creators = load_creators(creators_csv)
+    all_creators = load_creators(creators_csv)
+    creators = random.sample(all_creators, min(sample_size, len(all_creators)))
+    logger.info(
+        "Queue is low — sampling {}/{} creators: {}",
+        len(creators),
+        len(all_creators),
+        ", ".join(f"@{c}" for c in creators),
+    )
 
     for creator in creators:
         _process_creator(

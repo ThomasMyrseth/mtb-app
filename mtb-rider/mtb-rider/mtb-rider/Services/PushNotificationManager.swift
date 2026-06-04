@@ -6,6 +6,7 @@ import Combine
 enum NotificationAction: Equatable {
     case trailReviewReady(rideId: String, trailIds: [String])
     case trailsNeedMapping(rideId: String)
+    case newPost(userId: String, rideId: String)
 }
 
 class PushNotificationManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
@@ -86,6 +87,12 @@ class PushNotificationManager: NSObject, ObservableObject, UNUserNotificationCen
             guard let rideId = userInfo["ride_id"] as? String else { return }
             DispatchQueue.main.async {
                 self.pendingNotificationAction = .trailsNeedMapping(rideId: rideId)
+            }
+        case "post":
+            guard let userId = userInfo["user_id"] as? String,
+                  let rideId = userInfo["ride_id"] as? String else { return }
+            DispatchQueue.main.async {
+                self.pendingNotificationAction = .newPost(userId: userId, rideId: rideId)
             }
         default:
             break

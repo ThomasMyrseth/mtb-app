@@ -603,8 +603,7 @@ struct TrailRow: View {
                     Text("🥉")
                 }
                 else {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundColor(.green)
+                    Text("\(String(trail.myPosition ?? 0))")
                 }
             }
 

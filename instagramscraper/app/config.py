@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     creators_csv: str = "creators.csv"
     queue_refill_threshold: int = 6
     reels_per_creator: int = 10
+    creators_sample_size: int = 3
+    post_now: bool = True  # If True, publish immediately instead of waiting for scheduler
 
 
 @lru_cache(maxsize=1)

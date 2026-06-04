@@ -5,18 +5,18 @@ struct FeedCardView: View {
     @Binding var post: Post
     let currentUser: User
     let onUserTap: (User) -> Void
-    @State private var isLiked = false
     @State private var fullScreenMap = false
-    @State private var likeCount: Int
-    @State private var showComments: Bool = false
+    @State private var showComments: Bool
     @State private var isExporting = false
     @State private var sharePreviewItem: IdentifiableImage? = nil
+    @State private var showActionsMenu: Bool = false
+    @State private var showCreateSegment: Bool = false
 
     init(post: Binding<Post>, currentUser: User, onUserTap: @escaping (User) -> Void) {
         self._post = post
         self.currentUser = currentUser
         self.onUserTap = onUserTap
-        _likeCount = State(initialValue: post.wrappedValue.totalLikes)
+        self.showComments = post.comments.isEmpty ? false : true
     }
 
     var body: some View {
@@ -25,7 +25,7 @@ struct FeedCardView: View {
         
         return VStack(alignment: .leading, spacing: Spacing.sm) {
             // User Header
-            UserHeaderView(user: post.user, onTap: onUserTap)
+            UserHeaderView(user: post.user, onTap: onUserTap, onMenu: { showActionsMenu = true })
 
             Text("\(daysSinceCreatedAt) days ago")
                 .font(Font.caption2)
@@ -82,6 +82,14 @@ struct FeedCardView: View {
                     .padding(.vertical, Spacing.xs)
             }
 
+            // Segment Info
+            if !post.segments.isEmpty {
+                SegmentInfoView(segments: post.segments, rideId: post.ride.id)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, Spacing.lg)
+                    .padding(.vertical, Spacing.xs)
+            }
+
             // Description
             if let description = post.ride.description, !description.isEmpty {
                 Text(description)
@@ -124,8 +132,8 @@ struct FeedCardView: View {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 // Action Buttons
                 ActionButtonsView(
-                    isLiked: $isLiked,
-                    onLike: { likePost() },
+                    post: post,
+                    currentUserId: currentUser.id.uuidString,
                     onComment: { self.showComments = !self.showComments },
                     onShare: {
                         isExporting = true
@@ -134,8 +142,7 @@ struct FeedCardView: View {
                             isExporting = false
                             sharePreviewItem = IdentifiableImage(image: image)
                         }
-                    },
-                    likeCount: likeCount
+                    }
                 )
                 .padding(.horizontal, Spacing.lg)
                 .padding(.top, Spacing.sm)
@@ -170,27 +177,12 @@ struct FeedCardView: View {
         .sheet(item: $sharePreviewItem) { item in
             SharePreviewSheet(image: item.image)
         }
-    }
-
-    private func likePost() {
-        // Optimistically update UI
-        isLiked.toggle()
-        likeCount += isLiked ? 1 : -1
-
-        // Call API asynchronously
-        Task {
-            do {
-                if isLiked {
-                    try await APIService.shared.likePost(postId: post.id)
-                } else {
-                    try await APIService.shared.unlikePost(postId: post.id)
-                }
-            } catch {
-                // If the API call fails, revert optimistic update
-                isLiked.toggle()
-                likeCount += isLiked ? 1 : -1
-                print("❌ Failed to update like status: \(error)")
-            }
+        .sheet(isPresented: $showCreateSegment) {
+            CreateSegmentView(post: post) { }
+        }
+        .confirmationDialog("Post Actions", isPresented: $showActionsMenu, titleVisibility: .hidden) {
+            Button("Add Segment") { showCreateSegment = true }
+            Button("Cancel", role: .cancel) { }
         }
     }
 }
@@ -198,6 +190,7 @@ struct FeedCardView: View {
 struct UserHeaderView: View {
     let user: User
     let onTap: (User) -> Void
+    var onMenu: (() -> Void)? = nil
 
     var body: some View {
         HStack {
@@ -266,6 +259,16 @@ struct UserHeaderView: View {
                 }
             }
             .buttonStyle(.plain)
+
+            if let onMenu {
+                Button(action: onMenu) {
+                    Image(systemName: "ellipsis")
+                        .font(.body)
+                        .foregroundColor(.secondary)
+                        .padding(8)
+                }
+                .buttonStyle(.plain)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -274,16 +277,49 @@ struct UserHeaderView: View {
 
 
 struct ActionButtonsView: View {
-    @Binding var isLiked: Bool
-    let onLike: () -> Void
+    let post: Post
+    let currentUserId: String
     let onComment: () -> Void
     let onShare: () -> Void
-    let likeCount: Int
+
+    @State private var isLiked: Bool
+    @State private var likeCount: Int
+
+    init(post: Post, currentUserId: String, onComment: @escaping () -> Void, onShare: @escaping () -> Void) {
+        self.post = post
+        self.currentUserId = currentUserId
+        self.onComment = onComment
+        self.onShare = onShare
+        _isLiked = State(initialValue: post.isLikedBy(userId: currentUserId))
+        _likeCount = State(initialValue: post.totalLikes)
+    }
+
+    private func likePost() {
+        // Optimistically update UI
+        isLiked.toggle()
+        likeCount += isLiked ? 1 : -1
+
+        // Call API asynchronously
+        Task {
+            do {
+                if isLiked {
+                    try await APIService.shared.likePost(postId: post.id)
+                } else {
+                    try await APIService.shared.unlikePost(postId: post.id)
+                }
+            } catch {
+                // If the API call fails, revert optimistic update
+                isLiked.toggle()
+                likeCount += isLiked ? 1 : -1
+                print("❌ Failed to update like status: \(error)")
+            }
+        }
+    }
 
     var body: some View {
         HStack(spacing: 16) {
             HStack(spacing: 2) {
-                Button(action: onLike) {
+                Button(action: likePost) {
                     Image(systemName: isLiked ? "heart.fill" : "heart")
                         .font(.title2)
                         .foregroundColor(isLiked ? AppColors.neonPink : .primary)
@@ -585,6 +621,67 @@ struct TrailBadge: View {
         case .hard: return .red
         case .extreme: return .black
         case .unknown: return .gray
+        }
+    }
+}
+
+struct SegmentInfoView: View {
+    let segments: [SegmentWithRides]
+    let rideId: String
+
+    var body: some View {
+        VStack(alignment: .center, spacing: 8) {
+            Text("Segments")
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .frame(maxWidth: .infinity, alignment: .center)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .center, spacing: 8) {
+                    ForEach(segments) { segment in
+                        SegmentBadge(segment: segment, rideId: rideId)
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct SegmentBadge: View {
+    let segment: SegmentWithRides
+    let rideId: String
+
+    private var rank: Int? { segment.userRank(for: rideId) }
+
+    var body: some View {
+        NavigationLink(destination: LeaderBoardSegmentView(
+            segmentId: segment.id.uuidString,
+            segmentName: segment.name
+        )) {
+            HStack(spacing: 6) {
+                Image(systemName: "flag.checkered")
+                    .font(.system(size: 8))
+                    .foregroundColor(AppColors.accentPrimary)
+
+                Text(segment.name)
+                    .font(.caption)
+                    .lineLimit(1)
+                    .foregroundColor(.primary)
+
+                if let rank {
+                    Text("#\(rank)")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(rank == 1 ? Color.yellow : AppColors.accentPrimary)
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 1)
+                        .background(rank == 1 ? Color.yellow.opacity(0.15) : AppColors.accentPrimary.opacity(0.15))
+                        .cornerRadius(4)
+                }
+            }
+            .padding(.horizontal, Spacing.sm)
+            .padding(.vertical, Spacing.xs)
+            .background(AppColors.backgroundPrimary)
+            .cornerRadius(Spacing.radiusSmall)
         }
     }
 }

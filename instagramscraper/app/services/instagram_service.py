@@ -21,7 +21,7 @@ class InstagramService:
       3. POST /{user-id}/media_publish → post_id
     """
 
-    _BASE = "https://graph.facebook.com/v19.0"
+    _BASE = "https://graph.instagram.com/v19.0"
     _POLL_INTERVAL_SECONDS = 10
     _MAX_POLL_RETRIES = 30  # up to 5 minutes
 
@@ -66,7 +66,11 @@ class InstagramService:
         }
         try:
             resp = self._client.post(url, data=payload)
-            resp.raise_for_status()
+            if not resp.is_success:
+                logger.error(
+                    "Failed to create media container: {} — {}", resp.status_code, resp.text
+                )
+                return None
             container_id = resp.json()["id"]
             logger.info("Created media container: {}", container_id)
             return container_id

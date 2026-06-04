@@ -4,6 +4,7 @@ from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config, pool
 from alembic import context
+from geoalchemy2.alembic_helpers import include_object as geo_include_object, render_item
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
@@ -20,6 +21,7 @@ import db.rides.database
 import db.trails.database
 import db.user.database
 import db.gear.database
+import db.segments.database
 
 config = context.config
 
@@ -33,12 +35,9 @@ if db_url:
 
 target_metadata = Base.metadata
 
-POSTGIS_TABLES = {"spatial_ref_sys", "geometry_columns", "geography_columns", "raster_columns", "raster_overviews"}
 
 def include_object(object, name, type_, reflected, compare_to):
-    if type_ == "table" and name in POSTGIS_TABLES:
-        return False
-    return True
+    return geo_include_object(object, name, type_, reflected, compare_to)
 
 
 def run_migrations_offline() -> None:
@@ -50,6 +49,7 @@ def run_migrations_offline() -> None:
         dialect_opts={"paramstyle": "named"},
         include_schemas=False,
         include_object=include_object,
+        render_item=render_item,
     )
 
     with context.begin_transaction():
@@ -69,6 +69,7 @@ def run_migrations_online() -> None:
             target_metadata=target_metadata,
             include_schemas=False,
             include_object=include_object,
+            render_item=render_item,
         )
 
         with context.begin_transaction():

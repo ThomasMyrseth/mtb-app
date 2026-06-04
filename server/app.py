@@ -1,7 +1,7 @@
 import os
 from dotenv import load_dotenv
 
-env = os.getenv("FLASK_ENV", "prod")
+env = os.getenv("FLASK_ENV", "prod").lower()
 load_dotenv(f".env.{env}")
 print("LOADED ENV: ", env)
 
@@ -25,6 +25,7 @@ from serverRoutes.questionnaires import questionnaires_bp
 from serverRoutes.admin_questionnaires import admin_questionnaires_bp
 from serverRoutes.cloudTasks import tasks_bp
 from serverRoutes.gear import gear_bp
+from serverRoutes.segments import segments
 from extensions import limiter
 from db.database import db as _db
 app = Flask(__name__)
@@ -53,7 +54,7 @@ app.register_blueprint(questionnaires_bp)
 app.register_blueprint(admin_questionnaires_bp)
 app.register_blueprint(tasks_bp)
 app.register_blueprint(gear_bp)
-
+app.register_blueprint(segments)
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")

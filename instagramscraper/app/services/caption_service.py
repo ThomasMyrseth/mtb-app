@@ -52,7 +52,7 @@ class CaptionService:
                     {"role": "system", "content": _SYSTEM_PROMPT},
                     {"role": "user", "content": prompt},
                 ],
-                max_tokens=300,
+                max_completion_tokens=300,
                 temperature=0.8,
             )
             caption = response.choices[0].message.content.strip()

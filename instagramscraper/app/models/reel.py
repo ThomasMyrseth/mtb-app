@@ -6,7 +6,7 @@ Schema is created via Base.metadata.create_all() — no Alembic in this project.
 from __future__ import annotations
 
 from datetime import datetime
-from enum import StrEnum
+from enum import Enum
 from typing import Optional
 
 from sqlalchemy import String, Integer, DateTime, Text, UniqueConstraint
@@ -18,7 +18,7 @@ class Base(DeclarativeBase):
     pass
 
 
-class ReelStatus(StrEnum):
+class ReelStatus(str, Enum):
     """Lifecycle statuses for a scraped reel."""
 
     SCRAPED = "scraped"
