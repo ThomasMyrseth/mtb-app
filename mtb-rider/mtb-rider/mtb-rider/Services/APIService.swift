@@ -72,6 +72,7 @@ class APIService: ObservableObject {
         endpoint: String,
         method: HTTPMethod = .GET,
         body: Data? = nil,
+        additionalHeaders: [String: String] = [:],
         responseType: T.Type,
         requiresAuth: Bool = true,
         cachePolicy: CachePolicy = .cached
@@ -83,6 +84,9 @@ class APIService: ObservableObject {
         var request = URLRequest(url: url)
         request.httpMethod = method.rawValue
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        for (key, value) in additionalHeaders {
+            request.setValue(value, forHTTPHeaderField: key)
+        }
 
         // Map CachePolicy to URLRequest.CachePolicy
         switch cachePolicy {
@@ -501,18 +505,28 @@ class APIService: ObservableObject {
 
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        let body = try encoder.encode(RideSyncBody(
+        let rawBody = try encoder.encode(RideSyncBody(
             ride: ride,
             rideData: sampledRideData,
             imageUrls: imageUrls,
             dontAskToUploadNewTrail: dontAskToUploadNewTrail
         ))
+        let (body, uploadHeaders): (Data, [String: String])
+        if let compressed = rawBody.gzipCompressed(), compressed.count < rawBody.count {
+            body = compressed
+            uploadHeaders = ["Content-Encoding": "gzip"]
+            print("📦 Ride upload compressed: \(rawBody.count) → \(compressed.count) bytes (\(Int(100 * Double(compressed.count) / Double(rawBody.count)))%)")
+        } else {
+            body = rawBody
+            uploadHeaders = [:]
+        }
 
         do {
             let post: Post = try await makeRequest(
                 endpoint: "/ride/sync",
                 method: .POST,
                 body: body,
+                additionalHeaders: uploadHeaders,
                 responseType: Post.self
             )
             return .success(post)
@@ -889,6 +903,96 @@ class APIService: ObservableObject {
             method: .POST,
             body: data,
             responseType: EmptyResponse.self
+        )
+    }
+
+    // MARK: - Segments
+
+    private struct CreateSegmentBody: Encodable {
+        struct SegmentData: Encodable {
+            let name: String
+            let coordinates: [[Double]]
+            let trailId: String?
+            let createdBy: String?
+
+            enum CodingKeys: String, CodingKey {
+                case name, coordinates
+                case trailId = "trail_id"
+            }
+        }
+
+        struct SegmentRideData: Encodable {
+            let segmentId: String
+            let userId: String
+            let rideId: String
+            let startTime: Date
+            let endTime: Date
+
+            enum CodingKeys: String, CodingKey {
+                case segmentId = "segment_id"
+                case userId = "user_id"
+                case rideId = "ride_id"
+                case startTime = "start_time"
+                case endTime = "end_time"
+            }
+        }
+
+        let segment: SegmentData
+        let segmentRide: SegmentRideData
+
+        enum CodingKeys: String, CodingKey {
+            case segment
+            case segmentRide = "segment_ride"
+        }
+    }
+
+    func createSegment(
+        name: String,
+        coordinates: [[Double]],
+        trailId: UUID?,
+        rideId: UUID,
+        startTime: Date,
+        endTime: Date
+    ) async throws -> SegmentWithRides {
+        let session = try await SupabaseManager.shared.client.auth.session
+        let userId = session.user.id.uuidString
+
+        let body = CreateSegmentBody(
+            segment: .init(name: name, coordinates: coordinates, trailId: trailId?.uuidString, createdBy: userId),
+            segmentRide: .init(
+                segmentId: UUID().uuidString,
+                userId: userId,
+                rideId: rideId.uuidString,
+                startTime: startTime,
+                endTime: endTime
+            )
+        )
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let data = try encoder.encode(body)
+        return try await makeRequest(
+            endpoint: "/segments/",
+            method: .POST,
+            body: data,
+            responseType: SegmentWithRides.self
+        )
+    }
+
+    func fetchSegment(segmentId: String, policy: CachePolicy = .cached) async throws -> SegmentWithRides {
+        return try await makeRequest(
+            endpoint: "/segments/\(segmentId)",
+            responseType: SegmentWithRides.self,
+            cachePolicy: policy
+        )
+    }
+
+    func fetchSegmentsRiddenByUser(policy: CachePolicy = .cached) async throws -> [SegmentWithRides] {
+        let session = try await SupabaseManager.shared.client.auth.session
+        let userId = session.user.id.uuidString
+        return try await makeRequest(
+            endpoint: "/segments/ridden_by/\(userId)",
+            responseType: [SegmentWithRides].self,
+            cachePolicy: policy
         )
     }
 }
