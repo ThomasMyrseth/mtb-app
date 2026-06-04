@@ -506,10 +506,10 @@ struct TrailSearchView: View {
                         // All Other Trails Section
                         if !filteredAllTrails.isEmpty {
                             VStack(alignment: .leading, spacing: Spacing.sm) {
-                                Text(filteredRiddenTrails.isEmpty ? "All Trails" : "Other Trails")
+                                Text((filteredRiddenTrails.isEmpty && filteredSegments.isEmpty) ? "All Trails" : "Other Trails")
                                     .font(.headline)
                                     .padding(.horizontal, Spacing.lg)
-                                    .padding(.top, filteredRiddenTrails.isEmpty ? 0 : Spacing.sm)
+                                    .padding(.top, (filteredRiddenTrails.isEmpty && filteredSegments.isEmpty) ? 0 : Spacing.sm)
 
                                 ForEach(filteredAllTrails, id: \.self) { trail in
                                     // Don't show trails that are already in "ridden" section
