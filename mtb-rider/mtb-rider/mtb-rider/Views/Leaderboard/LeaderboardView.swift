@@ -391,6 +391,7 @@ struct TrailSearchView: View {
     @State private var trailsIHaveRidden: [LeaderboardTrail] = []
     @State private var nearbyTrailNames: [LeaderboardTrail] = []
     @State private var allTrails: [LeaderboardTrail] = []
+    @State private var segmentsIHaveRidden: [SegmentWithRides] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
     
@@ -412,6 +413,11 @@ struct TrailSearchView: View {
         return allTrails.filter { trail in
             trail.name.lowercased().contains(searchText.lowercased())
         }
+    }
+
+    var filteredSegments: [SegmentWithRides] {
+        if searchText.isEmpty { return segmentsIHaveRidden }
+        return segmentsIHaveRidden.filter { $0.name.lowercased().contains(searchText.lowercased()) }
     }
 
     var body: some View {
@@ -478,6 +484,25 @@ struct TrailSearchView: View {
                             }
                         }
                         
+                        // Segments I've Ridden Section
+                        if !filteredSegments.isEmpty {
+                            VStack(alignment: .leading, spacing: Spacing.sm) {
+                                Text("Segments I've Ridden")
+                                    .font(.headline)
+                                    .padding(.horizontal, Spacing.lg)
+
+                                ForEach(filteredSegments) { segment in
+                                    NavigationLink(destination: LeaderBoardSegmentView(
+                                        segmentId: segment.id.uuidString,
+                                        segmentName: segment.name
+                                    )) {
+                                        SegmentRow(segment: segment)
+                                    }
+                                    .buttonStyle(PlainButtonStyle())
+                                }
+                            }
+                        }
+
                         // All Other Trails Section
                         if !filteredAllTrails.isEmpty {
                             VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -528,8 +553,8 @@ struct TrailSearchView: View {
         do {
             trailsIHaveRidden = try await APIService.shared.fetchTrailsIHaveRidden()
             nearbyTrailNames = try await APIService.shared.fetchNearbyTrailsNames()
-            allTrails = nearbyTrailNames 
-
+            allTrails = nearbyTrailNames
+            segmentsIHaveRidden = (try? await APIService.shared.fetchSegmentsRiddenByUser()) ?? []
         } catch {
             print("❌ Error fetching trails: \(error)")
             errorMessage = error.localizedDescription
@@ -561,6 +586,40 @@ func convertMsToHoursMinutesSeconds(ms: Int) -> String {
     }
     
     return "0sec"
+}
+
+// MARK: - Segment Row
+struct SegmentRow: View {
+    let segment: SegmentWithRides
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text(segment.name)
+                    .font(.body)
+                    .fontWeight(.medium)
+
+                Text("\(segment.rideCount) rides")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+
+            Spacer()
+
+            Image(systemName: "flag.checkered")
+                .foregroundColor(AppColors.accentPrimary)
+                .font(.caption)
+
+            Image(systemName: "chevron.right")
+                .foregroundColor(.gray)
+                .font(.caption)
+        }
+        .padding(Spacing.lg)
+        .background(AppColors.backgroundSecondary)
+        .cornerRadius(Spacing.radiusMedium)
+        .shadow(radius: 1)
+        .padding(.horizontal, Spacing.lg)
+    }
 }
 
 // MARK: - Trail Row
