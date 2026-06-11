@@ -22,6 +22,7 @@ import db.trails.database
 import db.user.database
 import db.gear.database
 import db.segments.database
+import db.competitions.database
 
 config = context.config
 

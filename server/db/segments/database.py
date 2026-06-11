@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
-from sqlalchemy import Boolean, DateTime, ForeignKey, SmallInteger, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, SmallInteger, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 from geoalchemy2 import Geography, Geometry
@@ -26,6 +26,9 @@ class Segment(Base):
 
 class SegmentRide(Base):
     __tablename__ = 'segment_ride'
+    __table_args__ = (
+        UniqueConstraint('segment_id', 'user_id', 'ride_id', name='uq_segment_ride_segment_user_ride'),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     segment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey('segments.id', ondelete='CASCADE'), primary_key=True)

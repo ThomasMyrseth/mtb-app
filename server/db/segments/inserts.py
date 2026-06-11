@@ -1,12 +1,14 @@
 import uuid
+from datetime import datetime, timezone
+from typing import Optional
 
 from geoalchemy2.shape import from_shape
 from shapely.geometry import LineString
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from db.downsample import downsample_coords
 from .database import Segment, SegmentRide
-from typing import Optional
 from .schema import SegmentSchema, SegmentRideSchema, SegmentWithRides
 
 
@@ -54,6 +56,37 @@ def insert_segment(db: Session, segment_data: SegmentSchema, segmentRide: Segmen
         rides=[SegmentRideSchema.model_validate(new_segment_ride)]
     )
     return new_segment_with_ride
+
+
+def upsert_segment_ride_best_time(
+    session: Session,
+    segment_id: uuid.UUID,
+    user_id: uuid.UUID,
+    ride_id: uuid.UUID,
+    start_time: datetime,
+    end_time: datetime,
+) -> None:
+    stmt = pg_insert(SegmentRide).values(
+        id=uuid.uuid4(),
+        segment_id=segment_id,
+        user_id=user_id,
+        ride_id=ride_id,
+        created_at=datetime.now(timezone.utc),
+        start_time=start_time,
+        end_time=end_time,
+    ).on_conflict_do_update(
+        index_elements=['segment_id', 'user_id', 'ride_id'],
+        set_={'start_time': start_time, 'end_time': end_time},
+        where=(end_time - start_time) < (SegmentRide.end_time - SegmentRide.start_time),
+    )
+    session.execute(stmt)
+
+    segment = session.get(Segment, segment_id)
+    if segment and user_id not in (segment.ridden_by or []):
+        segment.ride_count = (segment.ride_count or 0) + 1
+        segment.ridden_by = list(segment.ridden_by or []) + [user_id]
+
+    session.commit()
 
 
 def insert_ride_at_segment(db: Session, ride_at_segment: SegmentRideSchema, segment : Optional[SegmentSchema] = None ) -> SegmentRideSchema:

@@ -124,7 +124,8 @@ struct CreateSegmentView: View {
         guard !segmentName.isEmpty,
               let startTime = startTimestamp,
               let endTime = endTimestamp,
-              let rideId = UUID(uuidString: post.ride.id)
+              let rideId = UUID(uuidString: post.ride.id),
+              let trailId = selectedTrailId
         else { return }
 
         let coords = Array(rideCoords[startIndex...endIndex])
@@ -135,7 +136,7 @@ struct CreateSegmentView: View {
                 _ = try await APIService.shared.createSegment(
                     name: segmentName,
                     coordinates: coords,
-                    trailId: selectedTrailId,
+                    trailId: trailId,
                     rideId: rideId,
                     startTime: startTime,
                     endTime: endTime

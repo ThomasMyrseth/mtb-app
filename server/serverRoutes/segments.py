@@ -11,7 +11,7 @@ segments = Blueprint('segments', __name__, url_prefix='/segments')
 
 @segments.route('/<segment_id>', methods=['GET'])
 @requireSupabaseAuth
-def get_segment(segment_id):
+def get_segment_route(segment_id):
     try:
         segment = get_segment(db.session, segment_id)
         return model_response(SegmentWithRides.model_validate(segment))
@@ -31,7 +31,7 @@ def get_segments_ridden_by_endpoint(user_id):
 
 @segments.route('/', methods=['POST'])
 @requireSupabaseAuth
-def create_segment():
+def create_segment_route():
     try:
         data = request.json
         segment = data.get('segment')

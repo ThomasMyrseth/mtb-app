@@ -950,7 +950,7 @@ class APIService: ObservableObject {
     func createSegment(
         name: String,
         coordinates: [[Double]],
-        trailId: UUID?,
+        trailId: UUID,
         rideId: UUID,
         startTime: Date,
         endTime: Date
@@ -959,7 +959,7 @@ class APIService: ObservableObject {
         let userId = session.user.id.uuidString
 
         let body = CreateSegmentBody(
-            segment: .init(name: name, coordinates: coordinates, trailId: trailId?.uuidString, createdBy: userId),
+            segment: .init(name: name, coordinates: coordinates, trailId: trailId.uuidString, createdBy: userId),
             segmentRide: .init(
                 segmentId: UUID().uuidString,
                 userId: userId,
@@ -994,6 +994,87 @@ class APIService: ObservableObject {
             endpoint: "/segments/ridden_by/\(userId)",
             responseType: [SegmentWithRides].self,
             cachePolicy: policy
+        )
+    }
+
+    // MARK: - Competitions
+
+    func createCompetition(
+        name: String,
+        description: String?,
+        segmentId: UUID,
+        startsAt: Date,
+        endsAt: Date
+    ) async throws -> Competition {
+        let formatter = ISO8601DateFormatter()
+        var body: [String: Any] = [
+            "name": name,
+            "segment_id": segmentId.uuidString.lowercased(),
+            "starts_at": formatter.string(from: startsAt),
+            "ends_at": formatter.string(from: endsAt)
+        ]
+        if let description { body["description"] = description }
+        let data = try JSONSerialization.data(withJSONObject: body)
+        return try await makeRequest(
+            endpoint: "/competitions/",
+            method: .POST,
+            body: data,
+            responseType: Competition.self,
+            cachePolicy: .force
+        )
+    }
+
+    func fetchCompetition(id: UUID) async throws -> CompetitionWithEntries {
+        return try await makeRequest(
+            endpoint: "/competitions/\(id.uuidString.lowercased())",
+            responseType: CompetitionWithEntries.self,
+            cachePolicy: .force
+        )
+    }
+
+    func fetchMyCompetitions() async throws -> MyCompetitions {
+        return try await makeRequest(
+            endpoint: "/competitions/my",
+            responseType: MyCompetitions.self,
+            cachePolicy: .force
+        )
+    }
+
+    func submitCompetitionEntry(
+        competitionId: UUID,
+        startTime: Date,
+        endTime: Date
+    ) async throws -> CompetitionEntry {
+        let formatter = ISO8601DateFormatter()
+        let body = try JSONSerialization.data(withJSONObject: [
+            "start_time": formatter.string(from: startTime),
+            "end_time": formatter.string(from: endTime)
+        ])
+        return try await makeRequest(
+            endpoint: "/competitions/\(competitionId.uuidString.lowercased())/entries",
+            method: .POST,
+            body: body,
+            responseType: CompetitionEntry.self,
+            cachePolicy: .force
+        )
+    }
+
+    func linkRideToCompetitionEntry(
+        competitionId: UUID,
+        entryId: UUID,
+        rideId: UUID?,
+        segmentRideId: UUID?
+    ) async throws {
+        var body: [String: Any] = [:]
+        if let rideId { body["ride_id"] = rideId.uuidString.lowercased() }
+        if let segmentRideId { body["segment_ride_id"] = segmentRideId.uuidString.lowercased() }
+        let data = try JSONSerialization.data(withJSONObject: body)
+        _ = try await makeRequest(
+            endpoint: "/competitions/\(competitionId.uuidString.lowercased())/entries/\(entryId.uuidString.lowercased())",
+            method: .PATCH,
+            body: data,
+            responseType: CompetitionEntry.self,
+            cachePolicy: .force
         )
     }
 }

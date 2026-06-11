@@ -57,6 +57,9 @@ class RideService: ObservableObject {
     private let userDefaults = UserDefaults.standard
     private let currentRideKey = "currentRideId"
 
+    /// Set before starting a competition ride. Cleared after linking on upload.
+    var pendingCompetitionEntry: (competitionId: UUID, entryId: UUID)?
+
     private init() {
         restoreCurrentRideFromStorage()
         setupLocationSubscription()
@@ -206,6 +209,15 @@ class RideService: ObservableObject {
                 try await databaseService.updateRide(ride)
                 if !isPending {
                     self.currentRide = nil
+                }
+                if let pending = self.pendingCompetitionEntry {
+                    self.pendingCompetitionEntry = nil
+                    try? await APIService.shared.linkRideToCompetitionEntry(
+                        competitionId: pending.competitionId,
+                        entryId: pending.entryId,
+                        rideId: UUID(uuidString: ride.id),
+                        segmentRideId: nil
+                    )
                 }
                 CacheManager.invalidateAllCaches()
                 await self.updateWidgetData()

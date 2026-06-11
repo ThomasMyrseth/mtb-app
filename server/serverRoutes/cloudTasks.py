@@ -2,14 +2,19 @@ import json
 import logging
 import os
 import threading
+import uuid
 
 import requests
 from flask import Blueprint, jsonify, request
 
 from db.database import db
+from db.rides.getRides import get_ride_data_for_ride
 from db.rides.uploadRides import upsert_ride_trail_associations, upsert_ride_unmapped_laps
+from db.segments.gets import get_segments_by_trail_ids
+from db.segments.inserts import upsert_segment_ride_best_time
 from db.trails.trailReviews import has_trail_review
 from services.notificationService import notify_trail_review_ready, notify_trails_need_mapping, notify_new_ride
+from services.segmentDetectionService import SegmentDetectionService
 from services.trailDetectionService import TrailDetectionService
 
 tasks_bp = Blueprint('tasks', __name__, url_prefix='/tasks')
@@ -250,6 +255,22 @@ def detect_trails():
     except Exception as e:
         logging.error(f"Failed to upsert trail associations for ride {ride_id}: {e}")
         return jsonify({"error": str(e)}), 500
+
+    if all_detected_trails:
+        try:
+            trail_uuid_ids = [uuid.UUID(t["trail"]["id"]) for t in all_detected_trails]
+            segments = get_segments_by_trail_ids(db.session, trail_uuid_ids)
+            if segments:
+                ride_points = get_ride_data_for_ride(db.session, ride_id)
+                matches = SegmentDetectionService.detect_segments_for_ride(ride_points, segments)
+                for seg_id, start_t, end_t in matches:
+                    upsert_segment_ride_best_time(
+                        db.session, seg_id, uuid.UUID(user_id), uuid.UUID(ride_id), start_t, end_t
+                    )
+                logging.info(f"Detected {len(matches)} segment(s) for ride {ride_id}")
+        except Exception as e:
+            logging.error(f"Segment detection failed for ride {ride_id}: {e}")
+            db.session.rollback()
 
     if unmapped_laps:
         try:

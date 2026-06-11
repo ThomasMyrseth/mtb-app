@@ -8,8 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 class SegmentSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: uuid.UUID
-    created_at: datetime
+    id: Optional[uuid.UUID] = Field(default_factory=uuid.uuid4)
+    created_at: Optional[datetime] = Field(default_factory=lambda: datetime.now(timezone.utc))
     name: str = ''
     coordinates: Optional[Any] = None
     created_by: uuid.UUID

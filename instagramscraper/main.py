@@ -89,15 +89,16 @@ def main() -> None:
     scheduler = BlockingScheduler(timezone="UTC")
     scheduler.add_job(_publish, CronTrigger(hour=10, minute=0), id="publish_morning")
     scheduler.add_job(_publish, CronTrigger(hour=18, minute=0), id="publish_evening")
+    scheduler.add_job(_publish, CronTrigger(hour=23, minute=0), id="publish_11pm")
     scheduler.add_job(
         _refill,
-        CronTrigger(hour="*/4", minute=5),
+        CronTrigger(hour="*/6", minute=5),
         id="refill_queue",
     )
 
     logger.info("🚵 Singletrack MTB bot starting...")
     logger.info(
-        "Jobs: publish@10:00, publish@18:00, refill@every 4h | threshold={}",
+        "Jobs: publish@10:00, publish@18:00, publish@23:00, refill@every 6h | threshold={}",
         settings.queue_refill_threshold,
     )
 

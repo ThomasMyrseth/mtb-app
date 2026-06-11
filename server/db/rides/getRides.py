@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 
 from db.user.getUser import getUsersStats
 from db.rides import feedQueries
-from db.rides.database import Ride
-from .schema import RideSchema, PostSchema
+from db.rides.database import Ride, RideData
+from .schema import RideSchema, RideDataSchema, PostSchema
 
 
 def _enrich_with_user_stats(session: Session, posts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -108,3 +108,12 @@ def get_rides_for_heatmap(session: Session, lng: float, lat: float, distance: fl
 def get_public_rides_within_distance(session: Session, lng: float, lat: float, distance: float) -> List[Dict[str, Any]]:
     posts = feedQueries.fetch_posts_within_distance(session, lng, lat, distance)
     return _enrich_with_user_stats(session, posts)
+
+
+def get_ride_data_for_ride(session: Session, ride_id: str) -> List[RideDataSchema]:
+    rows = session.execute(
+        select(RideData)
+        .where(RideData.ride_id == uuid.UUID(ride_id))
+        .order_by(RideData.timestamp.asc())
+    ).scalars().all()
+    return [RideDataSchema.model_validate(r) for r in rows]

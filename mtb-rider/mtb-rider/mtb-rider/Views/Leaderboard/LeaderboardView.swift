@@ -6,6 +6,8 @@ struct LeaderboardView: View {
     @State private var leaderboard: Leaderboard?
     @State private var isLoading = false
     @State private var errorMessage: String?
+    @State private var showingScanner = false
+    @State private var scannedCompetitionId: IdentifiableUUID?
 
     var body: some View {
         NavigationView {
@@ -30,6 +32,11 @@ struct LeaderboardView: View {
                 .navigationTitle("Leaderboard")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        Button(action: { showingScanner = true }) {
+                            Image(systemName: "qrcode.viewfinder")
+                        }
+                    }
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Button("Change Trail") {
                             selectedTrailId = nil
@@ -51,6 +58,14 @@ struct LeaderboardView: View {
         }
         .onDisappear {
             locationManager.releaseBasicTracking()
+        }
+        .sheet(isPresented: $showingScanner) {
+            QRScannerView { uuid in
+                scannedCompetitionId = IdentifiableUUID(id: uuid)
+            }
+        }
+        .sheet(item: $scannedCompetitionId) { wrapper in
+            CompetitionView(competitionId: wrapper.id)
         }
         .onChange(of: selectedTrailId) { newValue, _ in
             if let trailId = newValue {

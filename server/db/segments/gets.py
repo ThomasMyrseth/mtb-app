@@ -4,7 +4,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from .database import Segment, SegmentRide
-from .schema import SegmentWithRides, SegmentRideSchema
+from .schema import SegmentSchema, SegmentWithRides, SegmentRideSchema
 
 
 def get_segment(db: Session, segment_id: uuid.UUID) -> Optional[SegmentWithRides]:
@@ -22,3 +22,10 @@ def get_segments_ridden_by(db: Session, user_id: uuid.UUID) -> List[SegmentWithR
     stmt = select(Segment).where(or_(Segment.created_by == user_id, Segment.ridden_by.any(user_id)))
     results = db.execute(stmt).scalars().all()
     return [SegmentWithRides.model_validate(result) for result in results]
+
+
+def get_segments_by_trail_ids(session: Session, trail_ids: List[uuid.UUID]) -> List[SegmentSchema]:
+    if not trail_ids:
+        return []
+    stmt = select(Segment).where(Segment.trail_id.in_(trail_ids), Segment.coordinates.isnot(None))
+    return [SegmentSchema.model_validate(r) for r in session.execute(stmt).scalars().all()]
