@@ -17,7 +17,7 @@ class TrailDetectionService:
     @classmethod
     def detect_trails_for_ride(cls, ride_coordinates: List[List[float]], buffer_meters: int = 1000) -> List[Dict[str, Any]]:
         """
-        Detect trails using bounding box optimization - even faster for long rides
+        Detect trails and segments using bounding box optimization - even faster for long rides
         
         Args:
             ride_coordinates: List of [lng, lat] coordinate pairs from the ride

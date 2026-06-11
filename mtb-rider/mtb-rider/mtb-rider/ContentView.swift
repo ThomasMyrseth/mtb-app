@@ -140,6 +140,9 @@ struct MainTabView: View {
             } catch {
                 print("❌ Failed to load unmapped laps for ride \(rideId): \(error)")
             }
+
+        case .newPost:
+            selectedTab = 0
         }
     }
 }

@@ -36,6 +36,38 @@ _COMMENTS_JOIN = """
     ) AS c ON r.id = c.ride_id
 """
 
+_SEGMENTS_JOIN = """
+    LEFT JOIN (
+        SELECT sr.ride_id,
+        json_agg(json_build_object(
+            'id', s.id,
+            'name', s.name,
+            'created_at', s.created_at,
+            'coordinates', s.coordinates,
+            'created_by', s.created_by,
+            'ride_count', s.ride_count,
+            'ridden_by', s.ridden_by,
+            'trail_id', s.trail_id,
+            'rides', (
+                SELECT COALESCE(json_agg(json_build_object(
+                    'id', sr2.id,
+                    'segment_id', sr2.segment_id,
+                    'created_at', sr2.created_at,
+                    'user_id', sr2.user_id,
+                    'ride_id', sr2.ride_id,
+                    'start_time', sr2.start_time,
+                    'end_time', sr2.end_time
+                )), '[]'::json)
+                FROM segment_ride sr2
+                WHERE sr2.segment_id = s.id
+            )
+        )) AS segments_array
+        FROM segment_ride sr
+        JOIN segments s ON sr.segment_id = s.id
+        GROUP BY sr.ride_id
+    ) AS seg ON r.id = seg.ride_id
+"""
+
 
 def _run_posts_query(session: Session, where_clause: str, params: dict, limit: int = 20, offset: int = 0) -> List[Dict[str, Any]]:
     sql = text(f"""
@@ -47,12 +79,14 @@ def _run_posts_query(session: Session, where_clause: str, params: dict, limit: i
           'ride_data',   COALESCE(r.simplified_ride_data::json, '[]'::json),
           'trails',      COALESCE(rt.trails_array, '[]'::json),
           'comments',    COALESCE(c.comments_array, '[]'::json),
-          'total_likes', (SELECT COUNT(*) FROM likes l WHERE l.ride_id = r.id)
+          'likes', (SELECT COALESCE(json_agg(to_json(l.*)), '[]'::json) FROM likes l WHERE l.ride_id = r.id),
+          'segments',    COALESCE(seg.segments_array, '[]'::json)
         ) AS post
         FROM ride r
         JOIN users u ON r.user_id = u.id
         {_TRAILS_JOIN}
         {_COMMENTS_JOIN}
+        {_SEGMENTS_JOIN}
         WHERE {where_clause}
         ORDER BY r.created_at DESC
         LIMIT :limit OFFSET :offset

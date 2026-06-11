@@ -34,6 +34,7 @@ GeoAlchemy2==0.20.0
 google-api-core==2.30.3
 google-auth==2.53.0
 google-cloud-tasks==2.22.0
+google-cloud-storage==2.18.2
 googleapis-common-protos==1.75.0
 gotrue==2.12.0
 grpc-google-iam-v1==0.14.4

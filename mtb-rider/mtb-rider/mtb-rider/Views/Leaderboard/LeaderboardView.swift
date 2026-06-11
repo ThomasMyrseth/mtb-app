@@ -6,6 +6,8 @@ struct LeaderboardView: View {
     @State private var leaderboard: Leaderboard?
     @State private var isLoading = false
     @State private var errorMessage: String?
+    @State private var showingScanner = false
+    @State private var scannedCompetitionId: IdentifiableUUID?
 
     var body: some View {
         NavigationView {
@@ -30,6 +32,11 @@ struct LeaderboardView: View {
                 .navigationTitle("Leaderboard")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        Button(action: { showingScanner = true }) {
+                            Image(systemName: "qrcode.viewfinder")
+                        }
+                    }
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Button("Change Trail") {
                             selectedTrailId = nil
@@ -51,6 +58,14 @@ struct LeaderboardView: View {
         }
         .onDisappear {
             locationManager.releaseBasicTracking()
+        }
+        .sheet(isPresented: $showingScanner) {
+            QRScannerView { uuid in
+                scannedCompetitionId = IdentifiableUUID(id: uuid)
+            }
+        }
+        .sheet(item: $scannedCompetitionId) { wrapper in
+            CompetitionView(competitionId: wrapper.id)
         }
         .onChange(of: selectedTrailId) { newValue, _ in
             if let trailId = newValue {
@@ -391,6 +406,7 @@ struct TrailSearchView: View {
     @State private var trailsIHaveRidden: [LeaderboardTrail] = []
     @State private var nearbyTrailNames: [LeaderboardTrail] = []
     @State private var allTrails: [LeaderboardTrail] = []
+    @State private var segmentsIHaveRidden: [SegmentWithRides] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
     
@@ -412,6 +428,11 @@ struct TrailSearchView: View {
         return allTrails.filter { trail in
             trail.name.lowercased().contains(searchText.lowercased())
         }
+    }
+
+    var filteredSegments: [SegmentWithRides] {
+        if searchText.isEmpty { return segmentsIHaveRidden }
+        return segmentsIHaveRidden.filter { $0.name.lowercased().contains(searchText.lowercased()) }
     }
 
     var body: some View {
@@ -478,13 +499,32 @@ struct TrailSearchView: View {
                             }
                         }
                         
+                        // Segments I've Ridden Section
+                        if !filteredSegments.isEmpty {
+                            VStack(alignment: .leading, spacing: Spacing.sm) {
+                                Text("Segments I've Ridden")
+                                    .font(.headline)
+                                    .padding(.horizontal, Spacing.lg)
+
+                                ForEach(filteredSegments) { segment in
+                                    NavigationLink(destination: LeaderBoardSegmentView(
+                                        segmentId: segment.id.uuidString,
+                                        segmentName: segment.name
+                                    )) {
+                                        SegmentRow(segment: segment)
+                                    }
+                                    .buttonStyle(PlainButtonStyle())
+                                }
+                            }
+                        }
+
                         // All Other Trails Section
                         if !filteredAllTrails.isEmpty {
                             VStack(alignment: .leading, spacing: Spacing.sm) {
-                                Text(filteredRiddenTrails.isEmpty ? "All Trails" : "Other Trails")
+                                Text((filteredRiddenTrails.isEmpty && filteredSegments.isEmpty) ? "All Trails" : "Other Trails")
                                     .font(.headline)
                                     .padding(.horizontal, Spacing.lg)
-                                    .padding(.top, filteredRiddenTrails.isEmpty ? 0 : Spacing.sm)
+                                    .padding(.top, (filteredRiddenTrails.isEmpty && filteredSegments.isEmpty) ? 0 : Spacing.sm)
 
                                 ForEach(filteredAllTrails, id: \.self) { trail in
                                     // Don't show trails that are already in "ridden" section
@@ -528,8 +568,8 @@ struct TrailSearchView: View {
         do {
             trailsIHaveRidden = try await APIService.shared.fetchTrailsIHaveRidden()
             nearbyTrailNames = try await APIService.shared.fetchNearbyTrailsNames()
-            allTrails = nearbyTrailNames 
-
+            allTrails = nearbyTrailNames
+            segmentsIHaveRidden = (try? await APIService.shared.fetchSegmentsRiddenByUser()) ?? []
         } catch {
             print("❌ Error fetching trails: \(error)")
             errorMessage = error.localizedDescription
@@ -561,6 +601,40 @@ func convertMsToHoursMinutesSeconds(ms: Int) -> String {
     }
     
     return "0sec"
+}
+
+// MARK: - Segment Row
+struct SegmentRow: View {
+    let segment: SegmentWithRides
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text(segment.name)
+                    .font(.body)
+                    .fontWeight(.medium)
+
+                Text("\(segment.rideCount) rides")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+
+            Spacer()
+
+            Image(systemName: "flag.checkered")
+                .foregroundColor(AppColors.accentPrimary)
+                .font(.caption)
+
+            Image(systemName: "chevron.right")
+                .foregroundColor(.gray)
+                .font(.caption)
+        }
+        .padding(Spacing.lg)
+        .background(AppColors.backgroundSecondary)
+        .cornerRadius(Spacing.radiusMedium)
+        .shadow(radius: 1)
+        .padding(.horizontal, Spacing.lg)
+    }
 }
 
 // MARK: - Trail Row
@@ -603,8 +677,7 @@ struct TrailRow: View {
                     Text("🥉")
                 }
                 else {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundColor(.green)
+                    Text("\(String(trail.myPosition ?? 0))")
                 }
             }
 

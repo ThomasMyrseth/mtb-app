@@ -42,6 +42,8 @@ class RideSchema(BaseModel):
 
 
 class RideDataSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Optional[uuid.UUID] = None
     created_at: Optional[datetime] = None
     ride_id: uuid.UUID

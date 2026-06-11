@@ -25,6 +25,13 @@ def get_tokens_for_user(session: Session, user_id: str) -> list[str]:
     return list(rows)
 
 
+def get_all_push_tokens(session: Session) -> list[tuple[str, str]]:
+    rows = session.execute(
+        select(UserPushToken.user_id, UserPushToken.token)
+    ).all()
+    return [(str(r.user_id), r.token) for r in rows]
+
+
 def insert_notification(session: Session, user_id: str, type: str, title: str, body: str, data_json: dict = None) -> None:
     try:
         session.add(Notification(

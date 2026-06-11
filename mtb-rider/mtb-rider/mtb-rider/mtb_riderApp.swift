@@ -11,6 +11,10 @@ import UserNotifications
 import FBSDKCoreKit
 import AppTrackingTransparency
 
+struct IdentifiableUUID: Identifiable {
+    let id: UUID
+}
+
 extension ATTrackingManager.AuthorizationStatus {
     var debugDescription: String {
         switch self {
@@ -57,6 +61,7 @@ struct mtb_riderApp: App {
     @StateObject private var networkMonitor = NetworkMonitor.shared
     @AppStorage("hasSeenOnboarding") var hasSeenOnboarding :Bool = false
     @State private var didInitializeApp = false
+    @State private var pendingCompetitionId: IdentifiableUUID? = nil
 
     var body: some Scene {
         WindowGroup {
@@ -68,6 +73,9 @@ struct mtb_riderApp: App {
                         .environmentObject(rideService)
                         .environmentObject(databaseService)
                         .environmentObject(networkMonitor)
+                        .sheet(item: $pendingCompetitionId) { wrapper in
+                            CompetitionView(competitionId: wrapper.id)
+                        }
                         .onChange(of: networkMonitor.isConnected) { _, isConnected in
                             if isConnected {
                                 Task {
@@ -95,12 +103,16 @@ struct mtb_riderApp: App {
                 }
             }
             .onOpenURL { url in
-                ApplicationDelegate.shared.application(
-                    UIApplication.shared,
-                    open: url,
-                    sourceApplication: nil,
-                    annotation: nil
-                )
+                if let competitionId = Self.extractCompetitionId(from: url) {
+                    pendingCompetitionId = IdentifiableUUID(id: competitionId)
+                } else {
+                    ApplicationDelegate.shared.application(
+                        UIApplication.shared,
+                        open: url,
+                        sourceApplication: nil,
+                        annotation: nil
+                    )
+                }
             }
         }
     }
@@ -145,6 +157,20 @@ struct mtb_riderApp: App {
             }
             handleLocationSyncTask(task: refreshTask)
         }
+    }
+
+    /// Parses mtb://competition/{uuid} and https://singletrackmtb.app/competition/{uuid}
+    static func extractCompetitionId(from url: URL) -> UUID? {
+        if url.scheme == "mtb", url.host == "competition",
+           let uuidString = url.pathComponents.dropFirst().first {
+            return UUID(uuidString: uuidString)
+        }
+        if url.host == "singletrackmtb.app",
+           url.pathComponents.count >= 3,
+           url.pathComponents[1] == "competition" {
+            return UUID(uuidString: url.pathComponents[2])
+        }
+        return nil
     }
 
     private func handleLocationSyncTask(task: BGAppRefreshTask) {

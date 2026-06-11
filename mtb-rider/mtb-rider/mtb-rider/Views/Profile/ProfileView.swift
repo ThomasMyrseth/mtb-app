@@ -70,6 +70,8 @@ struct ProfileView: View {
     @StateObject private var viewModel = ProfileViewModel()
     @State private var showingSettings = false
     @State private var showingGear = false
+    @State private var showingCreateCompetition = false
+    @State private var showingMyCompetitions = false
     @State private var pendingRides: [Ride] = []
     @State private var isUploadingPending = false
     @State private var selectedPendingRide: Ride?
@@ -144,6 +146,47 @@ struct ProfileView: View {
                             .padding(.horizontal, Spacing.lg)
                             .padding(.top, Spacing.lg)
 
+                        // Create Competition button
+                        Button(action: { showingCreateCompetition = true }) {
+                            HStack {
+                                Image(systemName: "flag.checkered")
+                                    .foregroundColor(.white)
+                                Text("Create Competition")
+                                    .fontWeight(.semibold)
+                                    .foregroundColor(.white)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption)
+                                    .foregroundColor(.white.opacity(0.7))
+                            }
+                            .padding(Spacing.cardPadding)
+                            .background(AppColors.accentPrimary)
+                            .cornerRadius(Spacing.radiusLarge)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, Spacing.lg)
+                        .padding(.top, Spacing.md)
+
+                        // My Competitions button
+                        Button(action: { showingMyCompetitions = true }) {
+                            HStack {
+                                Image(systemName: "list.bullet.clipboard")
+                                    .foregroundColor(AppColors.accentPrimary)
+                                Text("My Competitions")
+                                    .fontWeight(.semibold)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                            .padding(Spacing.cardPadding)
+                            .background(AppColors.backgroundSecondary)
+                            .cornerRadius(Spacing.radiusLarge)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, Spacing.lg)
+                        .padding(.top, Spacing.sm)
+
                         // Gear button
                         Button(action: { showingGear = true }) {
                             HStack {
@@ -217,6 +260,12 @@ struct ProfileView: View {
             }
             .sheet(isPresented: $showingSettings) {
                 SettingsView()
+            }
+            .sheet(isPresented: $showingCreateCompetition) {
+                CreateCompetitionView()
+            }
+            .sheet(isPresented: $showingMyCompetitions) {
+                MyCompetitionsView()
             }
             .sheet(isPresented: $showingGear) {
                 if let user = authService.currentUser {
