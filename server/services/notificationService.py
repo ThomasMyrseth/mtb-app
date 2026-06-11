@@ -3,7 +3,7 @@ import time
 import jwt
 import httpx
 from db.database import db
-from db.notifications.queries import get_tokens_for_user, insert_notification
+from db.notifications.queries import get_tokens_for_user, insert_notification, get_all_push_tokens
 from sqlalchemy import select
 from db.rides.database import Ride
 from db.user.getUser import getUser
@@ -209,11 +209,15 @@ def notify_trail_review_ready(user_id: str, ride_id: str, trail_ids: list, trail
 
 def notify_new_ride(actor_id: str, ride_id: str):
     try:
-        actor :UserSchema= getUser(db.session, actor_id)
+        actor: UserSchema = getUser(db.session, actor_id)
         actor_name = actor.firstname + " " + actor.lastname if actor else "Someone"
-        followers = get_followers(db.session, actor_id)
-        for f in followers:
-            fid = str(f.follows_user)
-            send_push_notification(fid, "New Ride", f"{actor_name} just uploaded a new ride!", {"type": "post", "user_id": actor_id})
+        title = f"{actor_name} just posted"
+        all_tokens = get_all_push_tokens(db.session)
+        seen_users = set()
+        for user_id, _ in all_tokens:
+            if user_id == actor_id or user_id in seen_users:
+                continue
+            seen_users.add(user_id)
+            send_push_notification(user_id, title, title, {"type": "post", "user_id": actor_id, "ride_id": ride_id})
     except Exception as e:
-        print(f"Failed to push notify followers: {e}")
+        print(f"Failed to push notify all users for new post: {e}")

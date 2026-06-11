@@ -212,6 +212,11 @@ private struct LoadedLeaderBoardTrailView: View {
                     }
                     .padding(.horizontal)
                     
+                    //my position
+                    if let myPosition = trailInfo.myPosition {
+                        LeaderboardTrailStatCard(icon: "medal.fill", title: "Your position", value: "\(myPosition)", color: AppColors.medal1st).padding(.horizontal)
+                    }
+                    
                     //slider values
                     VStack(alignment: .leading, spacing: 12) {
                         MetricSliderRow(title: "Difficulty", value: trailInfo.trail.averageDifficulty ?? 0.0, icon: "flag.fill")

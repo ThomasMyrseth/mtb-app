@@ -78,11 +78,23 @@ struct UnmappedLapDetails: Identifiable {
     var hasLapData: Bool { lapData != nil }
     var lapNumber: Int? { lapData?.lap }
     var coordinates: [[Double]] { lapData?.coordinates ?? [] }
-    
+    var startCoordinateIndex: Int = 0
+    var endCoordinateIndex: Int
+
     var trailName: String = ""
     var trailDescription: String = ""
     var style: TrailStyle = .trail
     var skip: Bool = false
+
+    init(lapData: UnmappedLap?) {
+        self.lapData = lapData
+        self.endCoordinateIndex = max(0, (lapData?.coordinates.count ?? 1) - 1)
+    }
+
+    init(lapData: UnmappedLap?, coordinateCount: Int) {
+        self.lapData = lapData
+        self.endCoordinateIndex = max(0, coordinateCount - 1)
+    }
 }
 
 struct MakeNewTrailPublicView: View {
@@ -103,8 +115,8 @@ struct MakeNewTrailPublicView: View {
     init(context: RideUploadContext, onFinished: @escaping () -> Void) {
         self.context = context
         self.onFinished = onFinished
-        let initialDetails = context.unmappedLaps.isEmpty 
-            ? [UnmappedLapDetails(lapData: nil)] 
+        let initialDetails = context.unmappedLaps.isEmpty
+            ? [UnmappedLapDetails(lapData: nil, coordinateCount: context.rideData.count)]
             : context.unmappedLaps.map { UnmappedLapDetails(lapData: $0) }
         self._lapDetails = State(initialValue: initialDetails)
     }
@@ -181,10 +193,13 @@ struct MakeNewTrailPublicView: View {
             
             // Build trail models
             let newTrails = validTrails.map { detail -> Trail in
-                let coordinates = detail.hasLapData 
-                    ? detail.coordinates 
+                let rawCoords = detail.hasLapData
+                    ? detail.coordinates
                     : context.rideData.map { [$0.longitude, $0.latitude] }
-                    
+                let s = max(0, min(detail.startCoordinateIndex, rawCoords.count - 1))
+                let e = max(s, min(detail.endCoordinateIndex, rawCoords.count - 1))
+                let coordinates = Array(rawCoords[s...e])
+
                 return Trail(
                     createdAt: Date(),
                     description: detail.trailDescription,
@@ -256,12 +271,24 @@ struct LapDetailsFormView: View {
                 : context.rideData.map { [$0.longitude, $0.latitude] }
 
             if !mapCoords.isEmpty {
-                CoordinateMapView(coordinates: mapCoords)
+                if details.skip {
+                    CoordinateMapView(
+                        coordinates: mapCoords,
+                        startIndex: details.startCoordinateIndex,
+                        endIndex: details.endCoordinateIndex
+                    )
                     .frame(height: 180)
                     .cornerRadius(12)
                     .clipped()
                     .padding(.horizontal)
                     .padding(.top, 8)
+                } else {
+                    CoordinateTrimView(
+                        coordinates: mapCoords,
+                        startIndex: $details.startCoordinateIndex,
+                        endIndex: $details.endCoordinateIndex
+                    )
+                }
             }
 
             if totalLaps > 1 {
@@ -312,58 +339,6 @@ struct LapDetailsFormView: View {
                 }
             }
         }
-    }
-}
-
-// MARK: - Shared Map
-
-struct CoordinateMapView: View {
-    let coordinates: [[Double]]  // [lon, lat] pairs
-
-    private var clCoordinates: [CLLocationCoordinate2D] {
-        coordinates.compactMap { c in
-            guard c.count >= 2 else { return nil }
-            return CLLocationCoordinate2D(latitude: c[1], longitude: c[0])
-        }
-    }
-
-    private var region: MKCoordinateRegion {
-        let coords = clCoordinates
-        guard !coords.isEmpty else { return MKCoordinateRegion() }
-        var minLat = coords[0].latitude, maxLat = coords[0].latitude
-        var minLon = coords[0].longitude, maxLon = coords[0].longitude
-        for c in coords {
-            minLat = min(minLat, c.latitude); maxLat = max(maxLat, c.latitude)
-            minLon = min(minLon, c.longitude); maxLon = max(maxLon, c.longitude)
-        }
-        return MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2),
-            span: MKCoordinateSpan(
-                latitudeDelta: max((maxLat - minLat) * 1.4, 0.002),
-                longitudeDelta: max((maxLon - minLon) * 1.4, 0.002)
-            )
-        )
-    }
-
-    var body: some View {
-        Map(initialPosition: .region(region)) {
-            MapPolyline(coordinates: clCoordinates)
-                .stroke(AppColors.accentPrimary, lineWidth: 3)
-            if let start = clCoordinates.first {
-                Annotation("", coordinate: start) {
-                    Circle().fill(.green).frame(width: 10, height: 10)
-                        .overlay(Circle().stroke(.white, lineWidth: 2))
-                }
-            }
-            if let end = clCoordinates.last {
-                Annotation("", coordinate: end) {
-                    Circle().fill(AppColors.danger).frame(width: 10, height: 10)
-                        .overlay(Circle().stroke(.white, lineWidth: 2))
-                }
-            }
-        }
-        .mapStyle(.standard(elevation: .realistic))
-        .disabled(true)
     }
 }
 

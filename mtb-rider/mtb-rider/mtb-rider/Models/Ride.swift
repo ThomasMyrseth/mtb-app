@@ -25,6 +25,7 @@ struct Ride: Codable, Identifiable {
     var images: [String]
     var isPublic: Bool
     var topSpeed: Double?
+    var likes: Int
     var totalAirtime: Double?
     var timeRidingDown: Double?
     var timeRidingUp: Double?
@@ -51,6 +52,7 @@ struct Ride: Codable, Identifiable {
         case images = "imageUrls"
         case isPublic = "is_public"
         case topSpeed = "top_speed"
+        case likes
         case totalAirtime = "total_airtime"
         case timeRidingDown = "time_riding_down"
         case timeRidingUp = "time_riding_up"
@@ -80,6 +82,7 @@ struct Ride: Codable, Identifiable {
         synced = try container.decodeIfPresent(Bool.self, forKey: .synced)
         isPublic = try container.decode(Bool.self, forKey: .isPublic)
         topSpeed = try container.decodeIfPresent(Double.self, forKey: .topSpeed)
+        likes = try container.decode(Int.self, forKey: .likes)
         totalAirtime = try container.decodeIfPresent(Double.self, forKey: .totalAirtime)
         timeRidingDown = try container.decodeIfPresent(Double.self, forKey: .timeRidingDown)
         timeRidingUp = try container.decodeIfPresent(Double.self, forKey: .timeRidingUp)
@@ -92,7 +95,7 @@ struct Ride: Codable, Identifiable {
         laps = try container.decodeIfPresent(Int.self, forKey: .laps)
         unmappedLaps = try container.decodeIfPresent([UnmappedLap].self, forKey: .unmappedLaps)
         if let bikeIdString = try? container.decodeIfPresent(String.self, forKey: .bikeId) {
-            bikeId = UUID(uuidString: bikeIdString ?? "")
+            bikeId = UUID(uuidString: bikeIdString)
         } else {
             bikeId = try container.decodeIfPresent(UUID.self, forKey: .bikeId)
         }
@@ -121,6 +124,7 @@ struct Ride: Codable, Identifiable {
             images: [String] = [],
             isPublic: Bool = false,
             topSpeed: Double = -1,
+            likes: Int = 0,
             totalAirtime: Double? = nil,
             timeRidingDown: Double? = nil,
             timeRidingUp: Double? = nil,
@@ -144,6 +148,7 @@ struct Ride: Codable, Identifiable {
         self.images = images
         self.isPublic = isPublic
         self.topSpeed = topSpeed
+        self.likes = likes
         self.totalAirtime = totalAirtime
         self.timeRidingDown = timeRidingDown
         self.timeRidingUp = timeRidingUp

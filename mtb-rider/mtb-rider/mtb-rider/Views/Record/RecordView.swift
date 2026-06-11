@@ -49,6 +49,7 @@ struct ManageRideView: View {
     @State private var recordingDotPulsing = false
     @State private var recordingDotColorPulse = false
     @State private var showingEndRideModal = false
+    @State private var showingDiscardAlert = false
     @AppStorage("unitSystem") private var unitSystem: String = UnitSystem.metric.rawValue
     
     var body: some View {
@@ -180,6 +181,12 @@ struct ManageRideView: View {
                         .disabled(isStarting)
                         .primaryStyle(isDestructive: true)
                     }
+
+                    Button("Discard ride") {
+                        showingDiscardAlert = true
+                    }
+                    .font(.subheadline)
+                    .foregroundColor(AppColors.danger)
                 }
             } else if newLocationManager.hasAlwaysPermission {
                 // Show big green start button
@@ -245,7 +252,16 @@ struct ManageRideView: View {
                     Text(rideService.currentRide?.status == .paused ? "Tap to resume your ride" : "Tap to start a new ride")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
-                    
+
+                    if rideService.currentRide?.status == .paused {
+                        Button("Discard ride") {
+                            showingDiscardAlert = true
+                        }
+                        .font(.subheadline)
+                        .foregroundColor(AppColors.danger)
+                        .padding(.top, Spacing.sm)
+                    }
+
                     if rideService.currentRide?.status != .paused {
                         Toggle(isOn: $isBikeparkMode) {
                             Text("Bikepark Mode")
@@ -259,6 +275,14 @@ struct ManageRideView: View {
                     Spacer()
                 }
             }
+        }
+        .alert("Discard Ride?", isPresented: $showingDiscardAlert) {
+            Button("Discard", role: .destructive) {
+                Task { try? await rideService.discardRide() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This will permanently delete the current ride.")
         }
         .alert("Error", isPresented: $showingError) {
             Button("OK") { }

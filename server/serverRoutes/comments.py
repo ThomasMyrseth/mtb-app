@@ -6,7 +6,6 @@ from auth.requireSupabaseAuth import requireSupabaseAuth
 from db.comments.getComments import getCommentsFor
 from db.comments.insertComments import insertCommentFor
 from db.comments.deleteComments import deleteComment
-from db.user.getUser import getUser
 from db.database import db
 from db.comments.schema import CommentSchema
 from services.notificationService import notify_comment

@@ -1,0 +1,23 @@
+.gcloudignore
+.git/
+.gitignore
+
+# Not part of the server build
+instagramscraper/
+mtb-rider/
+singletrack-web/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyc
+.venv/
+venv/
+
+# Misc
+.DS_Store
+*.log
+*.db
+*.sqlite
+.env*
+node_modules/

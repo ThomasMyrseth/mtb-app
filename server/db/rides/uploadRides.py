@@ -19,6 +19,98 @@ def _parse_ts(val) -> datetime | None:
         return None
 
 
+def upload_ride_metadata(
+    user_id: str,
+    ride: Dict[str, Any],
+    simplified_ride_data: list,
+    image_urls: List[str],
+) -> None:
+    start_time = _parse_ts(ride.get("startTime") or ride.get("started_at") or ride.get("start_time"))
+    end_time   = _parse_ts(ride.get("endTime")   or ride.get("ended_at")   or ride.get("end_time"))
+    distance  = ride.get("totalDistance") or ride.get("distance", -1)
+    top_speed = ride.get("topSpeed")      or ride.get("top_speed", -1)
+    now = datetime.now()
+
+    with get_pg_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO ride (
+                    id, created_at, user_id, description, distance, top_speed,
+                    likes, title, started_at, ended_at, is_public,
+                    total_airtime, time_riding_down, time_riding_up, still_time,
+                    laps, is_bikepark_mode,
+                    average_heart_rate, active_energy_burned, max_heart_rate,
+                    bike_id, bike_name, simplified_ride_data
+                ) VALUES (
+                    %s, %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s,
+                    %s, %s,
+                    %s, %s, %s,
+                    %s, %s, %s
+                ) ON CONFLICT (id) DO NOTHING
+                """,
+                (
+                    ride.get("id"), now, user_id, ride.get("description"),
+                    round(distance), round(top_speed),
+                    0, ride.get("title"), start_time, end_time,
+                    ride.get("is_public", True) or ride.get("isPublic", True),
+                    ride.get("total_airtime"), ride.get("time_riding_down"),
+                    ride.get("time_riding_up"), ride.get("still_time"),
+                    ride.get("laps"), ride.get("is_bikepark_mode"),
+                    ride.get("average_heart_rate") or None,
+                    ride.get("active_energy_burned") or None,
+                    ride.get("max_heart_rate") or None,
+                    ride.get("bike_id") or ride.get("bikeId") or None,
+                    ride.get("bike_name") or ride.get("bikeName") or None,
+                    json.dumps(simplified_ride_data),
+                )
+            )
+            if image_urls:
+                cur.execute(
+                    "UPDATE ride SET images = %s WHERE id = %s",
+                    (image_urls, ride.get("id"))
+                )
+        conn.commit()
+    logging.info(f"Ride metadata inserted: {ride.get('id')}")
+
+
+def insert_ride_data_rows(ride_id: str, ride_data: List[Dict[str, Any]]) -> None:
+    now = datetime.now()
+    rows = [
+        (
+            rd.get("id"), now, ride_id,
+            _parse_ts(rd.get("timestamp")),
+            rd.get("latitude"), rd.get("longitude"), rd.get("altitude"),
+            rd.get("accuracy"), rd.get("altitude_accuracy"), rd.get("heading"),
+            rd.get("speed"), rd.get("true_heading"), rd.get("heading_accuracy"),
+            rd.get("acceleration_x"), rd.get("acceleration_y"), rd.get("acceleration_z"),
+            rd.get("horizontal_accuracy"), rd.get("vertical_accuracy"), rd.get("heart_rate"),
+        )
+        for rd in ride_data
+    ]
+    with get_pg_connection() as conn:
+        with conn.cursor() as cur:
+            psycopg2.extras.execute_values(
+                cur,
+                """
+                INSERT INTO ride_data (
+                    id, created_at, ride_id, timestamp,
+                    latitude, longitude, altitude, accuracy,
+                    altitude_accuracy, heading, speed, true_heading,
+                    heading_accuracy, acceleration_x, acceleration_y, acceleration_z,
+                    horizontal_accuracy, vertical_accuracy, heart_rate
+                ) VALUES %s
+                ON CONFLICT (id) DO NOTHING
+                """,
+                rows,
+                page_size=max(len(rows), 500),
+            )
+        conn.commit()
+    logging.info(f"Inserted {len(rows)} ride_data rows for ride {ride_id}")
+
+
 def uploadRide(userId: str, ride: Dict[str, Any], rideData: List[Dict[str, Any]], image_urls: List[str], trailIds: List[str] = []) -> List[str]:
     start_time = _parse_ts(ride.get("startTime") or ride.get("started_at") or ride.get("start_time"))
     end_time   = _parse_ts(ride.get("endTime")   or ride.get("ended_at")   or ride.get("end_time"))

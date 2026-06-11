@@ -1,0 +1,346 @@
+<h2>In-App Flow</h2>
+<p class="subtitle">Creator side (top) → Rider side (bottom). Review the full journey and let me know what to change.</p>
+
+<style>
+  .flow { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; }
+  .phone { background: #1c1c1e; border-radius: 28px; padding: 10px; width: 160px; flex-shrink: 0; box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+  .screen { background: #f2f2f7; border-radius: 20px; overflow: hidden; min-height: 300px; font-family: -apple-system, system-ui; position: relative; }
+  .screen-dark { background: #1c1c1e; }
+  .nav-bar { background: #f2f2f7; padding: 8px 12px 4px; font-size: 10px; font-weight: 700; color: #000; border-bottom: 0.5px solid #c8c8cc; }
+  .nav-bar-dark { background: #1c1c1e; color: #fff; border-bottom: 0.5px solid #3a3a3c; }
+  .tab-bar { background: rgba(242,242,247,0.95); border-top: 0.5px solid #c8c8cc; display: flex; justify-content: space-around; padding: 6px 0 4px; position: absolute; bottom: 0; width: 100%; box-sizing: border-box; }
+  .tab { text-align: center; font-size: 7px; color: #8e8e93; }
+  .tab.active { color: #f97316; }
+  .tab-icon { font-size: 14px; display: block; }
+  .arrow { display: flex; align-items: center; padding-top: 120px; color: #9ca3af; font-size: 18px; flex-shrink: 0; }
+  .step-label { font-size: 9px; font-weight: 700; color: #f97316; letter-spacing: 1px; text-transform: uppercase; text-align: center; margin-bottom: 6px; }
+  .section-header { font-size: 9px; font-weight: 700; color: #6b7280; letter-spacing: 1px; text-transform: uppercase; margin: 16px 0 8px; }
+  .divider { height: 1px; background: #e5e7eb; margin: 12px 0; }
+</style>
+
+<!-- CREATOR FLOW -->
+<div class="section-header">Creator flow — from your profile</div>
+<div class="flow">
+
+  <!-- Screen 1: Profile -->
+  <div>
+    <div class="step-label">Profile</div>
+    <div class="phone">
+      <div class="screen">
+        <div style="height:60px;background:linear-gradient(to bottom,#374151,#1f2937);position:relative">
+          <div style="position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);width:32px;height:32px;background:#d1d5db;border-radius:50%;border:2px solid white"></div>
+        </div>
+        <div style="padding:20px 10px 6px;text-align:center">
+          <div style="font-size:11px;font-weight:700;color:#000">Thomas M.</div>
+          <div style="font-size:8px;color:#6b7280">Norway · 47 rides</div>
+        </div>
+        <div style="display:flex;justify-content:space-around;padding:6px 8px;margin:0 8px;background:white;border-radius:10px;margin-bottom:8px">
+          <div style="text-align:center"><div style="font-size:13px;font-weight:800;color:#000">47</div><div style="font-size:7px;color:#9ca3af">RIDES</div></div>
+          <div style="text-align:center"><div style="font-size:13px;font-weight:800;color:#000">312</div><div style="font-size:7px;color:#9ca3af">KM</div></div>
+          <div style="text-align:center"><div style="font-size:13px;font-weight:800;color:#000">18h</div><div style="font-size:7px;color:#9ca3af">TIME</div></div>
+        </div>
+        <!-- CREATE COMPETITION BUTTON -->
+        <div style="margin:0 8px 6px;background:#f97316;border-radius:10px;padding:8px;text-align:center;display:flex;align-items:center;justify-content:center;gap:5px">
+          <span style="font-size:12px">🏁</span>
+          <span style="font-size:10px;font-weight:700;color:white">Create Competition</span>
+        </div>
+        <div style="margin:0 8px 6px;background:white;border-radius:10px;padding:8px;text-align:center;border:1px solid #e5e7eb;display:flex;align-items:center;justify-content:center;gap:5px">
+          <span style="font-size:11px">📋</span>
+          <span style="font-size:9px;font-weight:600;color:#374151">My Competitions</span>
+        </div>
+        <div style="margin:0 8px;background:white;border-radius:10px;padding:8px;text-align:center">
+          <div style="font-size:9px;font-weight:600;color:#374151">⚙ My Gear</div>
+        </div>
+        <div style="height:40px"></div>
+        <div class="tab-bar">
+          <div class="tab"><span class="tab-icon">🏠</span>Feed</div>
+          <div class="tab"><span class="tab-icon">⏺</span>Record</div>
+          <div class="tab active"><span class="tab-icon">👤</span>Profile</div>
+          <div class="tab"><span class="tab-icon">📊</span>Board</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow">→</div>
+
+  <!-- Screen 2: Pick Segment -->
+  <div>
+    <div class="step-label">Pick Segment</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="nav-bar" style="display:flex;align-items:center;gap:4px">
+          <span style="color:#f97316;font-size:10px">‹</span>
+          <span style="flex:1;text-align:center">New Competition</span>
+          <span style="opacity:0">‹</span>
+        </div>
+        <div style="padding:8px">
+          <div style="background:white;border-radius:8px;padding:6px 8px;display:flex;align-items:center;gap:6px;margin-bottom:8px;border:1px solid #e5e7eb">
+            <span style="font-size:11px">🔍</span>
+            <span style="font-size:9px;color:#9ca3af">Search segments…</span>
+          </div>
+          <div style="font-size:8px;font-weight:700;color:#9ca3af;margin-bottom:4px">NEARBY SEGMENTS</div>
+          <!-- segment rows -->
+          <div style="background:white;border-radius:8px;overflow:hidden;margin-bottom:6px">
+            <div style="padding:8px;border-bottom:0.5px solid #f2f2f7">
+              <div style="font-size:10px;font-weight:700;color:#000">The Widow Maker</div>
+              <div style="font-size:8px;color:#9ca3af">1.2 km · ⬛ Black · 47 rides</div>
+            </div>
+            <div style="padding:8px;border-bottom:0.5px solid #f2f2f7;background:#fff7ed">
+              <div style="font-size:10px;font-weight:700;color:#f97316">Rock Garden Drop ←</div>
+              <div style="font-size:8px;color:#9ca3af">0.4 km · 🟥 Red · 23 rides</div>
+            </div>
+            <div style="padding:8px">
+              <div style="font-size:10px;font-weight:700;color:#000">Flow Section Alpha</div>
+              <div style="font-size:8px;color:#9ca3af">0.8 km · 🟦 Blue · 61 rides</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow">→</div>
+
+  <!-- Screen 3: Name + Dates -->
+  <div>
+    <div class="step-label">Name &amp; Dates</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="nav-bar" style="display:flex;align-items:center;gap:4px">
+          <span style="color:#f97316;font-size:10px">‹</span>
+          <span style="flex:1;text-align:center">Competition Details</span>
+          <span style="opacity:0">‹</span>
+        </div>
+        <div style="padding:8px">
+          <div style="background:white;border-radius:8px;overflow:hidden;margin-bottom:8px">
+            <div style="padding:8px;border-bottom:0.5px solid #f2f2f7">
+              <div style="font-size:8px;color:#9ca3af;margin-bottom:2px">NAME</div>
+              <div style="font-size:10px;font-weight:600;color:#000">Hafjell Winter Cup 🏆</div>
+            </div>
+            <div style="padding:8px;border-bottom:0.5px solid #f2f2f7">
+              <div style="font-size:8px;color:#9ca3af;margin-bottom:2px">SEGMENT</div>
+              <div style="font-size:10px;font-weight:600;color:#000">Rock Garden Drop</div>
+            </div>
+            <div style="padding:8px;border-bottom:0.5px solid #f2f2f7">
+              <div style="font-size:8px;color:#9ca3af;margin-bottom:2px">STARTS</div>
+              <div style="font-size:10px;font-weight:600;color:#000">Nov 15, 2025</div>
+            </div>
+            <div style="padding:8px">
+              <div style="font-size:8px;color:#9ca3af;margin-bottom:2px">ENDS</div>
+              <div style="font-size:10px;font-weight:600;color:#000">Dec 15, 2025</div>
+            </div>
+          </div>
+          <div style="background:#f97316;border-radius:10px;padding:8px;text-align:center">
+            <div style="font-size:10px;font-weight:700;color:white">Generate QR Code →</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow">→</div>
+
+  <!-- Screen 4: QR Preview + Share -->
+  <div>
+    <div class="step-label">QR Preview</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="nav-bar" style="display:flex;align-items:center;gap:4px">
+          <span style="color:#f97316;font-size:10px">‹</span>
+          <span style="flex:1;text-align:center">Your QR Code</span>
+          <span style="opacity:0">‹</span>
+        </div>
+        <div style="padding:8px;text-align:center">
+          <!-- mini card preview -->
+          <div style="background:white;border:1.5px solid #e5e7eb;border-radius:8px;padding:10px;margin-bottom:8px;text-align:center">
+            <div style="font-size:7px;letter-spacing:1px;color:#f97316;font-weight:700;margin-bottom:1px">SEGMENT CHALLENGE</div>
+            <div style="font-size:11px;font-weight:800;color:#111;margin-bottom:1px">Rock Garden Drop</div>
+            <div style="font-size:7px;color:#6b7280;margin-bottom:6px">0.4km · Nov 15–Dec 15</div>
+            <!-- tiny GPS trace -->
+            <div style="height:30px;margin-bottom:6px">
+              <svg viewBox="0 0 120 30" style="width:100%;height:100%">
+                <polyline points="10,22 30,16 50,12 70,10 90,15 110,22" fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="10" cy="22" r="3" fill="#22c55e"/>
+                <circle cx="110" cy="22" r="3" fill="#ef4444"/>
+              </svg>
+            </div>
+            <!-- tiny QR -->
+            <div style="border:1px solid #e5e7eb;padding:4px;border-radius:4px;display:inline-block">
+              <svg viewBox="0 0 40 40" width="40" height="40">
+                <rect x="1" y="1" width="14" height="14" fill="none" stroke="#111" stroke-width="1.5"/>
+                <rect x="4" y="4" width="8" height="8" fill="#111"/>
+                <rect x="25" y="1" width="14" height="14" fill="none" stroke="#111" stroke-width="1.5"/>
+                <rect x="28" y="4" width="8" height="8" fill="#111"/>
+                <rect x="1" y="25" width="14" height="14" fill="none" stroke="#111" stroke-width="1.5"/>
+                <rect x="4" y="28" width="8" height="8" fill="#111"/>
+                <rect x="19" y="19" width="3" height="3" fill="#111"/>
+                <rect x="25" y="19" width="3" height="3" fill="#111"/>
+                <rect x="31" y="19" width="3" height="3" fill="#111"/>
+                <rect x="19" y="25" width="3" height="3" fill="#111"/>
+                <rect x="31" y="31" width="3" height="3" fill="#111"/>
+              </svg>
+            </div>
+          </div>
+          <!-- share buttons -->
+          <div style="display:flex;gap:6px;margin-bottom:6px">
+            <div style="flex:1;background:#000;border-radius:8px;padding:7px;text-align:center">
+              <div style="font-size:9px;font-weight:700;color:white">⬆ Share PDF</div>
+            </div>
+            <div style="flex:1;background:#f2f2f7;border-radius:8px;padding:7px;text-align:center;border:1px solid #e5e7eb">
+              <div style="font-size:9px;font-weight:600;color:#000">🔗 Copy Link</div>
+            </div>
+          </div>
+          <div style="background:#f2f2f7;border-radius:8px;padding:7px;text-align:center;border:1px solid #e5e7eb">
+            <div style="font-size:9px;font-weight:600;color:#000">📋 View Leaderboard</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- RIDER FLOW -->
+<div class="section-header" style="margin-top:20px">Rider flow — scan at the trailhead</div>
+<div class="flow">
+
+  <!-- Scan -->
+  <div>
+    <div class="step-label">Scan QR</div>
+    <div class="phone">
+      <div class="screen screen-dark">
+        <div style="background:#000;height:100%;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:300px;position:relative">
+          <!-- viewfinder -->
+          <div style="position:relative;width:110px;height:110px;margin-bottom:12px">
+            <div style="position:absolute;top:0;left:0;width:20px;height:20px;border-top:3px solid #f97316;border-left:3px solid #f97316;border-radius:3px 0 0 0"></div>
+            <div style="position:absolute;top:0;right:0;width:20px;height:20px;border-top:3px solid #f97316;border-right:3px solid #f97316;border-radius:0 3px 0 0"></div>
+            <div style="position:absolute;bottom:0;left:0;width:20px;height:20px;border-bottom:3px solid #f97316;border-left:3px solid #f97316;border-radius:0 0 0 3px"></div>
+            <div style="position:absolute;bottom:0;right:0;width:20px;height:20px;border-bottom:3px solid #f97316;border-right:3px solid #f97316;border-radius:0 0 3px 0"></div>
+            <!-- scan line -->
+            <div style="position:absolute;top:50%;width:100%;height:1.5px;background:linear-gradient(to right, transparent, #f97316, transparent)"></div>
+          </div>
+          <div style="font-size:11px;font-weight:600;color:white;margin-bottom:4px">Point at the QR code</div>
+          <div style="font-size:9px;color:#6b7280">Competition code will be detected automatically</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow" style="color:#9ca3af">→</div>
+
+  <!-- Competition Preview -->
+  <div>
+    <div class="step-label">Competition Screen</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="nav-bar" style="display:flex;align-items:center;gap:4px">
+          <span style="color:#f97316;font-size:10px">✕</span>
+          <span style="flex:1;text-align:center;font-size:9px">Competition</span>
+          <span style="opacity:0">✕</span>
+        </div>
+        <div style="padding:8px">
+          <!-- event header -->
+          <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px;margin-bottom:8px;text-align:center">
+            <div style="font-size:8px;color:#f97316;font-weight:700;margin-bottom:1px">🏁 HAFJELL WINTER CUP</div>
+            <div style="font-size:12px;font-weight:800;color:#000;margin-bottom:1px">Rock Garden Drop</div>
+            <div style="font-size:8px;color:#6b7280">0.4 km · ⬛ Black · Ends Dec 15</div>
+          </div>
+          <!-- mini leaderboard -->
+          <div style="font-size:8px;font-weight:700;color:#9ca3af;margin-bottom:4px">CURRENT LEADERS</div>
+          <div style="background:white;border-radius:8px;overflow:hidden;margin-bottom:8px">
+            <div style="padding:6px 8px;display:flex;align-items:center;gap:6px;border-bottom:0.5px solid #f2f2f7">
+              <span style="font-size:11px">🥇</span>
+              <div style="flex:1"><div style="font-size:9px;font-weight:700">Alex R.</div></div>
+              <div style="font-size:9px;font-weight:700;color:#f97316">0:48.2</div>
+            </div>
+            <div style="padding:6px 8px;display:flex;align-items:center;gap:6px;border-bottom:0.5px solid #f2f2f7">
+              <span style="font-size:11px">🥈</span>
+              <div style="flex:1"><div style="font-size:9px;font-weight:700">Jonas K.</div></div>
+              <div style="font-size:9px;font-weight:700;color:#6b7280">0:51.7</div>
+            </div>
+            <div style="padding:6px 8px;display:flex;align-items:center;gap:6px">
+              <span style="font-size:11px">🥉</span>
+              <div style="flex:1"><div style="font-size:9px;font-weight:700">Sara T.</div></div>
+              <div style="font-size:9px;font-weight:700;color:#6b7280">0:54.1</div>
+            </div>
+          </div>
+          <!-- start button -->
+          <div style="background:#f97316;border-radius:12px;padding:10px;text-align:center">
+            <div style="font-size:12px;font-weight:800;color:white">🚴 Start My Run</div>
+            <div style="font-size:8px;color:rgba(255,255,255,0.8);margin-top:1px">Timer starts when you tap</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow">→</div>
+
+  <!-- Live Timer -->
+  <div>
+    <div class="step-label">Live Timer</div>
+    <div class="phone">
+      <div class="screen screen-dark">
+        <div style="background:#1c1c1e;border-radius:20px;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center">
+          <div style="font-size:8px;letter-spacing:2px;color:#f97316;font-weight:700;margin-bottom:8px">ROCK GARDEN DROP</div>
+          <!-- big timer -->
+          <div style="font-size:42px;font-weight:800;color:white;font-variant-numeric:tabular-nums;letter-spacing:-1px;margin-bottom:4px;font-family:monospace">0:32.4</div>
+          <div style="font-size:9px;color:#6b7280;margin-bottom:16px">Beat Alex R. · 0:48.2 to lead</div>
+          <!-- progress to segment end -->
+          <div style="width:100%;background:#3a3a3c;border-radius:4px;height:4px;margin-bottom:6px">
+            <div style="width:65%;background:#f97316;border-radius:4px;height:4px"></div>
+          </div>
+          <div style="font-size:8px;color:#9ca3af;margin-bottom:20px">~65m to finish</div>
+          <!-- speed stat -->
+          <div style="background:#2c2c2e;border-radius:10px;padding:8px 16px">
+            <div style="font-size:16px;font-weight:700;color:white">42 km/h</div>
+            <div style="font-size:8px;color:#9ca3af">current speed</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow">→</div>
+
+  <!-- Result -->
+  <div>
+    <div class="step-label">Result</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="nav-bar" style="display:flex;align-items:center;gap:4px;background:#f2f2f7">
+          <span style="flex:1;text-align:center">Your Result</span>
+        </div>
+        <div style="padding:8px;text-align:center">
+          <!-- result card -->
+          <div style="background:linear-gradient(135deg,#fff7ed,#ffedd5);border:1.5px solid #fed7aa;border-radius:12px;padding:12px;margin-bottom:8px">
+            <div style="font-size:9px;font-weight:700;color:#f97316;margin-bottom:4px">HAFJELL WINTER CUP</div>
+            <div style="font-size:36px;font-weight:900;color:#000;font-family:monospace;letter-spacing:-1px">0:46.1</div>
+            <div style="font-size:10px;color:#f97316;font-weight:700;margin-top:2px">🥇 New Leader!</div>
+          </div>
+          <!-- updated leaderboard -->
+          <div style="font-size:8px;font-weight:700;color:#9ca3af;margin-bottom:4px;text-align:left">UPDATED LEADERBOARD</div>
+          <div style="background:white;border-radius:8px;overflow:hidden;margin-bottom:8px">
+            <div style="padding:6px 8px;display:flex;align-items:center;gap:6px;background:#fff7ed;border-bottom:0.5px solid #f2f2f7">
+              <span style="font-size:11px">🥇</span>
+              <div style="flex:1"><div style="font-size:9px;font-weight:700">You</div></div>
+              <div style="font-size:9px;font-weight:700;color:#f97316">0:46.1</div>
+            </div>
+            <div style="padding:6px 8px;display:flex;align-items:center;gap:6px;border-bottom:0.5px solid #f2f2f7">
+              <span style="font-size:11px">🥈</span>
+              <div style="flex:1"><div style="font-size:9px;font-weight:700">Alex R.</div></div>
+              <div style="font-size:9px;font-weight:700;color:#6b7280">0:48.2</div>
+            </div>
+          </div>
+          <div style="background:#000;border-radius:10px;padding:8px;text-align:center">
+            <div style="font-size:9px;font-weight:700;color:white">Go Again 🔄</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top:16px">Does this flow look right? Reply in the terminal with any changes.</p>

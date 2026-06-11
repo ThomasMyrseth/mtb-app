@@ -5,7 +5,8 @@ struct Post: Codable, Identifiable {
     let ride: Ride
     let rideData: [SimplifiedRidePoint]
     let trails: [Trail]
-    let totalLikes: Int
+    let segments: [SegmentWithRides]
+    let likes: [Like]
     let user: User
     var comments: [Comment]
 
@@ -13,7 +14,8 @@ struct Post: Codable, Identifiable {
         case ride
         case rideData = "ride_data"
         case trails
-        case totalLikes = "total_likes"
+        case segments
+        case likes
         case user
         case comments
     }
@@ -25,7 +27,8 @@ struct Post: Codable, Identifiable {
         ride = try container.decode(Ride.self, forKey: .ride)
         rideData = try container.decodeIfPresent([SimplifiedRidePoint].self, forKey: .rideData) ?? []
         trails = try container.decodeIfPresent([Trail].self, forKey: .trails) ?? []
-        totalLikes = try container.decode(Int.self, forKey: .totalLikes)
+        segments = (try? container.decodeIfPresent([SegmentWithRides].self, forKey: .segments)) ?? []
+        likes = try container.decodeIfPresent([Like].self, forKey: .likes) ?? []
         user = try container.decode(User.self, forKey: .user)
         comments = try container.decodeIfPresent([Comment].self, forKey: .comments) ?? []
     }
@@ -34,13 +37,15 @@ struct Post: Codable, Identifiable {
          ride: Ride,
          rideData: [SimplifiedRidePoint] = [],
          trails: [Trail] = [],
-         totalLikes: Int = 0,
+         segments: [SegmentWithRides] = [],
+         likes: [Like] = [],
          user: User,
          comments: [Comment] = []) {
         self.ride = ride
         self.rideData = rideData
         self.trails = trails
-        self.totalLikes = totalLikes
+        self.segments = segments
+        self.likes = likes
         self.user = user
         self.comments = comments
     }
@@ -51,28 +56,25 @@ extension Post {
         !ride.images.isEmpty
     }
 
+    var totalLikes: Int {
+        likes.count
+    }
+
+    func isLikedBy(userId: String) -> Bool {
+        likes.contains { $0.likedBy.uuidString.lowercased() == userId.lowercased() }
+    }
+
     var trailNames: String {
         if trails.isEmpty {
             return "Unknown Trail"
         }
         return trails.map { $0.name }.joined(separator: ", ")
     }
-
-    var formattedLikes: String {
-        if totalLikes == 0 {
-            return "No likes"
-        } else if totalLikes == 1 {
-            return "1 like"
-        } else {
-            return "\(totalLikes) likes"
-        }
-    }
-
     static let sample = Post(
         ride: Ride.sample,
         rideData: [],
         trails: [Trail.sample],
-        totalLikes: 24,
+        likes: [],
         user: User.sample
     )
 }

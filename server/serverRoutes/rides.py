@@ -4,13 +4,13 @@ import logging
 import math
 import io
 import time
+import json
+import gzip as _gzip
 from collections import OrderedDict
 import numpy as np
 from auth.requireSupabaseAuth import requireSupabaseAuth
 from time import time as _time
 from db.trails.schema import TrailSchema
-from services.notificationService import notify_new_ride
-
 from db.database import db
 from db.rides.getRides import getMyRides
 from db.rides.schema import PostSchema
@@ -18,15 +18,22 @@ from db.rides.schema import RideSchema
 from db.rides.database import Ride
 from db.user.schema import UserSchema
 from utils.cache import cache_control
-from db.rides.uploadRides import uploadRide
+from db.rides.uploadRides import upload_ride_metadata
 from db.trails.trailOperations import get_trails_within_distance as db_get_trails_within_distance
 from db.user.getUser import getUser
 from db.createClient import get_supabase
 from db.downsample import simplify_for_storage
+from services.rideDataStorage import save_ride_data
 from db.rides.getRides import get_public_rides_within_distance, get_rides_for_heatmap
-from serverRoutes.cloudTasks import enqueue_trail_detection
+from serverRoutes.cloudTasks import enqueue_ride_data_processing, enqueue_notify_new_ride
 
 ride = Blueprint('ride', __name__, url_prefix='/ride')
+
+
+def _get_request_json():
+    if request.content_encoding == 'gzip':
+        return json.loads(_gzip.decompress(request.get_data()))
+    return request.get_json()
 
 
 @ride.route('/my-rides', methods=['GET'])
@@ -77,9 +84,10 @@ def syncRidesRoute():
     userId = request.uid
     if not userId:
         return jsonify({"msg": "Missing userId"}), 400
-    data = request.get_json()
+    data = _get_request_json()
     if not data:
         return jsonify({"msg": "Missing JSON body"}), 400
+
     ride_dict  = data.get("ride", {})
     ride_data  = data.get("rideData", [])
     image_urls = data.get("imageUrls", [])
@@ -88,23 +96,21 @@ def syncRidesRoute():
     if not ride_data:
         return jsonify({"msg": "Missing rideData"}), 400
 
-    laps_coordinates = {}
-    for rd in ride_data:
-        lng = rd.get("longitude")
-        lat = rd.get("latitude")
-        lap = rd.get("lap") or 1
-        if lng is not None and lat is not None:
-            laps_coordinates.setdefault(lap, []).append([lng, lat])
+    simplified = simplify_for_storage(ride_data)
 
     try:
-        uploadRide(userId, ride_dict, ride_data, image_urls)
+        upload_ride_metadata(userId, ride_dict, simplified, image_urls)
     except Exception as e:
-        db.session.rollback()
-        logging.error(f"Error uploading ride for user {userId}: {e}")
+        logging.error(f"Error uploading ride metadata for user {userId}: {e}")
         return jsonify({"msg": "Error uploading ride", "error": str(e)}), 500
 
-    enqueue_trail_detection(userId, ride_dict.get("id"), laps_coordinates)
-    notify_new_ride(userId, ride_dict.get("id"))
+    try:
+        storage_ref = save_ride_data(ride_dict.get("id"), ride_data)
+        enqueue_ride_data_processing(userId, ride_dict.get("id"), storage_ref)
+    except Exception as e:
+        logging.error(f"Failed to stage ride data for ride {ride_dict.get('id')}: {e}")
+
+    enqueue_notify_new_ride(userId, ride_dict.get("id"))
 
     try:
         user: UserSchema = getUser(db.session, userId)
@@ -115,7 +121,7 @@ def syncRidesRoute():
     ride_dict["imageUrls"] = image_urls
     return jsonify({
         "ride": ride_dict,
-        "ride_data": simplify_for_storage(ride_data),
+        "ride_data": simplified,
         "trails": [],
         "total_likes": 0,
         "user": user.model_dump(mode='json') if user else None,
